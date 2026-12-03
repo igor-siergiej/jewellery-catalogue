@@ -14,7 +14,7 @@ COPY . .
 
 RUN APP_VERSION="$APP_VERSION" bun run --filter @jewellery-catalogue/web build
 
-FROM nginx:alpine
+FROM nginx:1.29-alpine
 
 # Single source of truth for the web's nginx config — kept in
 # packages/web/nginx.conf so the same rules ship to the e2e harness,
