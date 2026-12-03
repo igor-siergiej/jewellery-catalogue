@@ -46,7 +46,7 @@ export const convertFormWireToMaterial = (formWire: FormWire): Omit<Wire, Missin
     const totalPrice = formWire.packs * formWire.pricePerPack;
     const pricePerMeter = totalPrice / totalLength;
 
-    const result: any = {
+    const result: Omit<Wire, MissingMaterialFields> = {
         type: formWire.type,
         name: formWire.name,
         brand: formWire.brand,
@@ -73,7 +73,7 @@ export const convertFormBeadToMaterial = (formBead: FormBead): Omit<Bead, Missin
     const totalPrice = formBead.packs * formBead.pricePerPack;
     const pricePerBead = totalPrice / totalQuantity;
 
-    const result: any = {
+    const result: Omit<Bead, MissingMaterialFields> = {
         type: formBead.type,
         name: formBead.name,
         brand: formBead.brand,
@@ -99,7 +99,7 @@ export const convertFormChainToMaterial = (formChain: FormChain): Omit<Chain, Mi
     const totalPrice = formChain.packs * formChain.pricePerPack;
     const pricePerMeter = totalLength > 0 ? totalPrice / totalLength : undefined;
 
-    const result: any = {
+    const result: Omit<Chain, MissingMaterialFields> = {
         type: formChain.type,
         name: formChain.name,
         brand: formChain.brand,
@@ -126,7 +126,7 @@ export const convertFormEarHookToMaterial = (formEarHook: FormEarHook): Omit<Ear
     const totalPrice = formEarHook.packs * formEarHook.pricePerPack;
     const pricePerPiece = totalQuantity > 0 ? totalPrice / totalQuantity : undefined;
 
-    const result: any = {
+    const result: Omit<EarHook, MissingMaterialFields> = {
         type: formEarHook.type,
         name: formEarHook.name,
         brand: formEarHook.brand,

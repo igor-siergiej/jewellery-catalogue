@@ -211,7 +211,9 @@ export const AddMaterialsTable: React.FC<AddMaterialsTableProps> = ({
 
                 // Extract the required value based on material type
                 const required =
-                    (requiredMaterial as any).requiredLength ?? (requiredMaterial as any).requiredQuantity ?? 0;
+                    'requiredLength' in requiredMaterial
+                        ? requiredMaterial.requiredLength
+                        : requiredMaterial.requiredQuantity;
 
                 return {
                     rowKey,

@@ -14,23 +14,27 @@ export class MongoDesignRepository extends MongoRepository<Design> implements De
         return false;
     }
 
-    private migrate(doc: any): Design {
+    /** Designs saved before multiple images stored a single imageId. */
+    private migrate(doc: Design & { imageId?: string }): Design {
         if (!doc.imageIds && doc.imageId) {
             doc.imageIds = [doc.imageId];
             delete doc.imageId;
         }
-        return doc as Design;
+
+        return doc;
     }
 
     async getByUserId(userId: string): Promise<Array<Design>> {
         const docs = await this.collection()
             .find({ userId }, { projection: { _id: 0 } })
             .toArray();
+
         return docs.map((d) => this.migrate(d));
     }
 
     async getByIdAndUserId(id: string, userId: string): Promise<Design | null> {
         const doc = await this.collection().findOne({ id, userId }, { projection: { _id: 0 } });
+
         return doc ? this.migrate(doc) : null;
     }
 
@@ -43,12 +47,14 @@ export class MongoDesignRepository extends MongoRepository<Design> implements De
                 { projection: { _id: 0 } }
             )
             .toArray();
+
         return docs.map((d) => this.migrate(d));
     }
 
     async applyEtsySale(args: ApplyEtsySaleArgs): Promise<ApplyEtsySaleResult> {
         const { designId, userId, variantId, transactionId, quantity } = args;
         const decrement = (field: string) => ({ $max: [0, { $subtract: [{ $ifNull: [field, 0] }, quantity] }] });
+
         const recordSale = {
             etsySaleIds: { $concatArrays: [{ $ifNull: ['$etsySaleIds', []] }, [transactionId]] },
         };
@@ -88,12 +94,14 @@ export class MongoDesignRepository extends MongoRepository<Design> implements De
             },
             pipeline
         );
+
         if (result.matchedCount === 1) return 'applied';
 
         const alreadyApplied = await this.collection().findOne(
             { id: designId, userId, etsySaleIds: transactionId },
             { projection: { _id: 1 } }
         );
+
         return alreadyApplied ? 'already_applied' : 'design_not_found';
     }
 
@@ -105,6 +113,7 @@ export class MongoDesignRepository extends MongoRepository<Design> implements De
             },
             { projection: { _id: 1 } }
         );
+
         return doc !== null;
     }
 }

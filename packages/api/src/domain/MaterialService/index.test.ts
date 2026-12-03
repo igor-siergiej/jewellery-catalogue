@@ -221,4 +221,67 @@ describe('MaterialService', () => {
             expect(updateCall.variationGroups).toBeUndefined();
         });
     });
+    describe('updateMaterial — pack maths', () => {
+        beforeEach(() => {
+            mockMaterialRepo.update.mockResolvedValue(undefined);
+            mockDesignRepo.findByMaterialId.mockResolvedValue([]);
+        });
+
+        it('adds packs and re-prices wire at the weighted average of old stock and new packs', async () => {
+            // 1000cm at 0.01/cm = 10 of stock, plus 2 packs of 1000cm at 15 → 40 over 3000cm
+            mockMaterialRepo.getByIdAndUserId.mockResolvedValue(wireMaterial);
+
+            const { material } = await service.updateMaterial(
+                wireMaterial.id,
+                { type: MaterialType.WIRE, pricePerPack: 15, addPacks: 2 },
+                'user-1'
+            );
+
+            expect(material).toMatchObject({ totalLength: 3000, pricePerPack: 15 });
+            expect(material.type === MaterialType.WIRE && material.pricePerMeter).toBeCloseTo(40 / 3000);
+            expect(material).not.toHaveProperty('addPacks');
+            expect(material).not.toHaveProperty('_totalCost');
+        });
+
+        it('re-prices from the pack price when no packs are added', async () => {
+            mockMaterialRepo.getByIdAndUserId.mockResolvedValue(wireMaterial);
+
+            const { material, priceChanged } = await service.updateMaterial(
+                wireMaterial.id,
+                { type: MaterialType.WIRE, pricePerPack: 20 },
+                'user-1'
+            );
+
+            expect(material.type === MaterialType.WIRE && material.pricePerMeter).toBeCloseTo(0.02);
+            expect(priceChanged).toBe(true);
+        });
+
+        it('prices added ear hook packs when the stock had no per-piece price yet', async () => {
+            const earHook = {
+                id: 'mat-hook-1',
+                userId: 'user-1',
+                name: 'Hooks',
+                brand: 'Brand',
+                purchaseUrl: 'https://example.com',
+                type: MaterialType.EAR_HOOK,
+                metalType: METAL_TYPE.SILVER,
+                wireType: WIRE_TYPE.FULL,
+                quantityPerPack: 10,
+                pricePerPack: 5,
+                totalQuantity: 10,
+                dateAdded: '2024-01-01T00:00:00.000Z',
+            } as const;
+
+            mockMaterialRepo.getByIdAndUserId.mockResolvedValue(earHook);
+
+            const { material } = await service.updateMaterial(
+                earHook.id,
+                { type: MaterialType.EAR_HOOK, addPacks: 1 },
+                'user-1'
+            );
+
+            // No per-piece price means old stock counts as free: 5 over 20 pieces
+            expect(material).toMatchObject({ totalQuantity: 20, pricePerPiece: 0.25 });
+        });
+    });
 });

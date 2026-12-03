@@ -110,11 +110,11 @@ export class MaterialService {
         switch (material.type) {
             case MaterialType.WIRE:
             case MaterialType.CHAIN:
-                return (material as any).pricePerMeter ?? 0;
+                return material.pricePerMeter ?? 0;
             case MaterialType.BEAD:
-                return (material as any).pricePerBead ?? 0;
+                return material.pricePerBead ?? 0;
             case MaterialType.EAR_HOOK:
-                return (material as any).pricePerPiece ?? 0;
+                return material.pricePerPiece ?? 0;
             default:
                 return 0;
         }
@@ -133,6 +133,7 @@ export class MaterialService {
 
             const updatedMaterials = design.materials.map((rm) => {
                 if (rm.id !== materialId) return rm;
+
                 return { ...rm, ...updatedMaterial };
             });
 
@@ -180,11 +181,13 @@ export class MaterialService {
 
         const updatedVariants = variants.map((variant) => {
             const optionMaterials = this.resolveVariantOptionMaterials(variant.optionIds, updatedGroups);
+
             const totalMaterialCosts = parseFloat(
                 [...updatedSharedMaterials, ...optionMaterials]
                     .reduce((sum, rm) => sum + this.calculateRequiredMaterialCost(rm), 0)
                     .toFixed(2)
             );
+
             return { ...variant, totalMaterialCosts, price: totalMaterialCosts };
         });
 
@@ -193,190 +196,116 @@ export class MaterialService {
 
     private resolveVariantOptionMaterials(optionIds: string[], groups: VariationGroup[]): RequiredMaterial[] {
         const materials: RequiredMaterial[] = [];
+
         for (const optionId of optionIds) {
             for (const group of groups) {
                 const option = group.options.find((o) => o.id === optionId);
+
                 if (option) {
                     materials.push(option.material);
                     break;
                 }
             }
         }
+
         return materials;
     }
 
     private calculateRequiredMaterialCost(rm: RequiredMaterial): number {
         switch (rm.type) {
             case MaterialType.WIRE:
-                return parseFloat((((rm as any).requiredLength / 100) * rm.pricePerMeter).toFixed(2));
+                return parseFloat(((rm.requiredLength / 100) * rm.pricePerMeter).toFixed(2));
             case MaterialType.BEAD:
-                return parseFloat(((rm as any).requiredQuantity * rm.pricePerBead).toFixed(2));
+                return parseFloat((rm.requiredQuantity * rm.pricePerBead).toFixed(2));
             case MaterialType.CHAIN: {
                 if (!rm.pricePerMeter) return 0;
-                return parseFloat((((rm as any).requiredLength / 100) * rm.pricePerMeter).toFixed(2));
+
+                return parseFloat(((rm.requiredLength / 100) * rm.pricePerMeter).toFixed(2));
             }
+
             case MaterialType.EAR_HOOK: {
                 if (!rm.pricePerPiece) return 0;
-                return parseFloat(((rm as any).requiredQuantity * rm.pricePerPiece).toFixed(2));
+
+                return parseFloat((rm.requiredQuantity * rm.pricePerPiece).toFixed(2));
             }
+
             default:
                 return 0;
         }
     }
 
     private processUpdateMaterial(existing: Material, updates: UpdateMaterial): Material {
-        // Ensure type matches
         if (updates.type && updates.type !== existing.type) {
             throw Object.assign(new Error('Cannot change material type'), { status: 400 });
         }
 
-        let updated = { ...existing, ...updates };
+        const { addPacks, ...fields } = updates;
+        // SAFETY: the type check above guarantees updates and existing are the same variant, and every
+        // update field is an optional field of that variant.
+        const merged = { ...existing, ...fields } as Material;
 
-        // Handle adding packs (if specified)
-        if ('addPacks' in updates && updates.addPacks) {
-            updated = this.addPacksToMaterial(updated, updates.addPacks);
-        }
+        if (!addPacks) return this.withPackPrice(merged);
 
-        // Recalculate per-unit price if pack info changed
-        updated = this.recalculatePerUnitPrice(updated);
-
-        // Remove addPacks from final object (it's not a stored field)
-        const { addPacks, ...finalUpdated } = updated as Material & { addPacks?: number };
-
-        return finalUpdated;
+        return this.withAddedPacks(merged, addPacks);
     }
 
-    private addPacksToMaterial(material: Material, packsToAdd: number): Material {
+    /** Per-unit price from the current pack price and pack size. */
+    private withPackPrice(material: Material): Material {
         switch (material.type) {
-            case MaterialType.WIRE: {
-                const wire = material as Material & {
-                    lengthPerPack: number;
-                    totalLength: number;
-                    pricePerPack: number;
-                };
-                const additionalLength = packsToAdd * wire.lengthPerPack;
-                const additionalCost = packsToAdd * wire.pricePerPack;
-
-                return {
-                    ...wire,
-                    totalLength: wire.totalLength + additionalLength,
-                    // Store total cost for weighted average calculation
-                    _totalCost: ((wire as any)._totalCost || wire.totalLength * wire.pricePerMeter) + additionalCost,
-                };
-            }
-            case MaterialType.BEAD: {
-                const bead = material as Material & {
-                    quantityPerPack: number;
-                    totalQuantity: number;
-                    pricePerPack: number;
-                };
-                const additionalQuantity = packsToAdd * bead.quantityPerPack;
-                const additionalCost = packsToAdd * bead.pricePerPack;
-
-                return {
-                    ...bead,
-                    totalQuantity: bead.totalQuantity + additionalQuantity,
-                    _totalCost: ((bead as any)._totalCost || bead.totalQuantity * bead.pricePerBead) + additionalCost,
-                };
-            }
-            case MaterialType.CHAIN: {
-                const chain = material as Material & {
-                    lengthPerPack: number;
-                    totalLength: number;
-                    pricePerPack: number;
-                };
-                const additionalLength = packsToAdd * chain.lengthPerPack;
-                const additionalCost = packsToAdd * chain.pricePerPack;
-
-                return {
-                    ...chain,
-                    totalLength: chain.totalLength + additionalLength,
-                    _totalCost:
-                        ((chain as any)._totalCost ||
-                            (chain.pricePerMeter ? chain.totalLength * chain.pricePerMeter : 0)) + additionalCost,
-                };
-            }
-            case MaterialType.EAR_HOOK: {
-                const earHook = material as Material & {
-                    quantityPerPack: number;
-                    totalQuantity: number;
-                    pricePerPack: number;
-                };
-                const additionalQuantity = packsToAdd * earHook.quantityPerPack;
-                const additionalCost = packsToAdd * earHook.pricePerPack;
-
-                return {
-                    ...earHook,
-                    totalQuantity: earHook.totalQuantity + additionalQuantity,
-                    _totalCost:
-                        ((earHook as any)._totalCost ||
-                            (earHook.pricePerPiece ? earHook.totalQuantity * earHook.pricePerPiece : 0)) +
-                        additionalCost,
-                };
-            }
+            case MaterialType.WIRE:
+            case MaterialType.CHAIN:
+                return { ...material, pricePerMeter: material.pricePerPack / material.lengthPerPack };
+            case MaterialType.BEAD:
+                return { ...material, pricePerBead: material.pricePerPack / material.quantityPerPack };
+            case MaterialType.EAR_HOOK:
+                return { ...material, pricePerPiece: material.pricePerPack / material.quantityPerPack };
             default:
                 return material;
         }
     }
 
-    private recalculatePerUnitPrice(material: Material): Material {
+    /**
+     * Adds whole packs to stock and re-prices at the weighted average of the existing stock (at its old
+     * per-unit price, or free when it has none) and the new packs. With no cost at all, the pack price is used.
+     */
+    private withAddedPacks(material: Material, packs: number): Material {
+        const addedCost = packs * material.pricePerPack;
+
         switch (material.type) {
-            case MaterialType.WIRE: {
-                const wire = material as Material & {
-                    totalLength: number;
-                    pricePerMeter: number;
-                    pricePerPack: number;
-                    lengthPerPack: number;
-                };
-                const newPricePerMeter = (wire as any)._totalCost
-                    ? (wire as any)._totalCost / wire.totalLength
-                    : wire.pricePerPack / wire.lengthPerPack;
-
-                const { _totalCost, ...cleanWire } = wire as any;
-                return { ...cleanWire, pricePerMeter: newPricePerMeter };
-            }
-            case MaterialType.BEAD: {
-                const bead = material as Material & {
-                    totalQuantity: number;
-                    pricePerBead: number;
-                    pricePerPack: number;
-                    quantityPerPack: number;
-                };
-                const newPricePerBead = (bead as any)._totalCost
-                    ? (bead as any)._totalCost / bead.totalQuantity
-                    : bead.pricePerPack / bead.quantityPerPack;
-
-                const { _totalCost, ...cleanBead } = bead as any;
-                return { ...cleanBead, pricePerBead: newPricePerBead };
-            }
+            case MaterialType.WIRE:
             case MaterialType.CHAIN: {
-                const chain = material as Material & {
-                    totalLength: number;
-                    pricePerMeter?: number;
-                    pricePerPack: number;
-                    lengthPerPack: number;
-                };
-                const newPricePerMeter = (chain as any)._totalCost
-                    ? (chain as any)._totalCost / chain.totalLength
-                    : chain.pricePerPack / chain.lengthPerPack;
+                const totalLength = material.totalLength + packs * material.lengthPerPack;
+                const totalCost = material.totalLength * (material.pricePerMeter ?? 0) + addedCost;
 
-                const { _totalCost, ...cleanChain } = chain as any;
-                return { ...cleanChain, pricePerMeter: newPricePerMeter };
+                const pricePerMeter = totalCost
+                    ? totalCost / totalLength
+                    : material.pricePerPack / material.lengthPerPack;
+
+                return { ...material, totalLength, pricePerMeter };
             }
+
+            case MaterialType.BEAD: {
+                const totalQuantity = material.totalQuantity + packs * material.quantityPerPack;
+                const totalCost = material.totalQuantity * material.pricePerBead + addedCost;
+
+                const pricePerBead = totalCost
+                    ? totalCost / totalQuantity
+                    : material.pricePerPack / material.quantityPerPack;
+
+                return { ...material, totalQuantity, pricePerBead };
+            }
+
             case MaterialType.EAR_HOOK: {
-                const earHook = material as Material & {
-                    totalQuantity: number;
-                    pricePerPiece?: number;
-                    pricePerPack: number;
-                    quantityPerPack: number;
-                };
-                const newPricePerPiece = (earHook as any)._totalCost
-                    ? (earHook as any)._totalCost / earHook.totalQuantity
-                    : earHook.pricePerPack / earHook.quantityPerPack;
+                const totalQuantity = material.totalQuantity + packs * material.quantityPerPack;
+                const totalCost = material.totalQuantity * (material.pricePerPiece ?? 0) + addedCost;
 
-                const { _totalCost, ...cleanEarHook } = earHook as any;
-                return { ...cleanEarHook, pricePerPiece: newPricePerPiece };
+                const pricePerPiece = totalCost
+                    ? totalCost / totalQuantity
+                    : material.pricePerPack / material.quantityPerPack;
+
+                return { ...material, totalQuantity, pricePerPiece };
             }
+
             default:
                 return material;
         }
@@ -421,8 +350,9 @@ export class MaterialService {
 
             throw Object.assign(
                 new Error(
-                    `Validation failed for material of type '${materialType}':\n` +
-                        issues.map((i) => `- ${i.path}: ${i.message}`).join('\n')
+                    `Validation failed for material of type '${materialType}':\n${issues
+                        .map((i) => `- ${i.path}: ${i.message}`)
+                        .join('\n')}`
                 ),
                 { status: 400, issues }
             );
