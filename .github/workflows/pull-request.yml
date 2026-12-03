@@ -35,6 +35,8 @@ jobs:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
       - run: bun run --filter @jewellery-catalogue/api test
+      - run: bun run --filter @jewellery-catalogue/web test
+      - run: bun run --filter @jewellery-catalogue/etsy-mock test
 
   integration-test:
     runs-on: ubuntu-latest

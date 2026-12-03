@@ -3,7 +3,7 @@ import { createApp } from '@imapps/api-utils/hono';
 
 import { config } from './config';
 import { dependencyContainer, registerDepdendencies } from './dependencies';
-import { DependencyToken } from './dependencies/types';
+import { CollectionNames, DependencyToken } from './dependencies/types';
 import {
     httpRequestDurationSeconds,
     httpRequestsTotal,
@@ -59,14 +59,14 @@ export const onStartup = async () => {
         }
 
         appLogger.info('Creating database indexes');
-        const designsCollection = database.getCollection('designs' as any);
-        const materialsCollection = database.getCollection('materials' as any);
+        const designsCollection = database.getCollection(CollectionNames.Designs);
+        const materialsCollection = database.getCollection(CollectionNames.Materials);
         await designsCollection.createIndex({ userId: 1 });
         await designsCollection.createIndex({ id: 1, userId: 1 });
         await designsCollection.createIndex({ 'etsy.listingId': 1 }, { unique: true, sparse: true });
         await materialsCollection.createIndex({ userId: 1 });
         await materialsCollection.createIndex({ id: 1, userId: 1 });
-        const draftsCollection = database.getCollection('drafts' as any);
+        const draftsCollection = database.getCollection(CollectionNames.Drafts);
         await draftsCollection.createIndex({ userId: 1 });
         await draftsCollection.createIndex({ id: 1, userId: 1 });
         await ensureSaleIndexes(database);

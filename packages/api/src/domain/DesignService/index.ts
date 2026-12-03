@@ -332,8 +332,9 @@ export class DesignService {
 
             materialUpdates.push({
                 material,
-                newQuantity: (material as any).totalQuantity ? (material as any).totalQuantity - totalRequired : 0,
-                newLength: (material as any).totalLength ? (material as any).totalLength - totalRequired : 0,
+                newQuantity:
+                    'totalQuantity' in material && material.totalQuantity ? material.totalQuantity - totalRequired : 0,
+                newLength: 'totalLength' in material && material.totalLength ? material.totalLength - totalRequired : 0,
             });
         }
 

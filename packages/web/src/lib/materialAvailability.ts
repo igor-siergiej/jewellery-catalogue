@@ -37,14 +37,14 @@ export function getMaterialAvailability(
     switch (material.type) {
         case MaterialType.WIRE:
         case MaterialType.CHAIN:
-            required = (requiredMaterial as any).requiredLength / 100;
-            available = (material as any).totalLength;
+            required = ('requiredLength' in requiredMaterial ? requiredMaterial.requiredLength : 0) / 100;
+            available = material.totalLength;
             unit = 'm';
             break;
         case MaterialType.BEAD:
         case MaterialType.EAR_HOOK:
-            required = (requiredMaterial as any).requiredQuantity;
-            available = (material as any).totalQuantity;
+            required = 'requiredQuantity' in requiredMaterial ? requiredMaterial.requiredQuantity : 0;
+            available = material.totalQuantity;
             unit = 'pcs';
             break;
     }

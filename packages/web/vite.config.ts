@@ -93,7 +93,7 @@ export default defineConfig(({ mode }) => {
         test: {
             environment: 'jsdom',
             globals: false,
-            setupFiles: ['@testing-library/jest-dom/vitest'],
+            setupFiles: ['./src/test-setup.ts'],
             exclude: [...configDefaults.exclude, '**/tests/e2e/**'],
         },
     };

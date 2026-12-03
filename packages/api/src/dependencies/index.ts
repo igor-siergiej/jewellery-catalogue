@@ -1,4 +1,3 @@
-// biome-ignore-all lint/correctness/noConstructorReturn: I need to figure out a better way to do this
 import { DependencyContainer, Logger, MongoDbConnection, ObjectStoreConnection } from '@imapps/api-utils';
 
 import { config } from '../config';
@@ -49,386 +48,278 @@ export const registerDepdendencies = () => {
     dependencyContainer.registerSingleton(DependencyToken.IdGenerator, UuidGenerator);
 
     // Infrastructure adapters
-    dependencyContainer.registerSingleton(
-        DependencyToken.ImageStore,
-        class {
-            constructor() {
-                return config.get('inMemoryImageStore')
-                    ? new InMemoryImageStore()
-                    : new BucketStore(dependencyContainer.resolve(DependencyToken.Bucket));
-            }
-        } as any
+    dependencyContainer.registerFactory(DependencyToken.ImageStore, () =>
+        config.get('inMemoryImageStore')
+            ? new InMemoryImageStore()
+            : new BucketStore(dependencyContainer.resolve(DependencyToken.Bucket))
     );
 
     // Repositories
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.DesignRepository,
-        class {
-            constructor() {
-                return new MongoDesignRepository(dependencyContainer.resolve(DependencyToken.Database));
-            }
-        } as any
+        () => new MongoDesignRepository(dependencyContainer.resolve(DependencyToken.Database))
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.MaterialRepository,
-        class {
-            constructor() {
-                return new MongoMaterialRepository(dependencyContainer.resolve(DependencyToken.Database));
-            }
-        } as any
+        () => new MongoMaterialRepository(dependencyContainer.resolve(DependencyToken.Database))
     );
 
     // Domain services
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.MaterialService,
-        class {
-            constructor() {
-                return new MaterialService(
-                    dependencyContainer.resolve(DependencyToken.MaterialRepository),
-                    dependencyContainer.resolve(DependencyToken.IdGenerator),
-                    dependencyContainer.resolve(DependencyToken.DesignRepository),
-                    dependencyContainer.resolve(DependencyToken.Logger)
-                );
-            }
-        } as any
+        () =>
+            new MaterialService(
+                dependencyContainer.resolve(DependencyToken.MaterialRepository),
+                dependencyContainer.resolve(DependencyToken.IdGenerator),
+                dependencyContainer.resolve(DependencyToken.DesignRepository),
+                dependencyContainer.resolve(DependencyToken.Logger)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.ImageService,
-        class {
-            constructor() {
-                return new ImageService(
-                    dependencyContainer.resolve(DependencyToken.ImageStore),
-                    undefined,
-                    dependencyContainer.resolve(DependencyToken.Logger),
-                    new SharpImageResizer()
-                );
-            }
-        } as any
+        () =>
+            new ImageService(
+                dependencyContainer.resolve(DependencyToken.ImageStore),
+                undefined,
+                dependencyContainer.resolve(DependencyToken.Logger),
+                new SharpImageResizer()
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.DesignService,
-        class {
-            constructor() {
-                return new DesignService(
-                    dependencyContainer.resolve(DependencyToken.DesignRepository),
-                    dependencyContainer.resolve(DependencyToken.ImageService),
-                    dependencyContainer.resolve(DependencyToken.IdGenerator),
-                    dependencyContainer.resolve(DependencyToken.MaterialRepository),
-                    dependencyContainer.resolve(DependencyToken.Logger)
-                );
-            }
-        } as any
+        () =>
+            new DesignService(
+                dependencyContainer.resolve(DependencyToken.DesignRepository),
+                dependencyContainer.resolve(DependencyToken.ImageService),
+                dependencyContainer.resolve(DependencyToken.IdGenerator),
+                dependencyContainer.resolve(DependencyToken.MaterialRepository),
+                dependencyContainer.resolve(DependencyToken.Logger)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.DraftRepository,
-        class {
-            constructor() {
-                return new MongoDraftRepository(dependencyContainer.resolve(DependencyToken.Database));
-            }
-        } as any
+        () => new MongoDraftRepository(dependencyContainer.resolve(DependencyToken.Database))
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.DraftService,
-        class {
-            constructor() {
-                return new DraftService(
-                    dependencyContainer.resolve(DependencyToken.DraftRepository),
-                    dependencyContainer.resolve(DependencyToken.ImageService),
-                    dependencyContainer.resolve(DependencyToken.IdGenerator),
-                    dependencyContainer.resolve(DependencyToken.Logger)
-                );
-            }
-        } as any
+        () =>
+            new DraftService(
+                dependencyContainer.resolve(DependencyToken.DraftRepository),
+                dependencyContainer.resolve(DependencyToken.ImageService),
+                dependencyContainer.resolve(DependencyToken.IdGenerator),
+                dependencyContainer.resolve(DependencyToken.Logger)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.UserSettingsRepository,
-        class {
-            constructor() {
-                return new MongoUserSettingsRepository(dependencyContainer.resolve(DependencyToken.Database));
-            }
-        } as any
+        () => new MongoUserSettingsRepository(dependencyContainer.resolve(DependencyToken.Database))
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.UserSettingsService,
-        class {
-            constructor() {
-                return new UserSettingsService(
-                    dependencyContainer.resolve(DependencyToken.UserSettingsRepository),
-                    dependencyContainer.resolve(DependencyToken.DesignRepository)
-                );
-            }
-        } as any
+        () =>
+            new UserSettingsService(
+                dependencyContainer.resolve(DependencyToken.UserSettingsRepository),
+                dependencyContainer.resolve(DependencyToken.DesignRepository)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.EtsyConnectionRepository,
-        class {
-            constructor() {
-                return new MongoEtsyConnectionRepository(dependencyContainer.resolve(DependencyToken.Database));
-            }
-        } as any
+        () => new MongoEtsyConnectionRepository(dependencyContainer.resolve(DependencyToken.Database))
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.SaleRepository,
-        class {
-            constructor() {
-                return new MongoSaleRepository(dependencyContainer.resolve(DependencyToken.Database));
-            }
-        } as any
+        () => new MongoSaleRepository(dependencyContainer.resolve(DependencyToken.Database))
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.EtsyOrderSyncService,
-        class {
-            constructor() {
-                return new EtsyOrderSyncService(
-                    dependencyContainer.resolve(DependencyToken.EtsyConnectionRepository),
-                    dependencyContainer.resolve(DependencyToken.EtsyConnectionService),
-                    dependencyContainer.resolve(DependencyToken.EtsyClient),
-                    dependencyContainer.resolve(DependencyToken.DesignRepository),
-                    dependencyContainer.resolve(DependencyToken.SaleRepository),
-                    dependencyContainer.resolve(DependencyToken.Logger)
-                );
-            }
-        } as any
+        () =>
+            new EtsyOrderSyncService(
+                dependencyContainer.resolve(DependencyToken.EtsyConnectionRepository),
+                dependencyContainer.resolve(DependencyToken.EtsyConnectionService),
+                dependencyContainer.resolve(DependencyToken.EtsyClient),
+                dependencyContainer.resolve(DependencyToken.DesignRepository),
+                dependencyContainer.resolve(DependencyToken.SaleRepository),
+                dependencyContainer.resolve(DependencyToken.Logger)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.SalesReportService,
-        class {
-            constructor() {
-                return new SalesReportService(
-                    dependencyContainer.resolve(DependencyToken.SaleRepository),
-                    dependencyContainer.resolve(DependencyToken.DesignRepository),
-                    dependencyContainer.resolve(DependencyToken.UserSettingsService)
-                );
-            }
-        } as any
+        () =>
+            new SalesReportService(
+                dependencyContainer.resolve(DependencyToken.SaleRepository),
+                dependencyContainer.resolve(DependencyToken.DesignRepository),
+                dependencyContainer.resolve(DependencyToken.UserSettingsService)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.ProductionPlanner,
-        class {
-            constructor() {
-                return new ProductionPlanner(
-                    dependencyContainer.resolve(DependencyToken.DesignRepository),
-                    dependencyContainer.resolve(DependencyToken.MaterialRepository)
-                );
-            }
-        } as any
+        () =>
+            new ProductionPlanner(
+                dependencyContainer.resolve(DependencyToken.DesignRepository),
+                dependencyContainer.resolve(DependencyToken.MaterialRepository)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.PriceSuggestionService,
-        class {
-            constructor() {
-                return new PriceSuggestionService(
-                    dependencyContainer.resolve(DependencyToken.DesignRepository),
-                    dependencyContainer.resolve(DependencyToken.SaleRepository),
-                    dependencyContainer.resolve(DependencyToken.UserSettingsService),
-                    dependencyContainer.resolve(DependencyToken.VisionLlm)
-                );
-            }
-        } as any
+        () =>
+            new PriceSuggestionService(
+                dependencyContainer.resolve(DependencyToken.DesignRepository),
+                dependencyContainer.resolve(DependencyToken.SaleRepository),
+                dependencyContainer.resolve(DependencyToken.UserSettingsService),
+                dependencyContainer.resolve(DependencyToken.VisionLlm)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.EtsyListingRefreshService,
-        class {
-            constructor() {
-                return new EtsyListingRefreshService(
-                    dependencyContainer.resolve(DependencyToken.DesignRepository),
-                    dependencyContainer.resolve(DependencyToken.EtsyListingCopyService),
-                    dependencyContainer.resolve(DependencyToken.EtsyClient),
-                    dependencyContainer.resolve(DependencyToken.EtsyConnectionService)
-                );
-            }
-        } as any
+        () =>
+            new EtsyListingRefreshService(
+                dependencyContainer.resolve(DependencyToken.DesignRepository),
+                dependencyContainer.resolve(DependencyToken.EtsyListingCopyService),
+                dependencyContainer.resolve(DependencyToken.EtsyClient),
+                dependencyContainer.resolve(DependencyToken.EtsyConnectionService)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.AiUsageRepository,
-        class {
-            constructor() {
-                return new MongoAiUsageRepository(dependencyContainer.resolve(DependencyToken.Database));
-            }
-        } as any
+        () => new MongoAiUsageRepository(dependencyContainer.resolve(DependencyToken.Database))
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.ExportService,
-        class {
-            constructor() {
-                return new ExportService(
-                    dependencyContainer.resolve(DependencyToken.DesignRepository),
-                    dependencyContainer.resolve(DependencyToken.MaterialRepository),
-                    dependencyContainer.resolve(DependencyToken.DraftRepository),
-                    dependencyContainer.resolve(DependencyToken.GoalRepository),
-                    dependencyContainer.resolve(DependencyToken.TaskRepository),
-                    dependencyContainer.resolve(DependencyToken.SaleRepository),
-                    dependencyContainer.resolve(DependencyToken.UserSettingsService)
-                );
-            }
-        } as any
+        () =>
+            new ExportService(
+                dependencyContainer.resolve(DependencyToken.DesignRepository),
+                dependencyContainer.resolve(DependencyToken.MaterialRepository),
+                dependencyContainer.resolve(DependencyToken.DraftRepository),
+                dependencyContainer.resolve(DependencyToken.GoalRepository),
+                dependencyContainer.resolve(DependencyToken.TaskRepository),
+                dependencyContainer.resolve(DependencyToken.SaleRepository),
+                dependencyContainer.resolve(DependencyToken.UserSettingsService)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.EtsyClient,
-        class {
-            constructor() {
-                return new EtsyClient(
-                    config.get('etsyApiKey'),
-                    config.get('etsySharedSecret'),
-                    etsyUrls(config.get('etsyMockUrl'))
-                );
-            }
-        } as any
+        () =>
+            new EtsyClient(
+                config.get('etsyApiKey'),
+                config.get('etsySharedSecret'),
+                etsyUrls(config.get('etsyMockUrl'))
+            )
     );
 
-    dependencyContainer.registerSingleton(
-        DependencyToken.EtsyOAuthStateStore,
-        class {
-            constructor() {
-                return new EtsyOAuthStateStore();
-            }
-        } as any
-    );
+    dependencyContainer.registerFactory(DependencyToken.EtsyOAuthStateStore, () => new EtsyOAuthStateStore());
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.EtsyConnectionService,
-        class {
-            constructor() {
-                return new EtsyConnectionService(
-                    dependencyContainer.resolve(DependencyToken.EtsyClient),
-                    dependencyContainer.resolve(DependencyToken.EtsyConnectionRepository),
-                    dependencyContainer.resolve(DependencyToken.EtsyOAuthStateStore),
-                    config.get('etsyRedirectUri')
-                );
-            }
-        } as any
+        () =>
+            new EtsyConnectionService(
+                dependencyContainer.resolve(DependencyToken.EtsyClient),
+                dependencyContainer.resolve(DependencyToken.EtsyConnectionRepository),
+                dependencyContainer.resolve(DependencyToken.EtsyOAuthStateStore),
+                config.get('etsyRedirectUri')
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.EtsyPushService,
-        class {
-            constructor() {
-                return new EtsyPushService(
-                    dependencyContainer.resolve(DependencyToken.DesignRepository),
-                    dependencyContainer.resolve(DependencyToken.ImageService),
-                    dependencyContainer.resolve(DependencyToken.EtsyClient),
-                    dependencyContainer.resolve(DependencyToken.EtsyConnectionService),
-                    dependencyContainer.resolve(DependencyToken.UserSettingsService)
-                );
-            }
-        } as any
+        () =>
+            new EtsyPushService(
+                dependencyContainer.resolve(DependencyToken.DesignRepository),
+                dependencyContainer.resolve(DependencyToken.ImageService),
+                dependencyContainer.resolve(DependencyToken.EtsyClient),
+                dependencyContainer.resolve(DependencyToken.EtsyConnectionService),
+                dependencyContainer.resolve(DependencyToken.UserSettingsService)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.VisionLlm,
-        class {
-            constructor() {
-                return new FalVisionClient(
-                    config.get('falKey') ?? '',
-                    dependencyContainer.resolve(DependencyToken.Logger),
-                    config.get('falModel') || undefined
-                );
-            }
-        } as any
+        () =>
+            new FalVisionClient(
+                config.get('falKey') ?? '',
+                dependencyContainer.resolve(DependencyToken.Logger),
+                config.get('falModel') || undefined
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.EtsyListingCopyService,
-        class {
-            constructor() {
-                return new EtsyListingCopyService(
-                    dependencyContainer.resolve(DependencyToken.DesignRepository),
-                    dependencyContainer.resolve(DependencyToken.ImageService),
-                    dependencyContainer.resolve(DependencyToken.VisionLlm),
-                    dependencyContainer.resolve(DependencyToken.Logger)
-                );
-            }
-        } as any
+        () =>
+            new EtsyListingCopyService(
+                dependencyContainer.resolve(DependencyToken.DesignRepository),
+                dependencyContainer.resolve(DependencyToken.ImageService),
+                dependencyContainer.resolve(DependencyToken.VisionLlm),
+                dependencyContainer.resolve(DependencyToken.Logger)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.EtsyStatusService,
-        class {
-            constructor() {
-                return new EtsyStatusService(
-                    dependencyContainer.resolve(DependencyToken.DesignRepository),
-                    dependencyContainer.resolve(DependencyToken.EtsyClient),
-                    dependencyContainer.resolve(DependencyToken.EtsyConnectionService)
-                );
-            }
-        } as any
+        () =>
+            new EtsyStatusService(
+                dependencyContainer.resolve(DependencyToken.DesignRepository),
+                dependencyContainer.resolve(DependencyToken.EtsyClient),
+                dependencyContainer.resolve(DependencyToken.EtsyConnectionService)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.EtsyReconcileService,
-        class {
-            constructor() {
-                return new EtsyReconcileService(
-                    dependencyContainer.resolve(DependencyToken.DesignRepository),
-                    dependencyContainer.resolve(DependencyToken.EtsyClient),
-                    dependencyContainer.resolve(DependencyToken.EtsyConnectionService),
-                    dependencyContainer.resolve(DependencyToken.IdGenerator),
-                    dependencyContainer.resolve(DependencyToken.MaterialRepository)
-                );
-            }
-        } as any
+        () =>
+            new EtsyReconcileService(
+                dependencyContainer.resolve(DependencyToken.DesignRepository),
+                dependencyContainer.resolve(DependencyToken.EtsyClient),
+                dependencyContainer.resolve(DependencyToken.EtsyConnectionService),
+                dependencyContainer.resolve(DependencyToken.IdGenerator),
+                dependencyContainer.resolve(DependencyToken.MaterialRepository)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.GoalRepository,
-        class {
-            constructor() {
-                return new MongoGoalRepository(dependencyContainer.resolve(DependencyToken.Database));
-            }
-        } as any
+        () => new MongoGoalRepository(dependencyContainer.resolve(DependencyToken.Database))
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.TaskRepository,
-        class {
-            constructor() {
-                return new MongoTaskRepository(dependencyContainer.resolve(DependencyToken.Database));
-            }
-        } as any
+        () => new MongoTaskRepository(dependencyContainer.resolve(DependencyToken.Database))
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.GoalService,
-        class {
-            constructor() {
-                return new GoalService(
-                    dependencyContainer.resolve(DependencyToken.GoalRepository),
-                    dependencyContainer.resolve(DependencyToken.IdGenerator),
-                    dependencyContainer.resolve(DependencyToken.EtsyClient),
-                    dependencyContainer.resolve(DependencyToken.EtsyConnectionRepository),
-                    dependencyContainer.resolve(DependencyToken.Logger)
-                );
-            }
-        } as any
+        () =>
+            new GoalService(
+                dependencyContainer.resolve(DependencyToken.GoalRepository),
+                dependencyContainer.resolve(DependencyToken.IdGenerator),
+                dependencyContainer.resolve(DependencyToken.EtsyClient),
+                dependencyContainer.resolve(DependencyToken.EtsyConnectionRepository),
+                dependencyContainer.resolve(DependencyToken.Logger)
+            )
     );
 
-    dependencyContainer.registerSingleton(
+    dependencyContainer.registerFactory(
         DependencyToken.TaskService,
-        class {
-            constructor() {
-                return new TaskService(
-                    dependencyContainer.resolve(DependencyToken.TaskRepository),
-                    dependencyContainer.resolve(DependencyToken.IdGenerator),
-                    dependencyContainer.resolve(DependencyToken.Logger)
-                );
-            }
-        } as any
+        () =>
+            new TaskService(
+                dependencyContainer.resolve(DependencyToken.TaskRepository),
+                dependencyContainer.resolve(DependencyToken.IdGenerator),
+                dependencyContainer.resolve(DependencyToken.Logger)
+            )
     );
 };
