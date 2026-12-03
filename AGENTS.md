@@ -86,7 +86,7 @@ Gotchas:
   `bunx tsc -p packages/api --noEmit` (and the equivalent for `packages/types`). Web has
   pre-existing project-reference errors (TS6305) under `tsc -p`.
 - Clones made before the Vite+ move have `core.hooksPath=.husky/_`, so `vp config` skips hook
-  setup. Run `git config --unset core.hooksPath && bun install` once.
+  setup. Run `git config core.hooksPath .vite-hooks/_` once.
 - Web vitest: `flattenTaxonomyNodes` and `getSuggestedPrice` tests import `bun:test`, so they
   fail under vitest. CI does not run web unit tests.
 
