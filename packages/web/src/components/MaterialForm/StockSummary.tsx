@@ -1,18 +1,21 @@
 import type { Material } from '@jewellery-catalogue/types';
 import { useMemo } from 'react';
-import type { UseFormReturn } from 'react-hook-form';
+import type { FieldValues, UseFormReturn } from 'react-hook-form';
+
+import { fieldName } from './fields';
 
 type MaterialValues = Partial<
     Record<'totalLength' | 'lengthPerPack' | 'totalQuantity' | 'quantityPerPack' | 'addPacks', number>
 >;
 
 /** Stock and pack size as the form currently holds them, falling back to the saved material. */
-export function useStockSummary(form: UseFormReturn<any>, material: Material) {
-    const addPacks = form.watch('addPacks');
-    const lengthPerPack = form.watch('lengthPerPack');
-    const quantityPerPack = form.watch('quantityPerPack');
-    const totalLength = form.watch('totalLength');
-    const totalQuantity = form.watch('totalQuantity');
+export function useStockSummary<T extends FieldValues>(form: UseFormReturn<T>, material: Material) {
+    // `T` is generic, so the watched values are `PathValue<T, Path<T>>`; these five fields are numeric on every form that has them.
+    const addPacks = form.watch(fieldName<T>('addPacks')) as number | undefined;
+    const lengthPerPack = form.watch(fieldName<T>('lengthPerPack')) as number | undefined;
+    const quantityPerPack = form.watch(fieldName<T>('quantityPerPack')) as number | undefined;
+    const totalLength = form.watch(fieldName<T>('totalLength')) as number | undefined;
+    const totalQuantity = form.watch(fieldName<T>('totalQuantity')) as number | undefined;
     const saved = material as Material & MaterialValues;
 
     const currentStock = useMemo(() => {

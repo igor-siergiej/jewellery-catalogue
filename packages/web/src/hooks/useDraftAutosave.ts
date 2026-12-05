@@ -1,7 +1,7 @@
 import type { DraftType } from '@jewellery-catalogue/types';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { UseFormReturn } from 'react-hook-form';
+import type { FieldValues, UseFormReturn } from 'react-hook-form';
 
 import {
     makeCreateDraftRequest,
@@ -12,8 +12,8 @@ import {
 
 const DEBOUNCE_MS = 2000;
 
-interface UseDraftAutosaveOptions {
-    form: UseFormReturn<any>;
+interface UseDraftAutosaveOptions<T extends FieldValues> {
+    form: UseFormReturn<T>;
     type: DraftType;
     initialDraftId?: string | null;
     initialImageId?: string | null;
@@ -36,7 +36,7 @@ interface UseDraftAutosaveResult {
     ) => Promise<void>;
 }
 
-export const useDraftAutosave = ({
+export const useDraftAutosave = <T extends FieldValues>({
     form,
     type,
     initialDraftId = null,
@@ -45,7 +45,7 @@ export const useDraftAutosave = ({
     onTokenRefresh,
     onTokenClear,
     onStatusChange,
-}: UseDraftAutosaveOptions): UseDraftAutosaveResult => {
+}: UseDraftAutosaveOptions<T>): UseDraftAutosaveResult => {
     const queryClient = useQueryClient();
     const [draftId, setDraftId] = useState<string | null>(initialDraftId);
     const [isSaving, setIsSaving] = useState(false);

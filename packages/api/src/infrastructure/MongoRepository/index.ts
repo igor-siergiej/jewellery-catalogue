@@ -1,9 +1,13 @@
 import type { MongoDbConnection } from '@imapps/api-utils';
+import type { Filter, ObjectId } from 'mongodb';
 
 import type { Collections } from '../../dependencies/types';
 import type { BaseRepository } from '../../domain/BaseRepository';
 
-export class MongoRepository<T extends { id?: string; _id?: any }, TId = string> implements BaseRepository<T, TId> {
+export class MongoRepository<T extends { id?: string; _id?: ObjectId }, TId = string> implements BaseRepository<
+    T,
+    TId
+> {
     constructor(
         protected readonly db: MongoDbConnection<Collections>,
         protected readonly collectionName: keyof Collections
@@ -13,10 +17,12 @@ export class MongoRepository<T extends { id?: string; _id?: any }, TId = string>
         return this.db.getCollection(this.collectionName);
     }
 
-    protected getMongoFilter(id: TId): any {
-        return { id: id as string };
+    protected getMongoFilter(id: TId): Filter<T> {
+        return { id: id as string } as Filter<T>;
     }
 
+    // Part of the BaseRepository contract; no production caller yet.
+    // fallow-ignore-next-line unused-class-member
     async getById(id: TId): Promise<T | null> {
         return this.collection().findOne(this.getMongoFilter(id), { projection: { _id: 0 } });
     }

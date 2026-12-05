@@ -1,7 +1,7 @@
 import { type Material, MaterialType, METAL_TYPE, WIRE_TYPE } from '@jewellery-catalogue/types';
 import { Link } from 'lucide-react';
 import { useId } from 'react';
-import type { UseFormReturn } from 'react-hook-form';
+import type { FieldValues, Path, UseFormReturn } from 'react-hook-form';
 
 import { FormSection } from '@/components/FormSection';
 import { OptionPicker } from '@/components/OptionPicker';
@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/components/ui/input-group';
 import { MATERIAL_TYPE_LABELS, METAL_TYPE_LABELS, WIRE_TYPE_LABELS } from '@/lib/materialLabels';
 
-import { CREATE_FIELDS, EDIT_FIELDS, type MaterialFieldSpec } from './fields';
+import { CREATE_FIELDS, EDIT_FIELDS, fieldName, type MaterialFieldSpec } from './fields';
 import { NumberField } from './NumberField';
 import { useStockSummary } from './StockSummary';
 
@@ -29,8 +29,8 @@ const METAL_OPTIONS = (Object.keys(METAL_TYPE) as METAL_TYPE[]).map((value) => (
     label: METAL_TYPE_LABELS[value],
 }));
 
-interface MaterialFormProps {
-    form: UseFormReturn<any>;
+interface MaterialFormProps<T extends FieldValues> {
+    form: UseFormReturn<T>;
     mode: 'create' | 'edit';
     /** Hide the type picker. Editing a material never changes its type. */
     lockType?: boolean;
@@ -38,15 +38,15 @@ interface MaterialFormProps {
     material?: Material;
 }
 
-interface PickerFieldProps<T extends string> {
-    form: UseFormReturn<any>;
-    name: string;
+interface PickerFieldProps<T extends FieldValues, V extends string> {
+    form: UseFormReturn<T>;
+    name: Path<T>;
     label: string;
-    options: ReadonlyArray<{ value: T; label: string }>;
+    options: ReadonlyArray<{ value: V; label: string }>;
 }
 
 /** Picks one option. Choosing the selected option again keeps it, because these fields are required. */
-function PickerField<T extends string>({ form, name, label, options }: PickerFieldProps<T>) {
+function PickerField<T extends FieldValues, V extends string>({ form, name, label, options }: PickerFieldProps<T, V>) {
     const labelId = useId();
 
     return (
@@ -73,12 +73,12 @@ function PickerField<T extends string>({ form, name, label, options }: PickerFie
     );
 }
 
-function TypeFields({
+function TypeFields<T extends FieldValues>({
     form,
     specs,
     material,
 }: {
-    form: UseFormReturn<any>;
+    form: UseFormReturn<T>;
     specs: MaterialFieldSpec[];
     material?: Material;
 }) {
@@ -93,7 +93,7 @@ function TypeFields({
                             <PickerField
                                 key="wireType"
                                 form={form}
-                                name="wireType"
+                                name={fieldName<T>('wireType')}
                                 label="Wire type"
                                 options={WIRE_OPTIONS}
                             />
@@ -103,7 +103,7 @@ function TypeFields({
                             <PickerField
                                 key="metalType"
                                 form={form}
-                                name="metalType"
+                                name={fieldName<T>('metalType')}
                                 label="Metal type"
                                 options={METAL_OPTIONS}
                             />
@@ -113,7 +113,7 @@ function TypeFields({
                             <FormField
                                 key={spec.name}
                                 control={form.control}
-                                name={spec.name}
+                                name={fieldName<T>(spec.name)}
                                 render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>{spec.label}</FormLabel>
@@ -134,7 +134,7 @@ function TypeFields({
                             <NumberField
                                 key={spec.name}
                                 control={form.control}
-                                name={spec.name}
+                                name={fieldName<T>(spec.name)}
                                 label={spec.label}
                                 step={spec.step}
                                 suffix={spec.suffix}
@@ -148,7 +148,7 @@ function TypeFields({
     );
 }
 
-function StockSummary({ form, material }: { form: UseFormReturn<any>; material: Material }) {
+function StockSummary<T extends FieldValues>({ form, material }: { form: UseFormReturn<T>; material: Material }) {
     const { currentStock, packSize, estimatedNewStock } = useStockSummary(form, material);
 
     return (
@@ -171,8 +171,13 @@ function StockSummary({ form, material }: { form: UseFormReturn<any>; material: 
     );
 }
 
-export function MaterialForm({ form, mode, lockType = mode === 'edit', material }: MaterialFormProps) {
-    const type: MaterialType = form.watch('type');
+export function MaterialForm<T extends FieldValues>({
+    form,
+    mode,
+    lockType = mode === 'edit',
+    material,
+}: MaterialFormProps<T>) {
+    const type: MaterialType = form.watch(fieldName<T>('type'));
     const typeLabelId = useId();
     const editing = mode === 'edit' && material;
     const specs = (editing ? EDIT_FIELDS : CREATE_FIELDS)[type] ?? [];
@@ -189,7 +194,7 @@ export function MaterialForm({ form, mode, lockType = mode === 'edit', material 
             <FormSection title="Details">
                 <FormField
                     control={form.control}
-                    name="name"
+                    name={fieldName<T>('name')}
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>Name</FormLabel>
@@ -203,7 +208,7 @@ export function MaterialForm({ form, mode, lockType = mode === 'edit', material 
 
                 <FormField
                     control={form.control}
-                    name="brand"
+                    name={fieldName<T>('brand')}
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>Brand</FormLabel>
@@ -217,7 +222,7 @@ export function MaterialForm({ form, mode, lockType = mode === 'edit', material 
 
                 <FormField
                     control={form.control}
-                    name="materialCode"
+                    name={fieldName<T>('materialCode')}
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>Material code (optional)</FormLabel>
@@ -231,7 +236,7 @@ export function MaterialForm({ form, mode, lockType = mode === 'edit', material 
 
                 <FormField
                     control={form.control}
-                    name="purchaseUrl"
+                    name={fieldName<T>('purchaseUrl')}
                     render={({ field }) => (
                         <FormItem>
                             <FormLabel>{mode === 'edit' ? 'Purchase URL' : 'URL'}</FormLabel>
@@ -255,7 +260,7 @@ export function MaterialForm({ form, mode, lockType = mode === 'edit', material 
                 {!lockType && (
                     <FormField
                         control={form.control}
-                        name="type"
+                        name={fieldName<T>('type')}
                         render={({ field }) => (
                             <FormItem>
                                 <span id={typeLabelId} className="text-sm font-medium leading-none">
@@ -280,7 +285,7 @@ export function MaterialForm({ form, mode, lockType = mode === 'edit', material 
             <FormSection title="Price and stock">
                 <NumberField
                     control={form.control}
-                    name="pricePerPack"
+                    name={fieldName<T>('pricePerPack')}
                     label="Price per pack"
                     prefix="£"
                     step="0.01"
@@ -290,21 +295,26 @@ export function MaterialForm({ form, mode, lockType = mode === 'edit', material 
                 {editing ? (
                     <NumberField
                         control={form.control}
-                        name="addPacks"
+                        name={fieldName<T>('addPacks')}
                         label="Add packs"
                         step="1"
                         placeholder="0"
                         description="How many new packs did you buy?"
                     />
                 ) : (
-                    <NumberField control={form.control} name="packs" label="Number of new packs" step="1" />
+                    <NumberField
+                        control={form.control}
+                        name={fieldName<T>('packs')}
+                        label="Number of new packs"
+                        step="1"
+                    />
                 )}
             </FormSection>
 
             <FormSection title="Stock alert" description="Optional. Shows the material under Running low.">
                 <NumberField
                     control={form.control}
-                    name="lowStockThreshold"
+                    name={fieldName<T>('lowStockThreshold')}
                     label="Low stock threshold"
                     step="any"
                     min="0"

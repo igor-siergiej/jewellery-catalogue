@@ -1,11 +1,24 @@
-import { MaterialType } from '@jewellery-catalogue/types';
+import { type FormMaterial, MaterialType, type UpdateMaterial } from '@jewellery-catalogue/types';
+import type { FieldValues, Path } from 'react-hook-form';
+
+type PathOfAnyMember<T> = T extends unknown ? Path<T> : never;
+
+/** A field name that exists on the create form (`FormMaterial`) or the edit form (`UpdateMaterial`). */
+type MaterialFieldName = PathOfAnyMember<FormMaterial> | PathOfAnyMember<UpdateMaterial>;
+
+/**
+ * MaterialForm serves both the create and the edit form, whose value types differ, so `T` is
+ * generic and a name cannot be proven to be a `Path<T>`. The compiler does check it against the
+ * two forms' field names (`MaterialFieldName`), so a typo in a literal or a spec fails to compile.
+ */
+export const fieldName = <T extends FieldValues>(name: MaterialFieldName) => name as Path<T>;
 
 export type MaterialFieldSpec =
     | { kind: 'wireType' | 'metalType' }
-    | { kind: 'text'; name: string; label: string; maxWidth: string }
+    | { kind: 'text'; name: MaterialFieldName; label: string; maxWidth: string }
     | {
           kind: 'number';
-          name: string;
+          name: MaterialFieldName;
           label: string;
           step: string;
           suffix?: string;

@@ -1,12 +1,12 @@
-import type { Control } from 'react-hook-form';
+import type { Control, FieldValues, Path } from 'react-hook-form';
 
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/components/ui/input-group';
 import { cn } from '@/lib/utils';
 
-interface NumberFieldProps {
-    control: Control<any>;
-    name: string;
+interface NumberFieldProps<T extends FieldValues> {
+    control: Control<T>;
+    name: Path<T>;
     label: string;
     step?: string;
     prefix?: string;
@@ -19,7 +19,7 @@ interface NumberFieldProps {
     className?: string;
 }
 
-export function NumberField({
+export function NumberField<T extends FieldValues>({
     control,
     name,
     label,
@@ -31,7 +31,7 @@ export function NumberField({
     min,
     fallback,
     className,
-}: NumberFieldProps) {
+}: NumberFieldProps<T>) {
     return (
         <FormField
             control={control}

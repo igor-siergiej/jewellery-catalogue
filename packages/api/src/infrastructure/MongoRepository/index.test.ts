@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, jest, mock } from 'bun:test';
 
 import type { MongoDbConnection } from '@imapps/api-utils';
+import type { ObjectId } from 'mongodb';
 
 import { CollectionNames, type Collections } from '../../dependencies/types';
 import { MongoRepository } from './index';
@@ -19,7 +20,7 @@ const mockDb = {
 
 interface TestEntity {
     id?: string;
-    _id?: any;
+    _id?: ObjectId;
     name: string;
     value: number;
 }
