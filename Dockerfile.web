@@ -1,4 +1,4 @@
-FROM oven/bun:1.4.4-alpine AS builder
+FROM oven/bun:1.4.5-alpine AS builder
 
 ARG APP_VERSION
 ENV APP_VERSION=$APP_VERSION
@@ -14,7 +14,7 @@ COPY . .
 
 RUN APP_VERSION="$APP_VERSION" bun run --filter @jewellery-catalogue/web build
 
-FROM nginx:1.29-alpine
+FROM nginx:1.31-alpine
 
 # Single source of truth for the web's nginx config — kept in
 # packages/web/nginx.conf so the same rules ship to the e2e harness,
