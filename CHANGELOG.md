@@ -1,3 +1,10 @@
+## [1.83.6](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.5...v1.83.6) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** update imapps packages to v9.4.1 ([#179](https://github.com/igor-siergiej/jewellery-catalogue/issues/179)) ([fc5fcd2](https://github.com/igor-siergiej/jewellery-catalogue/commit/fc5fcd2f0257259b06474d1485df1cf7f0951b01))
+
 ## [1.83.5](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.4...v1.83.5) (2026-12-05)
 
 
