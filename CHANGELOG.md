@@ -1,3 +1,19 @@
+## [1.83.1](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.0...v1.83.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **api:** build the API image on debian so sharp's glibc binary ships ([#175](https://github.com/igor-siergiej/jewellery-catalogue/issues/175)) ([1a1e067](https://github.com/igor-siergiej/jewellery-catalogue/commit/1a1e067595d9bfbad6fe8dfa3c9d3affaa582e3e)), closes [#154](https://github.com/igor-siergiej/jewellery-catalogue/issues/154)
+* **deps:** update dependency @hookform/resolvers to v7 ([#173](https://github.com/igor-siergiej/jewellery-catalogue/issues/173)) ([f89dd68](https://github.com/igor-siergiej/jewellery-catalogue/commit/f89dd680ce307e98fdb190d02cc528102bca1ec7))
+* **deps:** update dependency @tanstack/react-query to ^5.108.5 ([#160](https://github.com/igor-siergiej/jewellery-catalogue/issues/160)) ([09b108b](https://github.com/igor-siergiej/jewellery-catalogue/commit/09b108b5b5fc72620d9fba8fd4ba83f66dfb1f74))
+* **deps:** update dependency hono to ^4.13.23 ([#152](https://github.com/igor-siergiej/jewellery-catalogue/issues/152)) ([0f81c8e](https://github.com/igor-siergiej/jewellery-catalogue/commit/0f81c8e310c002213a7b600b78bcea37a92dcfc0))
+* **deps:** update dependency react-router-dom to ^7.18.7 ([#153](https://github.com/igor-siergiej/jewellery-catalogue/issues/153)) ([6f86a52](https://github.com/igor-siergiej/jewellery-catalogue/commit/6f86a52121fb9ed1dba94ea8219c2a92a55dc479))
+* **deps:** update dependency sharp to ^0.35.6 ([#154](https://github.com/igor-siergiej/jewellery-catalogue/issues/154)) ([24e68e2](https://github.com/igor-siergiej/jewellery-catalogue/commit/24e68e217ec7bb9d91568942257046e05d8ead23))
+* **deps:** update dependency tailwindcss to ^4.3.5 ([#155](https://github.com/igor-siergiej/jewellery-catalogue/issues/155)) ([99ee20f](https://github.com/igor-siergiej/jewellery-catalogue/commit/99ee20fb6fe503800da7c347a85ebc60c7ab9122))
+* **deps:** update dependency zod to ^4.6.7 ([#156](https://github.com/igor-siergiej/jewellery-catalogue/issues/156)) ([c09fc99](https://github.com/igor-siergiej/jewellery-catalogue/commit/c09fc999ca32b04c686c636743dc85321421112a))
+* **deps:** update react to ^19.3.1 ([#157](https://github.com/igor-siergiej/jewellery-catalogue/issues/157)) ([649099e](https://github.com/igor-siergiej/jewellery-catalogue/commit/649099ef52f185b7ecaf931b43046eb3c6b6ea0e))
+* **web:** declare @types/node, which tsconfig.node.json loads ([#176](https://github.com/igor-siergiej/jewellery-catalogue/issues/176)) ([a2300a3](https://github.com/igor-siergiej/jewellery-catalogue/commit/a2300a3210a46f6d4cbed7a26730b66ea6c75c4a)), closes [#174](https://github.com/igor-siergiej/jewellery-catalogue/issues/174)
+
 # [1.83.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.82.0...v1.83.0) (2026-11-13)
 
 
