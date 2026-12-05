@@ -1,28 +1,16 @@
-import {
-    type BeadKeysEnum,
-    type ChainKeysEnum,
-    type EarHookKeysEnum,
-    METAL_TYPE,
-    WIRE_TYPE,
-    type WireKeysEnum,
-} from '@jewellery-catalogue/types';
-import { type Control, Controller } from 'react-hook-form';
+import { METAL_TYPE, WIRE_TYPE } from '@jewellery-catalogue/types';
+import { type Control, Controller, type FieldValues, type Path, type PathValue } from 'react-hook-form';
 
 import { METAL_TYPE_LABELS, WIRE_TYPE_LABELS } from '@/lib/materialLabels';
 
 import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
-export interface IProps {
+export interface IProps<T extends FieldValues> {
     options: Array<string>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    control: Control<any, any>;
+    control: Control<T>;
     label: string;
-    name:
-        | keyof typeof WireKeysEnum
-        | keyof typeof BeadKeysEnum
-        | keyof typeof ChainKeysEnum
-        | keyof typeof EarHookKeysEnum;
+    name: Path<T>;
 }
 
 const getDisplayLabel = (value: string, name: string): string => {
@@ -37,13 +25,13 @@ const getDisplayLabel = (value: string, name: string): string => {
     return value;
 };
 
-const DropDown: React.FC<IProps> = ({ control, options, label, name }) => {
+function DropDown<T extends FieldValues>({ control, options, label, name }: IProps<T>) {
     return (
         <div className="mb-4 space-y-2">
             <Controller
                 name={name}
                 control={control}
-                defaultValue=""
+                defaultValue={'' as PathValue<T, Path<T>>}
                 render={({ field }) => (
                     <div className="w-48">
                         <Label htmlFor={name}>{label}</Label>
@@ -64,6 +52,6 @@ const DropDown: React.FC<IProps> = ({ control, options, label, name }) => {
             />
         </div>
     );
-};
+}
 
 export default DropDown;

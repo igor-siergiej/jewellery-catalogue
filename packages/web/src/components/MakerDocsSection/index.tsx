@@ -3,10 +3,11 @@ import type { Control } from 'react-hook-form';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
 
+import type { AddDesignFormData } from '../DesignForm/types';
 import MultiImageUpload from '../MultiImageUpload';
 
 interface MakerDocsSectionProps {
-    control: Control<any>;
+    control: Control<AddDesignFormData>;
 }
 
 const MakerDocsSection: React.FC<MakerDocsSectionProps> = ({ control }) => (

@@ -1,7 +1,7 @@
 import { useAuth } from '@imapps/web-utils';
 import type { DraftType } from '@jewellery-catalogue/types';
 import { useEffect, useRef, useState } from 'react';
-import type { UseFormReturn } from 'react-hook-form';
+import type { FieldValues, UseFormReturn } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 
 import { DRAFTS_ENDPOINT } from '../api/endpoints';
@@ -13,14 +13,14 @@ interface LoadedDraft {
     imageId?: string;
 }
 
-interface UseDraftPageOptions {
-    form: UseFormReturn<any>;
+interface UseDraftPageOptions<T extends FieldValues> {
+    form: UseFormReturn<T>;
     type: DraftType;
     onLoaded: (draft: LoadedDraft) => void;
 }
 
 /** Autosaves the form as a draft and, when the URL has a `draftId`, loads that draft into the form. */
-export const useDraftPage = ({ form, type, onLoaded }: UseDraftPageOptions) => {
+export const useDraftPage = <T extends FieldValues>({ form, type, onLoaded }: UseDraftPageOptions<T>) => {
     const { accessToken, login, logout } = useAuth();
     const [searchParams] = useSearchParams();
     const draftId = searchParams.get('draftId');

@@ -1,4 +1,11 @@
 import { MaterialType } from '@jewellery-catalogue/types';
+import type { FieldValues, Path } from 'react-hook-form';
+
+/**
+ * MaterialForm serves both the create and the edit form, whose value types differ, so its field
+ * names (literals here and the specs below) are checked against the schemas, not the form type.
+ */
+export const fieldName = <T extends FieldValues>(name: string) => name as Path<T>;
 
 export type MaterialFieldSpec =
     | { kind: 'wireType' | 'metalType' }
