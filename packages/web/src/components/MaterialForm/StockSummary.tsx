@@ -10,6 +10,7 @@ type MaterialValues = Partial<
 
 /** Stock and pack size as the form currently holds them, falling back to the saved material. */
 export function useStockSummary<T extends FieldValues>(form: UseFormReturn<T>, material: Material) {
+    // `T` is generic, so the watched values are `PathValue<T, Path<T>>`; these five fields are numeric on every form that has them.
     const addPacks = form.watch(fieldName<T>('addPacks')) as number | undefined;
     const lengthPerPack = form.watch(fieldName<T>('lengthPerPack')) as number | undefined;
     const quantityPerPack = form.watch(fieldName<T>('quantityPerPack')) as number | undefined;
