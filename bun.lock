@@ -8,9 +8,9 @@
         "fuse.js": "^7.5.0",
       },
       "devDependencies": {
-        "@imapps/dev-scripts": "9.4.0",
-        "@imapps/oxc-config": "9.4.0",
-        "@imapps/release-config": "9.4.0",
+        "@imapps/dev-scripts": "9.4.1",
+        "@imapps/oxc-config": "9.4.1",
+        "@imapps/release-config": "9.4.1",
         "@types/bun": "^1.4.5",
         "concurrently": "^10.1.0",
         "dotenv-cli": "^11.1.0",
@@ -22,7 +22,7 @@
     },
     "packages/api": {
       "name": "@jewellery-catalogue/api",
-      "version": "1.83.3",
+      "version": "1.83.4",
       "dependencies": {
         "@imapps/api-utils": "9.4.0",
         "hono": "^4.13.23",
@@ -49,14 +49,14 @@
     },
     "packages/types": {
       "name": "@jewellery-catalogue/types",
-      "version": "1.83.3",
+      "version": "1.83.4",
       "dependencies": {
         "zod": "^4.6.7",
       },
     },
     "packages/web": {
       "name": "@jewellery-catalogue/web",
-      "version": "1.83.3",
+      "version": "1.83.4",
       "dependencies": {
         "@dnd-kit/core": "^6.3.1",
         "@hookform/resolvers": "^7.0.12",
@@ -108,7 +108,7 @@
         "@testing-library/react": "^16.3.3",
         "@testing-library/user-event": "^14.6.14",
         "@types/jest": "^30.0.0",
-        "@types/node": "^26.6.5",
+        "@types/node": "^26.6.11",
         "@types/react": "^19.3.3",
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react": "^6.3.1",
@@ -364,11 +364,11 @@
 
     "@imapps/api-utils": ["@imapps/api-utils@9.4.0", "", { "dependencies": { "hono": "^4.6.14", "minio": "^8.0.0" }, "peerDependencies": { "mongodb": "^7.0.0" } }, "sha512-y4RAqSbOxrogtM/5OHsmIz21hpLqtwQPUOemujBVK1p7Lt+5OJRrz4Zm/qt7InlUa3DM5t9H+yMYWyRuRh9k3A=="],
 
-    "@imapps/dev-scripts": ["@imapps/dev-scripts@9.4.0", "", { "bin": { "fallow-audit": "bin/fallow-audit.sh" } }, "sha512-wvTCm4ViugJ4z57OcB1laiq6JfePJQdrYlhO0TTNnWPxF7tT1MfSmkkOafe0AJxZ+Dun/Nnm+T9iJkMHmw7Mpg=="],
+    "@imapps/dev-scripts": ["@imapps/dev-scripts@9.4.1", "", { "bin": { "fallow-audit": "bin/fallow-audit.sh" } }, "sha512-wJEAlAcobHqiR/Tk/3ZYDWkEG1A1QX7Wmm03gd1CQmcygj33UCDL9CYmuoQRuO3rPlmxyXED8/rquLDrTky3/g=="],
 
-    "@imapps/oxc-config": ["@imapps/oxc-config@9.4.0", "", { "dependencies": { "@oxlint/plugins": "1.96.0", "oxfmt": "0.81.0", "oxlint": "1.96.0" } }, "sha512-BMPgNM5oCeypRfJ6YkkvnQErB5NqxC20MJDQFwbt2ZyyuntwfxT1OGP/gzdt4xURrgTsvWBcu3vdsysq7qRxVw=="],
+    "@imapps/oxc-config": ["@imapps/oxc-config@9.4.1", "", { "dependencies": { "@oxlint/plugins": "1.96.0", "oxfmt": "0.81.0", "oxlint": "1.96.0" } }, "sha512-8EU5DbpNYihLTu7k5M49xbHiq85DSR15jVRDu3IfXEORvUrp/k1t9Ql/0i5jrte4UlOLHlnHvhMDyneQpJGglg=="],
 
-    "@imapps/release-config": ["@imapps/release-config@9.4.0", "", { "dependencies": { "@semantic-release/changelog": "^7.0.0", "@semantic-release/commit-analyzer": "^13.0.1", "@semantic-release/exec": "^7.1.0", "@semantic-release/git": "^11.0.1", "@semantic-release/github": "^12.0.11", "@semantic-release/npm": "^13.2.0", "@semantic-release/release-notes-generator": "^14.1.1" }, "peerDependencies": { "semantic-release": ">=25.0.0" } }, "sha512-QqynK6lcC4JRx5WPoySrwv5Lg9z9kL5zBsdb1q2BbsJAICOddYfWmKnKkloBpIg+L0aZ4hgWhmyBU+5+kTaIXA=="],
+    "@imapps/release-config": ["@imapps/release-config@9.4.1", "", { "dependencies": { "@semantic-release/changelog": "^7.0.0", "@semantic-release/commit-analyzer": "^13.0.1", "@semantic-release/exec": "^7.1.0", "@semantic-release/git": "^11.0.1", "@semantic-release/github": "^12.0.11", "@semantic-release/npm": "^13.2.0", "@semantic-release/release-notes-generator": "^14.1.1" }, "peerDependencies": { "semantic-release": ">=26.0.1" } }, "sha512-FVfKs7vEVaQ7DOwhVwgVDL7WSVpIYV5Dqrv/FxvuH/wixyvwgqzf4fPLGV0ofV29OqWWrm75UYQSSnvAeDhmjg=="],
 
     "@imapps/web-utils": ["@imapps/web-utils@9.4.0", "", { "dependencies": { "clsx": "^2.1.1", "tailwind-merge": "^3.7.3" }, "peerDependencies": { "react": ">=18.0.0", "react-router-dom": ">=6.0.0" } }, "sha512-/5lAAMv337fYgumrLSJpBzo8sRtVLJxh0seIKkw5muOG/0kZXJ86n6L1/BZJMTlSjz0oCO14sPJdSljauP4SSg=="],
 
@@ -894,7 +894,7 @@
 
     "@types/jest": ["@types/jest@30.0.0", "", { "dependencies": { "expect": "^30.0.0", "pretty-format": "^30.0.0" } }, "sha512-XTYugzhuwqWjws0CVz8QpM36+T+Dz5mTEBKhNs/esGLnCIlGdRy+Dq78NRjd7ls7r8BC8ZRMOrKlkO1hU0JOwA=="],
 
-    "@types/node": ["@types/node@26.6.5", "", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-uMzsv9stDdofIZBx4UGh4Z9ZgXnGC9seRDscilBcTHAeOFk67MZg/k9bWVfO+bk4qZmG+l52hRnLwUiH2LnJTg=="],
+    "@types/node": ["@types/node@26.6.11", "", { "dependencies": { "undici-types": "~8.9.0" } }, "sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ=="],
 
     "@types/normalize-package-data": ["@types/normalize-package-data@2.4.4", "", {}, "sha512-37i+OaWTh9qeK4LSHPsyRC7NahnGotNuZvjLSgcPzblpHB3rrCJxAOgI5gCdKm7coonsaX1Of0ILiTcnZjbfxA=="],
 

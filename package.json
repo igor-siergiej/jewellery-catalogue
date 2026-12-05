@@ -27,9 +27,9 @@
     "packages/*"
   ],
   "devDependencies": {
-    "@imapps/dev-scripts": "9.4.0",
-    "@imapps/oxc-config": "9.4.0",
-    "@imapps/release-config": "9.4.0",
+    "@imapps/dev-scripts": "9.4.1",
+    "@imapps/oxc-config": "9.4.1",
+    "@imapps/release-config": "9.4.1",
     "@types/bun": "^1.4.5",
     "concurrently": "^10.1.0",
     "dotenv-cli": "^11.1.0",
