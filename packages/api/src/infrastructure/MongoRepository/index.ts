@@ -21,6 +21,8 @@ export class MongoRepository<T extends { id?: string; _id?: ObjectId }, TId = st
         return { id: id as string } as Filter<T>;
     }
 
+    // Part of the BaseRepository contract; no production caller yet.
+    // fallow-ignore-next-line unused-class-member
     async getById(id: TId): Promise<T | null> {
         return this.collection().findOne(this.getMongoFilter(id), { projection: { _id: 0 } });
     }
