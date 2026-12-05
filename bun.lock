@@ -22,9 +22,9 @@
     },
     "packages/api": {
       "name": "@jewellery-catalogue/api",
-      "version": "1.83.4",
+      "version": "1.83.5",
       "dependencies": {
-        "@imapps/api-utils": "9.4.0",
+        "@imapps/api-utils": "9.4.1",
         "hono": "^4.13.23",
         "mongodb": "^7.10.0",
         "prom-client": "^15.1.3",
@@ -49,18 +49,18 @@
     },
     "packages/types": {
       "name": "@jewellery-catalogue/types",
-      "version": "1.83.4",
+      "version": "1.83.5",
       "dependencies": {
         "zod": "^4.6.7",
       },
     },
     "packages/web": {
       "name": "@jewellery-catalogue/web",
-      "version": "1.83.4",
+      "version": "1.83.5",
       "dependencies": {
         "@dnd-kit/core": "^6.3.1",
         "@hookform/resolvers": "^7.0.12",
-        "@imapps/web-utils": "9.4.0",
+        "@imapps/web-utils": "9.4.1",
         "@radix-ui/react-alert-dialog": "^1.2.2",
         "@radix-ui/react-checkbox": "^1.4.2",
         "@radix-ui/react-collapsible": "^1.2.2",
@@ -362,7 +362,7 @@
 
     "@hookform/resolvers": ["@hookform/resolvers@7.0.12", "", { "dependencies": { "@standard-schema/utils": "^0.3.0" }, "peerDependencies": { "@standard-schema/spec": "^1.0.0", "@vinejs/vine": "^2.0.0 || ^3.0.0 || ^4.0.0", "ajv": "^8.12.0", "ajv-errors": "^3.0.0", "ajv-formats": "^2.1.1 || ^3.0.0", "arktype": "^2.0.0 || ^3.0.0", "ata-validator": "^1.23.0", "class-transformer": ">=0.4.0", "class-validator": ">=0.12.0", "computed-types": "^1.0.0", "effect": "^4.0.0", "fluentvalidation-ts": "^3.0.0 || ^4.0.0 || ^5.0.0", "fp-ts": "^2.7.0", "io-ts": "^2.0.0", "joi": "^17.0.0 || ^18.0.0", "nope-validator": ">=0.12.0", "react-hook-form": "^7.55.0", "superstruct": ">=0.12.0", "typanion": "^3.3.2", "typebox": "^1.0.0", "valibot": ">=0.31.0 || ^1.0.0-beta.4 || ^1.0.0-rc", "vest": ">=6.0.0", "yup": "^1.0.0", "zod": "^3.25.0 || ^4.0.0" }, "optionalPeers": ["@standard-schema/spec", "@vinejs/vine", "ajv", "ajv-errors", "ajv-formats", "arktype", "ata-validator", "class-transformer", "class-validator", "computed-types", "effect", "fluentvalidation-ts", "fp-ts", "io-ts", "joi", "nope-validator", "superstruct", "typanion", "typebox", "valibot", "vest", "yup", "zod"] }, "sha512-2sEml326+/Ha5OuiqXQOfpTxIAx2Y+FDhvgoI9cbiNjb6aWqBkj0KWnhP0DHuj5VoG/WXtNabWjykknfLCIy5Q=="],
 
-    "@imapps/api-utils": ["@imapps/api-utils@9.4.0", "", { "dependencies": { "hono": "^4.6.14", "minio": "^8.0.0" }, "peerDependencies": { "mongodb": "^7.0.0" } }, "sha512-y4RAqSbOxrogtM/5OHsmIz21hpLqtwQPUOemujBVK1p7Lt+5OJRrz4Zm/qt7InlUa3DM5t9H+yMYWyRuRh9k3A=="],
+    "@imapps/api-utils": ["@imapps/api-utils@9.4.1", "", { "dependencies": { "hono": "^4.13.23", "minio": "^8.0.7" }, "peerDependencies": { "mongodb": "^7.10.0" } }, "sha512-AOzvoaw1+Q9r+Ucs+dXpC66N5J1URcbnJTaFqc+JZeXtMt1RVHgnKc1eg1kwtTts2myCndco9g0aCf4+6GS2KA=="],
 
     "@imapps/dev-scripts": ["@imapps/dev-scripts@9.4.1", "", { "bin": { "fallow-audit": "bin/fallow-audit.sh" } }, "sha512-wJEAlAcobHqiR/Tk/3ZYDWkEG1A1QX7Wmm03gd1CQmcygj33UCDL9CYmuoQRuO3rPlmxyXED8/rquLDrTky3/g=="],
 
@@ -370,7 +370,7 @@
 
     "@imapps/release-config": ["@imapps/release-config@9.4.1", "", { "dependencies": { "@semantic-release/changelog": "^7.0.0", "@semantic-release/commit-analyzer": "^13.0.1", "@semantic-release/exec": "^7.1.0", "@semantic-release/git": "^11.0.1", "@semantic-release/github": "^12.0.11", "@semantic-release/npm": "^13.2.0", "@semantic-release/release-notes-generator": "^14.1.1" }, "peerDependencies": { "semantic-release": ">=26.0.1" } }, "sha512-FVfKs7vEVaQ7DOwhVwgVDL7WSVpIYV5Dqrv/FxvuH/wixyvwgqzf4fPLGV0ofV29OqWWrm75UYQSSnvAeDhmjg=="],
 
-    "@imapps/web-utils": ["@imapps/web-utils@9.4.0", "", { "dependencies": { "clsx": "^2.1.1", "tailwind-merge": "^3.7.3" }, "peerDependencies": { "react": ">=18.0.0", "react-router-dom": ">=6.0.0" } }, "sha512-/5lAAMv337fYgumrLSJpBzo8sRtVLJxh0seIKkw5muOG/0kZXJ86n6L1/BZJMTlSjz0oCO14sPJdSljauP4SSg=="],
+    "@imapps/web-utils": ["@imapps/web-utils@9.4.1", "", { "dependencies": { "clsx": "^2.1.1", "tailwind-merge": "^3.7.3" }, "peerDependencies": { "react": ">=19.3.1", "react-router-dom": ">=7.18.7" } }, "sha512-n87uncqdoUxRahmiZL58Lw1rXEbJtfbvuBWTrXqLxOEn78NGuLqLjqRWMEUAIhf3cd3rT7oAlXkEeIDzTQhNew=="],
 
     "@img/colour": ["@img/colour@1.1.0", "", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 
