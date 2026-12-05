@@ -6,7 +6,7 @@ import { METAL_TYPE_LABELS, WIRE_TYPE_LABELS } from '@/lib/materialLabels';
 import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
-export interface IProps<T extends FieldValues> {
+interface IProps<T extends FieldValues> {
     options: Array<string>;
     control: Control<T>;
     label: string;

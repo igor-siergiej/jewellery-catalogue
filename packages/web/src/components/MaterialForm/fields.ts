@@ -4,7 +4,7 @@ import type { FieldValues, Path } from 'react-hook-form';
 type PathOfAnyMember<T> = T extends unknown ? Path<T> : never;
 
 /** A field name that exists on the create form (`FormMaterial`) or the edit form (`UpdateMaterial`). */
-export type MaterialFieldName = PathOfAnyMember<FormMaterial> | PathOfAnyMember<UpdateMaterial>;
+type MaterialFieldName = PathOfAnyMember<FormMaterial> | PathOfAnyMember<UpdateMaterial>;
 
 /**
  * MaterialForm serves both the create and the edit form, whose value types differ, so `T` is
