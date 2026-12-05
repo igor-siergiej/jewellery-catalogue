@@ -38,7 +38,7 @@
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.4.5",
   "version": "1.83.0",
   "overrides": {
     "vite": "catalog:"
