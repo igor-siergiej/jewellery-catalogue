@@ -1,6 +1,6 @@
 # Same libc as the runner: bun installs only the sharp binary for the build
 # platform, and node_modules is copied across stages.
-FROM oven/bun:1.4.4-debian AS builder
+FROM oven/bun:1.4.5-debian AS builder
 
 WORKDIR /app
 
@@ -18,7 +18,7 @@ RUN bun install --frozen-lockfile --ignore-scripts
 
 RUN bun run --filter @jewellery-catalogue/api build
 
-FROM oven/bun:1.4.4-debian AS runner
+FROM oven/bun:1.4.5-debian AS runner
 
 WORKDIR /app
 
