@@ -1,3 +1,11 @@
+## [1.83.2](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.1...v1.83.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** update dependency mongodb to ^7.10.0 ([#162](https://github.com/igor-siergiej/jewellery-catalogue/issues/162)) ([aa82a68](https://github.com/igor-siergiej/jewellery-catalogue/commit/aa82a68d2e74f78bf6a6a7e6200eccbcd00d8f4e))
+* **deps:** update tiptap monorepo to ^3.35.1 ([#165](https://github.com/igor-siergiej/jewellery-catalogue/issues/165)) ([34b842f](https://github.com/igor-siergiej/jewellery-catalogue/commit/34b842ff8c7c586befce6c96123eb37091cdec0c))
+
 ## [1.83.1](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.0...v1.83.1) (2026-12-05)
 
 
