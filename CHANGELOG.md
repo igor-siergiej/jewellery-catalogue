@@ -1,3 +1,10 @@
+## [1.83.3](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.2...v1.83.3) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** update dependency lucide-react to ^1.88.0 ([#161](https://github.com/igor-siergiej/jewellery-catalogue/issues/161)) ([cdb883c](https://github.com/igor-siergiej/jewellery-catalogue/commit/cdb883c762a89b713c2c4acc84094da7ee9263ac))
+
 ## [1.83.2](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.1...v1.83.2) (2026-12-05)
 
 
