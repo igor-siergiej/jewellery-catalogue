@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@imapps/api-utils": "9.4.0",
-    "hono": "^4.13.13",
+    "hono": "^4.13.23",
     "mongodb": "^7.8.0",
     "prom-client": "^15.1.3",
     "sharp": "^0.35.6",
