@@ -1,3 +1,10 @@
+## [1.83.7](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.6...v1.83.7) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @tanstack/react-query to ^5.108.6 ([#180](https://github.com/igor-siergiej/jewellery-catalogue/issues/180)) ([b393122](https://github.com/igor-siergiej/jewellery-catalogue/commit/b39312204400bf350439e0fa152e7994ec484a38))
+
 ## [1.83.6](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.5...v1.83.6) (2026-12-05)
 
 
