@@ -22,7 +22,7 @@
     },
     "packages/api": {
       "name": "@jewellery-catalogue/api",
-      "version": "1.83.7",
+      "version": "1.83.8",
       "dependencies": {
         "@imapps/api-utils": "9.4.1",
         "hono": "^4.13.23",
@@ -49,14 +49,14 @@
     },
     "packages/types": {
       "name": "@jewellery-catalogue/types",
-      "version": "1.83.7",
+      "version": "1.83.8",
       "dependencies": {
         "zod": "^4.6.7",
       },
     },
     "packages/web": {
       "name": "@jewellery-catalogue/web",
-      "version": "1.83.7",
+      "version": "1.83.8",
       "dependencies": {
         "@dnd-kit/core": "^6.3.1",
         "@hookform/resolvers": "^7.0.12",
@@ -87,7 +87,7 @@
         "react": "^19.3.1",
         "react-day-picker": "^10.0.2",
         "react-dom": "^19.3.1",
-        "react-hook-form": "^7.92.0",
+        "react-hook-form": "^7.93.0",
         "react-router-dom": "^7.18.7",
         "tailwindcss": "^4.3.5",
         "vaul": "^1.1.2",
@@ -1838,7 +1838,7 @@
 
     "react-dom": ["react-dom@19.3.1", "", { "dependencies": { "scheduler": "^0.28.0" }, "peerDependencies": { "react": "^19.3.1" } }, "sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ=="],
 
-    "react-hook-form": ["react-hook-form@7.92.0", "", { "peerDependencies": { "@types/react": "*", "react": "^16.8.0 || ^17 || ^18 || ^19" }, "optionalPeers": ["@types/react"] }, "sha512-O5ILyY5fYHN7N13Pfxpe55KboyNFsJdM03BHpshQkClJd8raugiAUGY7VjifITrfhVxyx81ko25azXCoayhf1w=="],
+    "react-hook-form": ["react-hook-form@7.93.0", "", { "peerDependencies": { "@types/react": "*", "react": "^16.8.0 || ^17 || ^18 || ^19" }, "optionalPeers": ["@types/react"] }, "sha512-2SOCGeOwo6l9e9ztFj43WaqfxHYmum0hPtESqbfLxMJVdcDtHk6SU0Jp5ErBDNYilCO6hRJeMu79cqZuMQAhsA=="],
 
     "react-is": ["react-is@17.0.2", "", {}, "sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w=="],
 
