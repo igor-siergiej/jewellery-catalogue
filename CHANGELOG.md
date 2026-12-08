@@ -1,3 +1,10 @@
+## [1.83.9](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.8...v1.83.9) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** update dependency react-hook-form to ^7.93.0 ([#183](https://github.com/igor-siergiej/jewellery-catalogue/issues/183)) ([b30bc78](https://github.com/igor-siergiej/jewellery-catalogue/commit/b30bc78946ec3eaf767df13854625b5b6f3f0335))
+
 ## [1.83.8](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.7...v1.83.8) (2026-12-08)
 
 
