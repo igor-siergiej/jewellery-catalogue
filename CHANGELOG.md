@@ -1,3 +1,10 @@
+## [1.83.8](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.7...v1.83.8) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** update radix ([#181](https://github.com/igor-siergiej/jewellery-catalogue/issues/181)) ([07091d1](https://github.com/igor-siergiej/jewellery-catalogue/commit/07091d1b1e8835078fbeaff1c7643e236c0aec76))
+
 ## [1.83.7](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.6...v1.83.7) (2026-12-07)
 
 
