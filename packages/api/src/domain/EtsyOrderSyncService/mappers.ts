@@ -18,7 +18,7 @@ export const normalise = (value: string): string =>
 // Variants are pushed to Etsy with the group's Etsy property (else its name) as the property name and the
 // option's Etsy value (else its material name) as the value (see EtsyPushService buildInventoryProducts),
 // so match on those.
-export const findVariantId = (design: Design, variations: Array<{ name: string; value: string }>): string | null => {
+const findVariantId = (design: Design, variations: Array<{ name: string; value: string }>): string | null => {
     const groups = design.variationGroups ?? [];
     const sold = new Map(variations.map((v) => [normalise(v.name), normalise(v.value)]));
 
