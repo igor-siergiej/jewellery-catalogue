@@ -1,6 +1,6 @@
 {
   "name": "@jewellery-catalogue/types",
-  "version": "1.83.10",
+  "version": "1.83.11",
   "private": true,
   "main": "src/index.ts",
   "types": "src/index.ts",

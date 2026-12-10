@@ -1,3 +1,10 @@
+## [1.83.11](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.10...v1.83.11) (2026-12-10)
+
+
+### Bug Fixes
+
+* **etsy:** match sales to variants through Etsy property/value names and flag price drift ([#187](https://github.com/igor-siergiej/jewellery-catalogue/issues/187)) ([8b8f179](https://github.com/igor-siergiej/jewellery-catalogue/commit/8b8f179cd24ee59bba51b163dabe1e94b169f5c7))
+
 ## [1.83.10](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.9...v1.83.10) (2026-12-10)
 
 
