@@ -82,7 +82,7 @@ app.post('/login', (req, res) => {
     });
 
     res.status(200).json({
-        token: accessToken,
+        accessToken,
         user: {
             username,
             id: `user-${username}`,
@@ -113,7 +113,7 @@ app.post('/register', (req, res) => {
     });
 
     res.status(201).json({
-        token: accessToken,
+        accessToken,
         user: {
             username,
             id: `user-${username}`,
