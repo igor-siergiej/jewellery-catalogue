@@ -30,7 +30,7 @@ export const makeLinkListingToDesignRequest = (
     onTokenRefresh: (newToken: string) => void,
     onTokenClear: () => void
 ) =>
-    makeRequestWithAutoRefresh<{ message: string }>(
+    makeRequestWithAutoRefresh<{ message: string; variantWarnings: string[] }>(
         {
             pathname: ETSY_RECONCILE_LINK_ENDPOINT,
             method: MethodType.POST,

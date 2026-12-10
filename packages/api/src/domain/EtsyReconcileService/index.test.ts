@@ -232,6 +232,44 @@ describe('EtsyReconcileService.linkListingToDesign', () => {
         });
     });
 
+    it('returns warnings when a linked variant design does not line up with the listing', async () => {
+        mockDesignRepo.getByIdAndUserId.mockResolvedValue(
+            makeDesign({
+                id: 'design-9',
+                variants: [{ id: 'v1' }] as never,
+                variationGroups: [
+                    {
+                        id: 'g',
+                        name: 'Wire colour',
+                        required: 1,
+                        options: [{ id: 'o', material: { name: 'Silver' } }],
+                    },
+                ] as never,
+            })
+        );
+        mockEtsyClient.getListingInventory.mockResolvedValue({
+            products: [{ propertyValues: [{ propertyName: 'Color', values: ['Gold'] }], offerings: [] }],
+        });
+
+        const result = await makeService().linkListingToDesign(555, 'design-9', 'user-1');
+
+        expect(result.variantWarnings).toEqual([
+            'Etsy has no "Wire colour" option. Set what "Wire colour" is called on Etsy.',
+        ]);
+    });
+
+    it('still links when the inventory cannot be read', async () => {
+        mockDesignRepo.getByIdAndUserId.mockResolvedValue(
+            makeDesign({ id: 'design-9', variants: [{ id: 'v1' }] as never })
+        );
+        mockEtsyClient.getListingInventory.mockRejectedValue(new Error('404'));
+
+        const result = await makeService().linkListingToDesign(555, 'design-9', 'user-1');
+
+        expect(result.variantWarnings).toEqual([]);
+        expect(mockDesignRepo.update).toHaveBeenCalledTimes(1);
+    });
+
     it('rejects with 404 when the design does not belong to the user', async () => {
         mockDesignRepo.getByIdAndUserId.mockResolvedValue(null);
         await expect(makeService().linkListingToDesign(555, 'nope', 'user-1')).rejects.toMatchObject({ status: 404 });

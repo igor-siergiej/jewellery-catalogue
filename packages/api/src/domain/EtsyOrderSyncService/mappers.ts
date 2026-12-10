@@ -7,7 +7,7 @@ const NOT_SOLD_STATUSES = new Set(['canceled', 'fully refunded']);
 export const isCountableReceipt = (receipt: EtsyReceipt): boolean =>
     receipt.isPaid && !NOT_SOLD_STATUSES.has(receipt.status.toLowerCase());
 
-const normalise = (value: string): string =>
+export const normalise = (value: string): string =>
     value
         .replace(/&amp;/g, '&')
         .replace(/&quot;/g, '"')
@@ -18,9 +18,9 @@ const normalise = (value: string): string =>
 // Variants are pushed to Etsy with the group's Etsy property (else its name) as the property name and the
 // option's Etsy value (else its material name) as the value (see EtsyPushService buildInventoryProducts),
 // so match on those.
-const findVariantId = (design: Design, transaction: EtsyReceiptTransaction): string | null => {
+export const findVariantId = (design: Design, variations: Array<{ name: string; value: string }>): string | null => {
     const groups = design.variationGroups ?? [];
-    const sold = new Map(transaction.variations.map((v) => [normalise(v.name), normalise(v.value)]));
+    const sold = new Map(variations.map((v) => [normalise(v.name), normalise(v.value)]));
 
     const variant = (design.variants ?? []).find((candidate) =>
         groups.every((group) => {
@@ -46,7 +46,7 @@ export const buildSale = (args: {
     const { userId, receipt, transaction, designsByListingId } = args;
     const design = designsByListingId.get(transaction.listingId) ?? null;
     const hasVariants = (design?.variants?.length ?? 0) > 0;
-    const variantId = design && hasVariants ? findVariantId(design, transaction) : null;
+    const variantId = design && hasVariants ? findVariantId(design, transaction.variations) : null;
     const matched = design !== null && (!hasVariants || variantId !== null);
     const variationLabel = transaction.variations.map((v) => `${v.name}: ${v.value}`).join(', ');
 
