@@ -1,3 +1,10 @@
+## [1.83.10](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.9...v1.83.10) (2026-12-10)
+
+
+### Bug Fixes
+
+* **dev:** mock auth login and register return accessToken like Kivo ([#186](https://github.com/igor-siergiej/jewellery-catalogue/issues/186)) ([53783d0](https://github.com/igor-siergiej/jewellery-catalogue/commit/53783d00e0ddbfc61d64bf96a622a522b93bc320))
+
 ## [1.83.9](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.8...v1.83.9) (2026-12-08)
 
 
