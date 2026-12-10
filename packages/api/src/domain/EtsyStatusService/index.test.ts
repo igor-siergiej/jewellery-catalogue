@@ -57,22 +57,28 @@ describe('EtsyStatusService', () => {
             mockDesignRepo.getByIdAndUserId.mockResolvedValue(
                 makeDesign({ etsy: { listingId: 999, state: 'draft', lastPushedAt: 123, pushIncomplete: false } })
             );
-            mockEtsyClient.getListing.mockResolvedValue({ listingId: 999, state: 'active' });
+            mockEtsyClient.getListing.mockResolvedValue({ listingId: 999, state: 'active', price: 10.6 });
 
             const result = await service.refreshStatus('design-1', 'user-1');
 
             expect(mockEtsyClient.getListing).toHaveBeenCalledWith('at-token', 999);
-            expect(result.etsy).toEqual({ listingId: 999, state: 'active', lastPushedAt: 123, pushIncomplete: false });
+            expect(result.etsy).toEqual({
+                listingId: 999,
+                state: 'active',
+                lastPushedAt: 123,
+                pushIncomplete: false,
+                listingPrice: 10.6,
+            });
             expect(mockDesignRepo.update).toHaveBeenCalledWith('design-1', result);
         });
 
-        it('does not persist and returns the original design when the fetched state is unchanged', async () => {
+        it('does not persist and returns the original design when the fetched state and price are unchanged', async () => {
             const design = makeDesign({
-                etsy: { listingId: 999, state: 'active', lastPushedAt: 123, pushIncomplete: false },
+                etsy: { listingId: 999, state: 'active', lastPushedAt: 123, pushIncomplete: false, listingPrice: 10.6 },
             });
 
             mockDesignRepo.getByIdAndUserId.mockResolvedValue(design);
-            mockEtsyClient.getListing.mockResolvedValue({ listingId: 999, state: 'active' });
+            mockEtsyClient.getListing.mockResolvedValue({ listingId: 999, state: 'active', price: 10.6 });
 
             const result = await service.refreshStatus('design-1', 'user-1');
 

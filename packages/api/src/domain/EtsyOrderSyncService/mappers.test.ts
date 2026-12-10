@@ -124,6 +124,72 @@ describe('buildSale', () => {
         expect(sale.variantId).toBe('v-jade');
     });
 
+    it("matches a hand-built design through the group's Etsy property and each option's Etsy value", () => {
+        const wireDesign = makeDesign({
+            variationGroups: [
+                {
+                    id: 'g-wire',
+                    name: 'Wire colour',
+                    etsyProperty: 'Color',
+                    required: 1,
+                    options: [
+                        { id: 'o-gilt', etsyValue: 'Gold', material: material('1mm gilt plated copper wire') },
+                        { id: 'o-silver', etsyValue: 'Silver', material: material('1mm silver plated copper wire') },
+                    ],
+                },
+            ],
+            variants: [
+                {
+                    id: 'v-gilt',
+                    optionIds: ['o-gilt'],
+                    name: 'Gilt',
+                    totalQuantity: 2,
+                    totalMaterialCosts: 1,
+                    price: 6,
+                },
+                {
+                    id: 'v-silver',
+                    optionIds: ['o-silver'],
+                    name: 'Silver',
+                    totalQuantity: 1,
+                    totalMaterialCosts: 1,
+                    price: 6,
+                },
+            ],
+        });
+
+        const sale = build(
+            makeTransaction({
+                variations: [
+                    { name: 'Ring size', value: 'W UK/AU' },
+                    { name: 'Color', value: 'Gold' },
+                ],
+            }),
+            [wireDesign]
+        );
+
+        expect(sale).toMatchObject({ designId: 'design-1', variantId: 'v-gilt', status: 'pending' });
+    });
+
+    it('does not match on the group and material names once Etsy names are set', () => {
+        const design = makeDesign({
+            variationGroups: [
+                {
+                    id: 'g',
+                    name: 'Wire colour',
+                    etsyProperty: 'Color',
+                    required: 1,
+                    options: [{ id: 'o', etsyValue: 'Gold', material: material('Gilt wire') }],
+                },
+            ],
+            variants: [{ id: 'v', optionIds: ['o'], name: 'Gilt', totalQuantity: 1, totalMaterialCosts: 1, price: 6 }],
+        });
+
+        const sale = build(makeTransaction({ variations: [{ name: 'Wire colour', value: 'Gilt wire' }] }), [design]);
+
+        expect(sale).toMatchObject({ variantId: null, status: 'unmatched' });
+    });
+
     it('keeps the design but marks the sale unmatched when no variant fits', () => {
         const sale = build(makeTransaction({ variations: [{ name: 'Stone', value: 'Ruby' }] }), [variantDesign]);
 

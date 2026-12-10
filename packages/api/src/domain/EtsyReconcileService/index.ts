@@ -28,8 +28,10 @@ export class EtsyReconcileService {
                 this.etsyConnectionService.getValidAccessToken(userId),
                 this.materialRepo.getByUserId(userId),
             ]);
+
             const inventory = await this.etsyClient.getListingInventory(accessToken, listingId);
             const { variationGroups, variants } = mapEtsyInventoryToVariations(inventory, materials, this.idGenerator);
+
             return { variationGroups, variants };
         } catch {
             return { variationGroups: [], variants: [] };
@@ -43,6 +45,7 @@ export class EtsyReconcileService {
             this.etsyConnectionService.getShopId(userId),
             this.etsyConnectionService.getValidAccessToken(userId),
         ]);
+
         const [listings, designs] = await Promise.all([
             this.etsyClient.getShopListingsByState(accessToken, shopId, 'active'),
             this.designRepo.getByUserId(userId),
@@ -51,6 +54,7 @@ export class EtsyReconcileService {
         if (!listings.some((l) => l.listingId === listingId)) {
             throw new APIError('Listing not found in your Etsy shop', 400);
         }
+
         if (designs.some((d) => d.etsy?.listingId === listingId)) {
             throw new APIError('This listing is already linked to a design', 409);
         }
@@ -64,6 +68,7 @@ export class EtsyReconcileService {
             this.etsyClient.getListingDetail(listingId),
             this.importVariations(listingId, userId),
         ]);
+
         const designId = this.idGenerator.generate();
 
         const design: Design = {
@@ -87,19 +92,23 @@ export class EtsyReconcileService {
                 lastPushedAt: null,
                 pushIncomplete: true,
                 imageUrls: detail.imageUrls,
+                listingPrice: detail.price,
             },
         };
 
         await this.designRepo.insert(design);
+
         return { designId };
     }
 
     // fallow-ignore-next-line unused-class-member
     async linkListingToDesign(listingId: number, designId: string, userId: string): Promise<void> {
         const design = await this.designRepo.getByIdAndUserId(designId, userId);
+
         if (!design) {
             throw new APIError('Design not found', 404);
         }
+
         if (design.etsy?.listingId) {
             throw new APIError('This design is already linked to an Etsy listing', 409);
         }
@@ -107,10 +116,18 @@ export class EtsyReconcileService {
         await this.assertListingIsLinkable(listingId, userId);
 
         const detail = await this.etsyClient.getListingDetail(listingId);
+
         const updated: Design = {
             ...design,
-            etsy: { listingId, state: 'active', lastPushedAt: null, imageUrls: detail.imageUrls },
+            etsy: {
+                listingId,
+                state: 'active',
+                lastPushedAt: null,
+                imageUrls: detail.imageUrls,
+                listingPrice: detail.price,
+            },
         };
+
         await this.designRepo.update(designId, updated);
     }
 }
