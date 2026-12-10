@@ -158,6 +158,7 @@ describe('EtsyClient', () => {
     describe('createDraftListing', () => {
         it('sends tags only when there are some', async () => {
             fetchMock.mockImplementation(async () => new Response(JSON.stringify({ listing_id: 1 }), { status: 200 }));
+
             const base = {
                 title: 't',
                 description: 'd',
@@ -422,12 +423,20 @@ describe('EtsyClient', () => {
     describe('getListing', () => {
         it('fetches the listing and maps a draft state through unchanged', async () => {
             fetchMock.mockResolvedValue(
-                new Response(JSON.stringify({ listing_id: 999, state: 'draft', quantity: 3 }), { status: 200 })
+                new Response(
+                    JSON.stringify({
+                        listing_id: 999,
+                        state: 'draft',
+                        quantity: 3,
+                        price: { amount: 1060, divisor: 100 },
+                    }),
+                    { status: 200 }
+                )
             );
 
             const result = await client.getListing('at-token', 999);
 
-            expect(result).toEqual({ listingId: 999, state: 'draft', quantity: 3 });
+            expect(result).toEqual({ listingId: 999, state: 'draft', quantity: 3, price: 10.6 });
             const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
             expect(url).toBe('https://api.etsy.com/v3/application/listings/999');
             expect((options.headers as Record<string, string>)['x-api-key']).toBe('key123:secret456');
@@ -436,22 +445,38 @@ describe('EtsyClient', () => {
 
         it('maps an active state through unchanged', async () => {
             fetchMock.mockResolvedValue(
-                new Response(JSON.stringify({ listing_id: 999, state: 'active', quantity: 7 }), { status: 200 })
+                new Response(
+                    JSON.stringify({
+                        listing_id: 999,
+                        state: 'active',
+                        quantity: 7,
+                        price: { amount: 595, divisor: 100 },
+                    }),
+                    { status: 200 }
+                )
             );
 
             const result = await client.getListing('at-token', 999);
 
-            expect(result).toEqual({ listingId: 999, state: 'active', quantity: 7 });
+            expect(result).toEqual({ listingId: 999, state: 'active', quantity: 7, price: 5.95 });
         });
 
         it.each(['inactive', 'sold_out', 'expired'])('maps Etsy state "%s" down to "inactive"', async (etsyState) => {
             fetchMock.mockResolvedValue(
-                new Response(JSON.stringify({ listing_id: 999, state: etsyState, quantity: 0 }), { status: 200 })
+                new Response(
+                    JSON.stringify({
+                        listing_id: 999,
+                        state: etsyState,
+                        quantity: 0,
+                        price: { amount: 100, divisor: 100 },
+                    }),
+                    { status: 200 }
+                )
             );
 
             const result = await client.getListing('at-token', 999);
 
-            expect(result).toEqual({ listingId: 999, state: 'inactive', quantity: 0 });
+            expect(result).toEqual({ listingId: 999, state: 'inactive', quantity: 0, price: 1 });
         });
 
         it('throws when Etsy responds with an error status', async () => {
@@ -605,6 +630,7 @@ describe('EtsyClient', () => {
         it('pages through results until count is reached', async () => {
             const page = (n: number) =>
                 Array.from({ length: n }, (_, i) => receiptBody({ receipt_id: i, transactions: [] }));
+
             fetchMock
                 .mockResolvedValueOnce(
                     new Response(JSON.stringify({ count: 101, results: page(100) }), { status: 200 })

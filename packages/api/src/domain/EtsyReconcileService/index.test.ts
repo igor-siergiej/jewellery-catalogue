@@ -111,6 +111,7 @@ describe('EtsyReconcileService.createDesignFromListing', () => {
             lastPushedAt: null,
             pushIncomplete: true,
             imageUrls: ['https://i.etsy.com/1.jpg'],
+            listingPrice: 25,
         });
     });
 
@@ -227,6 +228,7 @@ describe('EtsyReconcileService.linkListingToDesign', () => {
             state: 'active',
             lastPushedAt: null,
             imageUrls: ['https://i.etsy.com/555.jpg'],
+            listingPrice: 25,
         });
     });
 

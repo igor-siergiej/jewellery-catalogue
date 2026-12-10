@@ -19,6 +19,8 @@ export const designEtsySchema = z.object({
     lastPushedAt: z.number().nullable(),
     pushIncomplete: z.boolean().optional(),
     imageUrls: z.array(z.string()).optional(),
+    // The listing's price on Etsy when last read, to flag a design priced differently.
+    listingPrice: z.number().optional(),
 });
 
 export type DesignEtsy = z.infer<typeof designEtsySchema>;

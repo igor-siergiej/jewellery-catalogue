@@ -145,6 +145,12 @@ const ViewDesign = () => {
 
     const etsyStatus = getEtsyStatus(design);
     const etsyActions = getEtsyAction(design, etsyConnected);
+
+    const hasPriceMismatch =
+        (!variants || variants.length === 0) &&
+        etsy?.listingPrice !== undefined &&
+        Math.abs(etsy.listingPrice - price) >= 0.005;
+
     const showEtsyBlock = etsyActions.length > 0 || etsyStatus !== 'none';
     const canSendToEtsy = etsyActions.includes('send');
 
@@ -217,6 +223,12 @@ const ViewDesign = () => {
                                                     <ExternalLink className="size-4" aria-hidden />
                                                 </a>
                                             </Button>
+                                        )}
+                                        {hasPriceMismatch && etsy?.listingPrice !== undefined && (
+                                            <p className="basis-full text-sm text-warning" role="status">
+                                                Priced £{price.toFixed(2)} here but £{etsy.listingPrice.toFixed(2)} on
+                                                Etsy
+                                            </p>
                                         )}
                                         {canSendToEtsy && etsy?.pushIncomplete && (
                                             <p className="basis-full text-sm text-muted-foreground">

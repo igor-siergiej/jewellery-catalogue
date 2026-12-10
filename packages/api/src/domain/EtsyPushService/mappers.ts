@@ -13,6 +13,7 @@ export const renderDescriptionTemplate = (
     design: { description: string; materials: RequiredMaterial[] }
 ): string => {
     const materialsList = design.materials.map((m) => m.name).join(', ');
+
     return template
         .replace(/\{description\}/g, htmlToPlainText(design.description))
         .replace(/\{materials\}/g, materialsList);
@@ -46,7 +47,13 @@ export const buildInventoryProducts = (variants: DesignVariant[], groups: Variat
         const propertyValues = groups
             .map((group) => {
                 const option = group.options.find((o) => variant.optionIds.includes(o.id));
-                return option ? { propertyName: group.name, values: [option.material.name] } : null;
+
+                return option
+                    ? {
+                          propertyName: group.etsyProperty ?? group.name,
+                          values: [option.etsyValue ?? option.material.name],
+                      }
+                    : null;
             })
             .filter((pv): pv is { propertyName: string; values: string[] } => pv !== null);
 

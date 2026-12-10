@@ -15,8 +15,9 @@ const normalise = (value: string): string =>
         .trim()
         .toLowerCase();
 
-// Variants are pushed to Etsy with the group name as the property name and the option's
-// material name as the value (see EtsyPushService buildInventoryProducts), so match on those.
+// Variants are pushed to Etsy with the group's Etsy property (else its name) as the property name and the
+// option's Etsy value (else its material name) as the value (see EtsyPushService buildInventoryProducts),
+// so match on those.
 const findVariantId = (design: Design, transaction: EtsyReceiptTransaction): string | null => {
     const groups = design.variationGroups ?? [];
     const sold = new Map(transaction.variations.map((v) => [normalise(v.name), normalise(v.value)]));
@@ -24,7 +25,12 @@ const findVariantId = (design: Design, transaction: EtsyReceiptTransaction): str
     const variant = (design.variants ?? []).find((candidate) =>
         groups.every((group) => {
             const option = group.options.find((o) => candidate.optionIds.includes(o.id));
-            return !option || sold.get(normalise(group.name)) === normalise(option.material.name);
+
+            return (
+                !option ||
+                sold.get(normalise(group.etsyProperty ?? group.name)) ===
+                    normalise(option.etsyValue ?? option.material.name)
+            );
         })
     );
 

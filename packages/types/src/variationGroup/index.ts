@@ -5,11 +5,15 @@ import { requiredMaterialSchema } from '../requiredMaterial';
 export const variationOptionSchema = z.object({
     id: z.string(),
     material: requiredMaterialSchema,
+    // The value Etsy shows for this option (e.g. "Gold"), when it differs from the material name.
+    etsyValue: z.string().min(1).optional(),
 });
 
 export const variationGroupSchema = z.object({
     id: z.string(),
     name: z.string().min(1),
+    // The Etsy variation property (e.g. "Color"), when it differs from the group name.
+    etsyProperty: z.string().min(1).optional(),
     required: z.number().default(0),
     options: z.array(variationOptionSchema),
 });

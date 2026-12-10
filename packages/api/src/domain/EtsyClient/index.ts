@@ -84,6 +84,7 @@ export interface EtsyListingStatus {
     listingId: number;
     state: EtsyListingState;
     quantity: number;
+    price: number;
 }
 
 export interface EtsyListingSummary {
@@ -286,9 +287,19 @@ export class EtsyClient {
             throw await etsyError('getListing', response);
         }
 
-        const body = (await response.json()) as { listing_id: number; state: string; quantity: number };
+        const body = (await response.json()) as {
+            listing_id: number;
+            state: string;
+            quantity: number;
+            price: { amount: number; divisor: number };
+        };
 
-        return { listingId: body.listing_id, state: mapListingState(body.state), quantity: body.quantity };
+        return {
+            listingId: body.listing_id,
+            state: mapListingState(body.state),
+            quantity: body.quantity,
+            price: body.price.amount / body.price.divisor,
+        };
     }
 
     async getListingDetail(listingId: number): Promise<EtsyListingDetail> {

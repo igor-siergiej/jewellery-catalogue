@@ -89,6 +89,7 @@ interface OptionRowProps {
     availableMaterials: Material[];
     usedMaterialIds: string[];
     onMaterialChange: (materialId: string) => void;
+    onEtsyValueChange: (etsyValue: string | undefined) => void;
     onDelete: () => void;
 }
 
@@ -97,6 +98,7 @@ const OptionRow: React.FC<OptionRowProps> = ({
     availableMaterials,
     usedMaterialIds,
     onMaterialChange,
+    onEtsyValueChange,
     onDelete,
 }) => {
     const currentMaterial = availableMaterials.find((m) => m.id === option.material.id);
@@ -107,7 +109,7 @@ const OptionRow: React.FC<OptionRowProps> = ({
 
     return (
         <div className="flex items-center gap-2 py-2 px-3 border-b last:border-0 hover:bg-muted/20 md:grid md:grid-cols-12">
-            <div className="min-w-0 flex-1 md:col-span-8">
+            <div className="min-w-0 flex-1 md:col-span-5">
                 <Select value={option.material.id || ''} onValueChange={onMaterialChange}>
                     <SelectTrigger className="h-11 md:h-8">
                         <SelectValue placeholder="Select material" />
@@ -120,6 +122,15 @@ const OptionRow: React.FC<OptionRowProps> = ({
                         ))}
                     </SelectContent>
                 </Select>
+            </div>
+            <div className="min-w-0 flex-1 md:col-span-3">
+                <Input
+                    className="h-11 md:h-8"
+                    aria-label="Etsy value"
+                    placeholder={option.material.name}
+                    value={option.etsyValue ?? ''}
+                    onChange={(e) => onEtsyValueChange(e.target.value || undefined)}
+                />
             </div>
             <div className="shrink-0 md:col-span-3">
                 {currentMaterial && (
@@ -252,9 +263,21 @@ const GroupCard: React.FC<GroupCardProps> = ({ group, availableMaterials, onUpda
 
             {!collapsed && (
                 <div>
+                    <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b text-xs text-muted-foreground">
+                        <span>On Etsy this group is called</span>
+                        <Input
+                            className="h-11 w-40 md:h-7"
+                            aria-label="Etsy property name"
+                            placeholder={group.name || 'Same as group name'}
+                            value={group.etsyProperty ?? ''}
+                            onChange={(e) => onUpdate({ ...group, etsyProperty: e.target.value || undefined })}
+                        />
+                        <span>(e.g. Color). Used to match Etsy sales to variants.</span>
+                    </div>
                     {group.options.length > 0 && (
                         <div className="hidden grid-cols-12 gap-2 px-3 py-1.5 bg-muted/10 border-b text-xs font-medium text-muted-foreground md:grid">
-                            <div className="col-span-8">Material</div>
+                            <div className="col-span-5">Material</div>
+                            <div className="col-span-3">Etsy value</div>
                             <div className="col-span-3">Type</div>
                             <div className="col-span-1" />
                         </div>
@@ -266,6 +289,12 @@ const GroupCard: React.FC<GroupCardProps> = ({ group, availableMaterials, onUpda
                             availableMaterials={availableMaterials}
                             usedMaterialIds={usedMaterialIds.filter((_, i) => i !== index)}
                             onMaterialChange={(id) => handleMaterialChange(index, id)}
+                            onEtsyValueChange={(etsyValue) =>
+                                onUpdate({
+                                    ...group,
+                                    options: group.options.map((o, i) => (i === index ? { ...o, etsyValue } : o)),
+                                })
+                            }
                             onDelete={() => deleteOption(index)}
                         />
                     ))}
