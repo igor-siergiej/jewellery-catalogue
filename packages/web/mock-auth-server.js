@@ -14,6 +14,7 @@ app.use(
 );
 
 app.use(bodyParser.json());
+
 app.use(cookieParser());
 
 const users = new Map();
@@ -21,10 +22,11 @@ const refreshTokens = new Map(); // Store refresh tokens for users
 
 const generateMockToken = (username) => {
     // Create a proper JWT-like structure with user data
-    const userId = `68c6f0f5b97c946129015116`;
+    const userId = process.env.MOCK_USER_ID || `68c6f0f5b97c946129015116`;
     const catalogueId = `68c6f0f5b97c946129015117`; // Mock catalogue ID for user
 
     const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+
     const payload = btoa(
         JSON.stringify({
             username: username,
@@ -34,6 +36,7 @@ const generateMockToken = (username) => {
             iat: Math.floor(Date.now() / 1000),
         })
     );
+
     const signature = btoa('mock-signature');
 
     return `${header}.${payload}.${signature}`;
@@ -47,6 +50,7 @@ const generateRefreshToken = (username) => {
 // `btoa(JSON.stringify(...))` in `generateMockToken` (standard b64, padded).
 const decodeMockToken = (token) => {
     if (typeof token !== 'string' || token.split('.').length !== 3) return null;
+
     try {
         return JSON.parse(Buffer.from(token.split('.')[1], 'base64').toString('utf8'));
     } catch {
@@ -126,6 +130,7 @@ app.post('/logout', (req, res) => {
 
     // If refresh token is provided in request, remove it from storage
     const refreshToken = req.cookies?.refreshToken;
+
     if (refreshToken && refreshTokens.has(refreshToken)) {
         refreshTokens.delete(refreshToken);
     }
