@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 
-import { type Material, MaterialType } from '@jewellery-catalogue/types';
+import { type Design, type Material, MaterialType } from '@jewellery-catalogue/types';
 
 import type { IdGenerator } from '../IdGenerator';
-import { mapEtsyInventoryToVariations } from './mappers';
+import { findVariantMismatches, mapEtsyInventoryToVariations } from './mappers';
 
 function makeMaterial(overrides: Partial<Material> = {}): Material {
     return {
@@ -125,5 +125,53 @@ describe('mapEtsyInventoryToVariations', () => {
         const result = mapEtsyInventoryToVariations({ products: [] }, [], makeIdGenerator());
 
         expect(result).toEqual({ variationGroups: [], variants: [], unmatchedPropertyValues: [] });
+    });
+});
+
+describe('findVariantMismatches', () => {
+    const material = (name: string) => ({ id: name, name, type: 'wire' }) as never;
+
+    const design = (overrides: { etsyProperty?: string; goldValue?: string } = {}) =>
+        ({
+            variants: [{ id: 'v' }],
+            variationGroups: [
+                {
+                    id: 'g',
+                    name: 'Wire colour',
+                    ...(overrides.etsyProperty ? { etsyProperty: overrides.etsyProperty } : {}),
+                    required: 1,
+                    options: [
+                        { id: 'o-s', etsyValue: 'Silver', material: material('1mm silver wire') },
+                        {
+                            id: 'o-g',
+                            ...(overrides.goldValue ? { etsyValue: overrides.goldValue } : {}),
+                            material: material('1mm gilt wire'),
+                        },
+                    ],
+                },
+            ],
+        }) as unknown as Design;
+
+    const inventory = {
+        products: [
+            { propertyValues: [{ propertyName: 'Color', values: ['Gold'] }], offerings: [] },
+            { propertyValues: [{ propertyName: 'Color', values: ['Silver'] }], offerings: [] },
+        ],
+    };
+
+    it('is silent when every Etsy value maps to an option', () => {
+        expect(findVariantMismatches(design({ etsyProperty: 'Color', goldValue: 'gold' }), inventory)).toEqual([]);
+    });
+
+    it('names an Etsy value no option covers', () => {
+        expect(findVariantMismatches(design({ etsyProperty: 'Color' }), inventory)).toEqual([
+            'Etsy "Color: Gold" has no matching option.',
+        ]);
+    });
+
+    it('says so when Etsy has no property by the group name', () => {
+        expect(findVariantMismatches(design(), inventory)).toEqual([
+            'Etsy has no "Wire colour" option. Set what "Wire colour" is called on Etsy.',
+        ]);
     });
 });

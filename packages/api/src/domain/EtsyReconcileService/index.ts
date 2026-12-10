@@ -6,7 +6,7 @@ import type { EtsyClient } from '../EtsyClient';
 import type { EtsyConnectionService } from '../EtsyConnectionService';
 import type { IdGenerator } from '../IdGenerator';
 import type { MaterialRepository } from '../MaterialRepository';
-import { mapEtsyInventoryToVariations } from './mappers';
+import { findVariantMismatches, mapEtsyInventoryToVariations } from './mappers';
 
 export class EtsyReconcileService {
     constructor(
@@ -102,7 +102,11 @@ export class EtsyReconcileService {
     }
 
     // fallow-ignore-next-line unused-class-member
-    async linkListingToDesign(listingId: number, designId: string, userId: string): Promise<void> {
+    async linkListingToDesign(
+        listingId: number,
+        designId: string,
+        userId: string
+    ): Promise<{ variantWarnings: string[] }> {
         const design = await this.designRepo.getByIdAndUserId(designId, userId);
 
         if (!design) {
@@ -129,5 +133,21 @@ export class EtsyReconcileService {
         };
 
         await this.designRepo.update(designId, updated);
+
+        return { variantWarnings: await this.variantWarnings(updated, listingId, userId) };
+    }
+
+    // Best-effort, like importVariations: a missing inventory must not undo a link that has been made.
+    private async variantWarnings(design: Design, listingId: number, userId: string): Promise<string[]> {
+        if (!design.variants?.length) return [];
+
+        try {
+            const accessToken = await this.etsyConnectionService.getValidAccessToken(userId);
+            const inventory = await this.etsyClient.getListingInventory(accessToken, listingId);
+
+            return findVariantMismatches(design, inventory);
+        } catch {
+            return [];
+        }
     }
 }
