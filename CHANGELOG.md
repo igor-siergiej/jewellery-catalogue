@@ -1,3 +1,10 @@
+# [1.84.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.11...v1.84.0) (2026-12-10)
+
+
+### Features
+
+* **etsy:** variant warnings when linking a listing to a design ([#188](https://github.com/igor-siergiej/jewellery-catalogue/issues/188)) ([b504434](https://github.com/igor-siergiej/jewellery-catalogue/commit/b504434be2934cde8f709b3906d4729d4659dc04))
+
 ## [1.83.11](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.10...v1.83.11) (2026-12-10)
 
 
