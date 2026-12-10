@@ -2,7 +2,7 @@ import { Hono, type MiddlewareHandler } from 'hono';
 
 import type { Scenario } from '../fixtures';
 import { listingJson, receiptJson } from '../serialize';
-import type { AddListingInput, ImportSummary, ListingState, MockStore } from '../store';
+import type { AddListingInput, ImportSummary, ListingState, MockStore, ShopSnapshot } from '../store';
 
 export const faultInjection =
     (store: MockStore): MiddlewareHandler =>
@@ -87,6 +87,14 @@ export const controlRoutes = (store: MockStore, publicUrl: string) => {
         } catch (err) {
             return c.json({ error: err instanceof Error ? err.message : String(err) }, 400);
         }
+    });
+
+    app.post('/shops/:shopId/import-snapshot', async (c) => {
+        const shopId = Number(c.req.param('shopId'));
+
+        if (!store.shops.has(shopId)) return c.json({ error: 'Shop not found' }, 404);
+
+        return c.json(store.importSnapshot(shopId, (await c.req.json()) as ShopSnapshot));
     });
 
     app.post('/receipts/:receiptId/status', async (c) => {

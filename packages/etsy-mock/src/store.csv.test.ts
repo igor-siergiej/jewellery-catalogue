@@ -160,3 +160,37 @@ describe('MockStore.importReceiptsFromCsv', () => {
         expect(store.importReceiptsFromCsv(csv, { shopId: user.shopId as number }).skipped).toBe(1);
     });
 });
+
+describe('MockStore.importSnapshot', () => {
+    it('keeps real listing and receipt ids and is idempotent', () => {
+        const store = new MockStore();
+        const shopId = store.createUser({ shopName: 'Test', scenario: 'empty' }).shopId as number;
+
+        const snapshot = {
+            listings: [
+                { listingId: 4526281538, title: 'Sun Earrings', state: 'active' as const, price: 10.6, quantity: 3 },
+            ],
+            receipts: [
+                {
+                    receiptId: 4196071497,
+                    createdAt: 1791566311,
+                    transactions: [
+                        {
+                            transactionId: 5247576456,
+                            listingId: 4526281538,
+                            title: 'Sun Earrings',
+                            quantity: 1,
+                            amount: 1060,
+                        },
+                    ],
+                },
+            ],
+        };
+
+        expect(store.importSnapshot(shopId, snapshot)).toEqual({ imported: 2, skipped: 0 });
+        expect(store.listings.get(4526281538)?.listingId).toBe(4526281538);
+        expect(store.listingPriceAmount(store.listings.get(4526281538) as never)).toBe(1060);
+        expect(store.receipts.get(4196071497)?.transactions[0]?.transactionId).toBe(5247576456);
+        expect(store.importSnapshot(shopId, snapshot)).toEqual({ imported: 0, skipped: 2 });
+    });
+});

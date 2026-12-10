@@ -105,6 +105,16 @@ export interface AddListingInput {
     variations?: Array<{ propertyName: string; value: string; quantity: number }>;
 }
 
+export interface ShopSnapshot {
+    listings?: Array<AddListingInput & { listingId: number; createdAt?: number }>;
+    receipts?: Array<{
+        receiptId: number;
+        status?: string;
+        createdAt?: number;
+        transactions: Array<Omit<MockTransaction, 'variations'> & { variations?: MockTransaction['variations'] }>;
+    }>;
+}
+
 export class MockStore {
     private nextId = 1000;
     users = new Map<number, MockUser>();
@@ -402,6 +412,55 @@ export class MockStore {
                 taxonomyId,
                 ...(variations.length > 0 ? { variations } : {}),
             });
+            imported++;
+        }
+
+        return { imported, skipped };
+    }
+
+    /**
+     * Loads listings and receipts that keep their real Etsy ids, so a database
+     * export (design.etsy.listingId, sales.receiptId/transactionId) lines up with
+     * the mock shop. Rows whose id already exists are skipped.
+     */
+    importSnapshot(shopId: number, snapshot: ShopSnapshot): ImportSummary {
+        let imported = 0;
+        let skipped = 0;
+        const now = this.now();
+
+        for (const l of snapshot.listings ?? []) {
+            if (this.listings.has(l.listingId)) {
+                skipped++;
+                continue;
+            }
+
+            const created = this.addListing(shopId, l);
+            this.listings.delete(created.listingId);
+            created.listingId = l.listingId;
+            created.createdAt = l.createdAt ?? now;
+            this.listings.set(l.listingId, created);
+            imported++;
+        }
+
+        for (const r of snapshot.receipts ?? []) {
+            if (this.receipts.has(r.receiptId)) {
+                skipped++;
+                continue;
+            }
+
+            const createdAt = r.createdAt ?? now;
+            this.receipts.set(r.receiptId, {
+                receiptId: r.receiptId,
+                shopId,
+                status: r.status ?? 'paid',
+                isPaid: true,
+                createdAt,
+                updatedAt: createdAt,
+                transactions: r.transactions.map((t) => ({ ...t, variations: t.variations ?? [] })),
+            });
+            const shop = this.shops.get(shopId);
+
+            if (shop) shop.transactionSoldCount += r.transactions.reduce((n, t) => n + t.quantity, 0);
             imported++;
         }
 
