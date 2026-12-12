@@ -8,7 +8,6 @@
  */
 import { getAuthConfig } from '../utils/authConfig';
 import {
-    PREVIEW_IMAGE_SVG,
     PREVIEW_USER_ID,
     PREVIEW_USERNAME,
     previewDesign,
@@ -27,6 +26,7 @@ import {
     previewUnmatchedSales,
     previewUserSettings,
 } from './fixtures';
+import { PREVIEW_IMAGE_SVG } from './previewImage';
 
 const PREVIEW_CATALOGUE_ID = `${PREVIEW_USER_ID.slice(0, -1)}7`;
 

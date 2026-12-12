@@ -28,7 +28,6 @@ import {
 import { AlertProvider } from './context/Alert';
 import { DraftStatusProvider } from './context/DraftStatus';
 import { PWAProvider } from './contexts/PWAContext';
-import { installPreviewApi } from './heatmapPreview/installPreviewApi';
 import { isHeatmapPreview } from './heatmapPreview/isHeatmapPreview';
 import AddDesign from './pages/AddDesign';
 import AddMaterial from './pages/AddMaterial';
@@ -47,9 +46,6 @@ import { installAutoCapture } from './utils/analytics/autoCapture';
 import { getAuthConfig } from './utils/authConfig';
 import { loadConfig } from './utils/loadConfig';
 import { installGlobalErrorLogging } from './utils/logger';
-
-// Umami's heatmap frame has no session: serve fixtures instead of the API before anything fetches.
-if (isHeatmapPreview()) installPreviewApi();
 
 installGlobalErrorLogging();
 
@@ -185,6 +181,10 @@ function App() {
 
 const initializeApp = async () => {
     try {
+        // Umami's heatmap frame has no session: serve fixtures instead of the API before anything fetches.
+        // Loaded on demand so the fixtures stay out of the bundle every other visitor downloads.
+        if (isHeatmapPreview()) (await import('./heatmapPreview/installPreviewApi')).installPreviewApi();
+
         await loadConfig();
         loadTracker();
         installAutoCapture();

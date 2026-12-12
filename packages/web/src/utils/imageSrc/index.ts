@@ -1,5 +1,5 @@
-import { PREVIEW_IMAGE_DATA_URL } from '../../heatmapPreview/fixtures';
 import { isHeatmapPreview } from '../../heatmapPreview/isHeatmapPreview';
+import { PREVIEW_IMAGE_DATA_URL } from '../../heatmapPreview/previewImage';
 
 const IMAGE_PATH = /(\/api\/image\/[A-Za-z0-9]+)(?![A-Za-z0-9?])/g;
 
