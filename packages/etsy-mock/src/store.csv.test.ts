@@ -168,16 +168,16 @@ describe('MockStore.importSnapshot', () => {
 
         const snapshot = {
             listings: [
-                { listingId: 4526281538, title: 'Sun Earrings', state: 'active' as const, price: 10.6, quantity: 3 },
+                { listingId: 9100001, title: 'Sun Earrings', state: 'active' as const, price: 10.6, quantity: 3 },
             ],
             receipts: [
                 {
-                    receiptId: 4196071497,
-                    createdAt: 1791566311,
+                    receiptId: 9200001,
+                    createdAt: 1700000000,
                     transactions: [
                         {
-                            transactionId: 5247576456,
-                            listingId: 4526281538,
+                            transactionId: 9300001,
+                            listingId: 9100001,
                             title: 'Sun Earrings',
                             quantity: 1,
                             amount: 1060,
@@ -188,9 +188,9 @@ describe('MockStore.importSnapshot', () => {
         };
 
         expect(store.importSnapshot(shopId, snapshot)).toEqual({ imported: 2, skipped: 0 });
-        expect(store.listings.get(4526281538)?.listingId).toBe(4526281538);
-        expect(store.listingPriceAmount(store.listings.get(4526281538) as never)).toBe(1060);
-        expect(store.receipts.get(4196071497)?.transactions[0]?.transactionId).toBe(5247576456);
+        expect(store.listings.get(9100001)?.listingId).toBe(9100001);
+        expect(store.listingPriceAmount(store.listings.get(9100001) as never)).toBe(1060);
+        expect(store.receipts.get(9200001)?.transactions[0]?.transactionId).toBe(9300001);
         expect(store.importSnapshot(shopId, snapshot)).toEqual({ imported: 0, skipped: 2 });
     });
 });

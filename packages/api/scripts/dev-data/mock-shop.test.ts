@@ -9,7 +9,7 @@ const sale = (over: Partial<Parameters<typeof buildMockShop>[1][number]> = {}) =
     title: 'Spiral Ring',
     quantity: 1,
     price: 5.95,
-    soldAt: 1_795_891_199_000,
+    soldAt: 1_700_000_000_000,
     ...over,
 });
 
@@ -24,7 +24,7 @@ describe('buildMockShop', () => {
         );
 
         expect(receipts).toHaveLength(1);
-        expect(receipts[0]).toMatchObject({ receiptId: 100, createdAt: 1_795_891_199 });
+        expect(receipts[0]).toMatchObject({ receiptId: 100, createdAt: 1_700_000_000 });
         expect(receipts[0]?.transactions.map((t) => [t.transactionId, t.listingId, t.amount])).toEqual([
             [1, 10, 595],
             [2, 11, 850],
