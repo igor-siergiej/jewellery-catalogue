@@ -1,3 +1,10 @@
+## [1.85.1](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.85.0...v1.85.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **e2e:** give Playwright the job sandbox's proxy when it targets a remote host ([#195](https://github.com/igor-siergiej/jewellery-catalogue/issues/195)) ([224d320](https://github.com/igor-siergiej/jewellery-catalogue/commit/224d3203e9107ef431c1a14c149646618e6863f0)), closes [#475](https://github.com/igor-siergiej/jewellery-catalogue/issues/475)
+
 # [1.85.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.84.0...v1.85.0) (2026-12-12)
 
 
