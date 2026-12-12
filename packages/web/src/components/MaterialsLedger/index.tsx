@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import makeDeleteMaterialRequest from '@/api/endpoints/deleteMaterial';
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog';
+import { LowStockTag } from '@/components/LowStockTag';
 import { MaterialCards } from '@/components/MaterialsTable/MaterialCards';
 import MaterialUpdateForm from '@/components/MaterialUpdateForm';
 import { DesktopOnly } from '@/components/MobileCardList';
@@ -22,6 +23,7 @@ import {
 import { cn } from '@/lib/utils';
 import { EVENTS, track } from '@/utils/analytics';
 import { errorMessageOf } from '@/utils/analytics/describe';
+import { isLowStockMaterial } from '@/utils/lowStock';
 import { describeMaterial } from '@/utils/materialAnalytics';
 
 import { MaterialRowMenu } from './MaterialRowMenu';
@@ -166,45 +168,60 @@ export function MaterialsLedger({
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {materials.map((material) => (
-                                    <TableRow key={material.id}>
-                                        {columns.map((key) => {
-                                            const text = cellText(material, key);
+                                {materials.map((material) => {
+                                    const isLow = isLowStockMaterial(material);
 
-                                            if (key === 'name') {
+                                    return (
+                                        <TableRow
+                                            key={material.id}
+                                            data-low-stock={isLow ? '' : undefined}
+                                            className={cn(isLow && 'bg-warning/10 hover:bg-warning/15')}
+                                        >
+                                            {columns.map((key) => {
+                                                const text = cellText(material, key);
+
+                                                if (key === 'name') {
+                                                    return (
+                                                        <TableCell
+                                                            key={key}
+                                                            data-name
+                                                            title={text}
+                                                            className="px-3 font-medium"
+                                                        >
+                                                            {isLow ? (
+                                                                <span className="flex items-center gap-2">
+                                                                    <span className="truncate">{text}</span>
+                                                                    <LowStockTag />
+                                                                </span>
+                                                            ) : (
+                                                                text
+                                                            )}
+                                                        </TableCell>
+                                                    );
+                                                }
+
                                                 return (
                                                     <TableCell
                                                         key={key}
-                                                        data-name
-                                                        title={text}
-                                                        className="px-3 font-medium"
+                                                        data-numeric={NUMERIC_COLUMNS.has(key) ? '' : undefined}
+                                                        data-name={key === 'brand' ? '' : undefined}
+                                                        title={key === 'brand' ? text : undefined}
+                                                        className="px-3"
                                                     >
-                                                        {text}
+                                                        {key === 'type' ? <StatusTag>{text}</StatusTag> : text}
                                                     </TableCell>
                                                 );
-                                            }
-
-                                            return (
-                                                <TableCell
-                                                    key={key}
-                                                    data-numeric={NUMERIC_COLUMNS.has(key) ? '' : undefined}
-                                                    data-name={key === 'brand' ? '' : undefined}
-                                                    title={key === 'brand' ? text : undefined}
-                                                    className="px-3"
-                                                >
-                                                    {key === 'type' ? <StatusTag>{text}</StatusTag> : text}
-                                                </TableCell>
-                                            );
-                                        })}
-                                        <TableCell className="px-1 text-right">
-                                            <MaterialRowMenu
-                                                material={material}
-                                                onEdit={setEditing}
-                                                onDelete={setMaterialToDelete}
-                                            />
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
+                                            })}
+                                            <TableCell className="px-1 text-right">
+                                                <MaterialRowMenu
+                                                    material={material}
+                                                    onEdit={setEditing}
+                                                    onDelete={setMaterialToDelete}
+                                                />
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })}
                             </TableBody>
                         </Table>
                     </DesktopOnly>
