@@ -260,6 +260,22 @@ A password field's value is never sent: it appears as `[password]` in `input_cha
 
 Umami's tracker posts with a keepalive `fetch`, so `time_on_page` and `page_unload` fired from `visibilitychange` and `pagehide` survive the page going away.
 
+## Heatmap preview
+
+Umami's heatmap view frames the recorded page at `https://jewellery-catalogue.imapps.uk/<path>` inside `https://analytics.imapps.uk` and draws click and scroll data on top. A frame on another origin has no session (the auth refresh to the auth service is a third-party cookie request), so without help every route would show the login page. The app detects that it runs in a cross-origin frame and shows the real screen from fixtures instead.
+
+Code: `packages/web/src/heatmapPreview/`.
+
+| File | What |
+|---|---|
+| `isHeatmapPreview.ts` | True when `window.top.location` cannot be read, which is the case in a cross-origin frame. |
+| `installPreviewApi.ts` | Installed first thing in `index.tsx` when `isHeatmapPreview`. A `window.fetch` shim that answers the auth refresh with `{ accessToken }` (an unsigned token that decodes to a placeholder user, so `ProtectedRoute` lets every page through), serves each read-only `GET /api/*` from `fixtures.ts`, answers `POST /api/logs` with 204 and `POST /api/shopping-list` (a read that only computes) from a fixture, and returns 404 for everything else under `/api/` (writes, Etsy OAuth, AI calls, exports). Requests to other origins and paths outside `/api/` (`/config.json`, assets) pass through unchanged. |
+| `fixtures.ts` | Placeholder data typed with `@jewellery-catalogue/types`: a dozen designs ("Sample pendant 1") with varied status, stock, price and Etsy link, fifteen materials with one low on stock, board tasks and goals, a sales report, Etsy listings and one unmatched sale. Any id under `/api/designs/<id>` or `/api/materials/<id>` resolves to a fixture under that id, so every recorded route renders. Images are an SVG placeholder: `<img>` tags bypass `fetch`, so `getImageSrc` returns it inline in the preview. |
+
+The preview never records: `trackerConfig()` in `utils/analytics/index.ts` returns null when `isHeatmapPreview`, so the tracker and recorder are not loaded in the frame.
+
+**A new read-only `GET /api/*` endpoint that a page loads on open needs a fixture.** Add the data to `fixtures.ts` and the path to `installPreviewApi.ts`, otherwise the frame gets a 404 and the page shows its error state in the heatmap. `tests/e2e/heatmap-preview.spec.ts` opens the main pages in a cross-origin frame and fails if one shows the login form or reaches the real API or auth host.
+
 ## Content-Security-Policy
 
-The app sets none. If one is added, it must allow scripts and `connect-src` from the `/pulse` host only.
+`packages/web/nginx.conf` sends `Content-Security-Policy: frame-ancestors 'self' https://analytics.imapps.uk` on the HTML responses, so the Umami heatmap view can frame the app and no other site can. The app sets no other policy. If one is added, it must allow scripts and `connect-src` from the `/pulse` host only, and keep that `frame-ancestors` directive.

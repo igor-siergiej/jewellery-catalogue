@@ -28,6 +28,8 @@ import {
 import { AlertProvider } from './context/Alert';
 import { DraftStatusProvider } from './context/DraftStatus';
 import { PWAProvider } from './contexts/PWAContext';
+import { installPreviewApi } from './heatmapPreview/installPreviewApi';
+import { isHeatmapPreview } from './heatmapPreview/isHeatmapPreview';
 import AddDesign from './pages/AddDesign';
 import AddMaterial from './pages/AddMaterial';
 import Board from './pages/Board';
@@ -45,6 +47,9 @@ import { installAutoCapture } from './utils/analytics/autoCapture';
 import { getAuthConfig } from './utils/authConfig';
 import { loadConfig } from './utils/loadConfig';
 import { installGlobalErrorLogging } from './utils/logger';
+
+// Umami's heatmap frame has no session: serve fixtures instead of the API before anything fetches.
+if (isHeatmapPreview()) installPreviewApi();
 
 installGlobalErrorLogging();
 

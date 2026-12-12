@@ -32,6 +32,7 @@
  * side). Neither happens for visitors who opted out via Umami's own
  * `localStorage['umami.disabled']` flag.
  */
+import { isHeatmapPreview } from '../../heatmapPreview/isHeatmapPreview';
 import { getConfig } from '../loadConfig';
 import { type EventArgs, type EventName } from './events';
 import { type EventPayload, MAX_PROPERTIES, toEventPayload } from './payload';
@@ -119,10 +120,15 @@ const injectScript = (host: string, websiteId: string): void => {
 
 const HTTP_PROTOCOLS: Record<string, true> = { 'http:': true, 'https:': true };
 
-/** The tracker settings when analytics is on and the host is http(s); otherwise null. */
+/**
+ * The tracker settings when analytics is on and the host is http(s); otherwise null. Always null in
+ * Umami's heatmap frame, so the preview records nothing (docs/analytics.md).
+ */
 // One guard per config field; each is covered in index.test.ts.
 // fallow-ignore-next-line complexity
 const trackerConfig = (): { host: string; websiteId: string } | null => {
+    if (isHeatmapPreview()) return null;
+
     try {
         const a = getConfig().analytics;
 
