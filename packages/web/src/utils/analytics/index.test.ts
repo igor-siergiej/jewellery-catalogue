@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { identify, loadTracker, setSuperProperties, startReplay, stopReplay, track } from './index';
+import { identify, loadTracker, startReplay, stopReplay, track } from './index';
 
 // Mock the config module so analytics can resolve getConfig().
 const configState = vi.hoisted(() => ({
@@ -111,59 +111,6 @@ describe('analytics', () => {
     });
 });
 
-describe('analytics payloads', () => {
-    beforeEach(() => {
-        configState.value = {
-            analytics: { host: 'https://jewellery-catalogue.imapps.uk/pulse', websiteId: 'site-1' },
-        };
-    });
-
-    afterEach(() => {
-        setSuperProperties(() => ({}));
-        delete window.umami;
-    });
-
-    it('sends typed text, flattens nested data and lets the event win over super-properties', () => {
-        const calls: Array<[string, unknown]> = [];
-        window.umami = { track: (e, d) => calls.push([e, d]), identify: vi.fn() };
-        setSuperProperties(() => ({ route: '/designs/:id', connection: { rtt: 50 }, pathname: '/designs/1' }));
-
-        track('input_changed', { value: 'Silver hoop', route: '/override', nested: { n: 1 }, skip: undefined });
-
-        expect(calls).toEqual([
-            [
-                'input_changed',
-                {
-                    value: 'Silver hoop',
-                    route: '/override',
-                    'nested.n': 1,
-                    'connection.rtt': 50,
-                    pathname: '/designs/1',
-                },
-            ],
-        ]);
-    });
-
-    it('identify() sends the profile alongside the id', () => {
-        const identifyMock = vi.fn();
-        window.umami = { track: vi.fn(), identify: identifyMock };
-
-        identify('user-123', { email: 'mari@example.com', name: 'Mari' });
-
-        expect(identifyMock).toHaveBeenCalledWith('user-123', { email: 'mari@example.com', name: 'Mari' });
-    });
-
-    it('starts session replay once the tracker is there, and only once', () => {
-        const start = vi.fn();
-        window.umami = { track: vi.fn(), identify: vi.fn(), startSessionReplay: start };
-
-        startReplay();
-        startReplay();
-
-        expect(start).toHaveBeenCalledOnce();
-    });
-});
-
 describe('analytics pending events', () => {
     beforeEach(() => {
         configState.value = {};
@@ -195,46 +142,6 @@ describe('analytics pending events', () => {
 
         expect(sent).toEqual([['design_viewed', { designId: 'abc' }]]);
     });
-
-    it('holds the identity until the tracker has loaded, then sends it before the events', async () => {
-        vi.resetModules();
-        const fresh = await import('./index');
-        configState.value = {
-            analytics: { host: 'https://jewellery-catalogue.imapps.uk/pulse', websiteId: 'site-1' },
-        };
-        const sent: Array<[string, ...unknown[]]> = [];
-
-        fresh.track('design_viewed');
-        fresh.identify('user-1', { name: 'Mari' });
-        fresh.identify('user-2', { name: 'Other' });
-
-        const script = document.querySelector<HTMLScriptElement>('script[data-website-id="site-1"]');
-        window.umami = {
-            track: (e) => sent.push([e]),
-            identify: (id, d) => sent.push(['identify', id, d]),
-        };
-        script?.dispatchEvent(new Event('load'));
-
-        expect(sent).toEqual([['identify', 'user-2', { name: 'Other' }], ['design_viewed']]);
-    });
-
-    it('keeps up to 200 events held for a slow tracker and drops the rest', async () => {
-        vi.resetModules();
-        const fresh = await import('./index');
-        configState.value = {
-            analytics: { host: 'https://jewellery-catalogue.imapps.uk/pulse', websiteId: 'site-1' },
-        };
-        const sent: string[] = [];
-
-        for (let i = 0; i < 230; i++) fresh.track(`event_${i}`);
-
-        const script = document.querySelector<HTMLScriptElement>('script[data-website-id="site-1"]');
-        window.umami = { track: (e) => sent.push(e), identify: vi.fn() };
-        script?.dispatchEvent(new Event('load'));
-
-        expect(sent).toHaveLength(200);
-        expect(sent[199]).toBe('event_199');
-    });
 });
 
 describe('analytics opt-out', () => {
@@ -257,22 +164,5 @@ describe('analytics opt-out', () => {
         document.querySelector('script[src$="/p.js"]')?.dispatchEvent(new Event('load'));
 
         expect(document.querySelector('script[src$="/recorder.js"]')).toBeNull();
-    });
-
-    it('does not start session replay when the visitor opted out via umami.disabled', async () => {
-        vi.resetModules();
-        const fresh = await import('./index');
-        configState.value = {
-            analytics: { host: 'https://jewellery-catalogue.imapps.uk/pulse', websiteId: 'site-1' },
-        };
-        localStorage.setItem('umami.disabled', '1');
-        const start = vi.fn();
-
-        fresh.loadTracker();
-        window.umami = { track: vi.fn(), identify: vi.fn(), startSessionReplay: start };
-        document.querySelector('script[src$="/p.js"]')?.dispatchEvent(new Event('load'));
-        fresh.startReplay();
-
-        expect(start).not.toHaveBeenCalled();
     });
 });

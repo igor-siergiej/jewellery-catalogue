@@ -8,8 +8,8 @@ export type SearchScope = 'designs' | 'materials' | 'listings';
 const DEBOUNCE_MS = 500;
 
 /**
- * Fires `search_performed` once the user stops typing, with the search term, its scope and how
- * many results the query matched.
+ * Fires `search_performed` once the user stops typing. The search term itself is
+ * never sent — only the scope and how many results the query matched.
  */
 export const useSearchAnalytics = (scope: SearchScope, results: number): void => {
     const { searchQuery } = useSearch();
@@ -17,18 +17,15 @@ export const useSearchAnalytics = (scope: SearchScope, results: number): void =>
 
     useEffect(() => {
         const query = searchQuery.trim();
-
         if (!query) {
             firedQuery.current = null;
-
             return;
         }
-
         if (firedQuery.current === query) return;
 
         const timer = setTimeout(() => {
             firedQuery.current = query;
-            track('search_performed', { scope, results, query });
+            track('search_performed', { scope, results });
         }, DEBOUNCE_MS);
 
         return () => clearTimeout(timer);

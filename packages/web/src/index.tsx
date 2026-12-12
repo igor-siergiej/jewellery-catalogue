@@ -6,7 +6,6 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 
 import { GlobalAlert } from './components/Alert';
-import AnalyticsIdentity from './components/AnalyticsIdentity';
 import AppInitializer from './components/AppInitializer';
 import ErrorBoundary from './components/ErrorBoundary';
 import MainLayout from './components/MainLayout';
@@ -41,7 +40,6 @@ import ShoppingList from './pages/ShoppingList';
 import Start from './pages/Start';
 import ViewDesign from './pages/ViewDesign';
 import { loadTracker } from './utils/analytics';
-import { installAutoCapture } from './utils/analytics/autoCapture';
 import { getAuthConfig } from './utils/authConfig';
 import { loadConfig } from './utils/loadConfig';
 import { installGlobalErrorLogging } from './utils/logger';
@@ -182,7 +180,6 @@ const initializeApp = async () => {
     try {
         await loadConfig();
         loadTracker();
-        installAutoCapture();
 
         root.render(
             <QueryClientProvider client={queryClient}>
@@ -194,7 +191,6 @@ const initializeApp = async () => {
                                     <PWAProvider>
                                         <AlertProvider>
                                             <DraftStatusProvider>
-                                                <AnalyticsIdentity />
                                                 <GlobalAlert />
                                                 <UpdatePrompt />
                                                 <ErrorBoundary>

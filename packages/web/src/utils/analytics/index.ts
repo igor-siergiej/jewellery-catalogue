@@ -9,39 +9,29 @@
  * (offline, blocked) they are dropped.
  *
  * Umami v3 script global API: `umami.track(event, data)`,
- * `umami.identify(id, data)`, `umami.startSessionReplay()`. The tracker only
+ * `umami.identify(id)`, `umami.startSessionReplay()`. The tracker only
  * installs `window.umami` if nothing else has, so this module must never
  * define it. The tracker also records page views itself (it patches
  * history.pushState), so `loadTracker()` only makes sure the script is loaded.
  *
- * This is an internal tool with one user, so analytics captures everything:
- * typed text (design and material names, search terms, prices, free text),
- * clicks, scrolling, API timings and errors. The one thing never sent is a
- * password field's value, which is also the sign-in credential. See
- * docs/analytics.md for the full list of events (`autoCapture.ts` produces
- * most of them).
- *
- * Event data is flattened before it is sent: nested objects become dotted
- * keys, strings are cut to 500 characters (Umami's limit) and only strings,
- * numbers and booleans are kept. The functions registered with
- * `setSuperProperties` are merged into every event (route, viewport, ...);
- * the event's own data wins on a clash.
- *
- * Once the tracker has loaded, `<host>/recorder.js` follows and session replay
- * is started (the recorder still obeys the website's settings on the Umami
- * side). Neither happens for visitors who opted out via Umami's own
+ * Once the tracker has loaded, `<host>/recorder.js` follows. It records click
+ * positions and scroll depth for Umami's heatmaps (and replay, if the website
+ * settings ever turn it on). It sends nothing until the tracker has a session,
+ * and is not loaded at all for visitors who opted out via Umami's own
  * `localStorage['umami.disabled']` flag.
+ *
+ * Payloads must never carry text the user typed (design names, material names,
+ * search terms): counts, enums and ids only.
  */
 import { getConfig } from '../loadConfig';
-import { type EventPayload, MAX_PROPERTIES, toEventPayload } from './payload';
 
-type EventData = Record<string, unknown>;
+type EventPayload = Record<string, string | number | boolean | undefined>;
 
 declare global {
     interface Window {
         umami?: {
             track: (event: string, data?: EventPayload) => void;
-            identify: (id: string, data?: EventPayload) => void;
+            identify: (id: string) => void;
             reset?: () => void;
             startSessionReplay?: () => void;
             stopSessionReplay?: () => void;
@@ -51,27 +41,15 @@ declare global {
 
 let injected = false;
 let injectStarted = false;
-let pending: Array<[string, EventPayload | undefined]> = [];
-let pendingIdentity: [string, EventPayload | undefined] | null = null;
-let replayStarted = false;
-let superProperties: () => EventData = () => ({});
+let pending: Array<[string, EventPayload]> = [];
 
 // Events fired before the tracker script has loaded are held here and sent
-// once it has, so an early click is not lost. Auto-capture is chatty, hence the size.
-const MAX_PENDING = 200;
-
-const sendIdentity = (id: string, data: EventPayload | undefined): void => {
-    if (data) window.umami?.identify(id, data);
-    else window.umami?.identify(id);
-};
+// once it has, so an early click is not lost.
+const MAX_PENDING = 50;
 
 const flushPending = (): void => {
     const queued = pending;
     pending = [];
-
-    if (pendingIdentity) sendIdentity(...pendingIdentity);
-    pendingIdentity = null;
-
     for (const [event, data] of queued) window.umami?.track(event, data);
 };
 
@@ -81,7 +59,6 @@ const appendScript = (src: string, websiteId: string, onLoad?: () => void): void
     script.defer = true;
     script.dataset.websiteId = websiteId;
     script.src = src;
-
     if (onLoad) script.addEventListener('load', onLoad);
     document.head.appendChild(script);
 };
@@ -96,7 +73,6 @@ const optedOut = (): boolean => {
 
 const injectScript = (host: string, websiteId: string): void => {
     if (injected || injectStarted) return;
-
     if (typeof document === 'undefined') return;
 
     injectStarted = true;
@@ -106,11 +82,7 @@ const injectScript = (host: string, websiteId: string): void => {
     appendScript(`${base}/p.js`, websiteId, () => {
         injected = true;
         flushPending();
-
-        if (optedOut()) return;
-        startReplay();
-        // Some tracker builds only define startSessionReplay once the recorder is in.
-        appendScript(`${base}/recorder.js`, websiteId, startReplay);
+        if (!optedOut()) appendScript(`${base}/recorder.js`, websiteId);
     });
 };
 
@@ -122,9 +94,7 @@ const HTTP_PROTOCOLS: Record<string, true> = { 'http:': true, 'https:': true };
 const trackerConfig = (): { host: string; websiteId: string } | null => {
     try {
         const a = getConfig().analytics;
-
         if (a?.enabled === false || !a?.host || !a.websiteId) return null;
-
         return HTTP_PROTOCOLS[new URL(a.host).protocol] ? { host: a.host, websiteId: a.websiteId } : null;
     } catch {
         // Config not loaded yet, or a malformed host.
@@ -135,10 +105,8 @@ const trackerConfig = (): { host: string; websiteId: string } | null => {
 const ensureInjected = (): boolean => {
     if (injected) return true;
     const c = trackerConfig();
-
     if (!c) return false;
     injectScript(c.host, c.websiteId);
-
     return true;
 };
 
@@ -152,67 +120,38 @@ export const loadTracker = (): void => {
 };
 
 /**
- * Registers what is merged into every event. The auto-capture layer uses it for the route, viewport,
- * connection and so on, so callers never repeat them.
- */
-export const setSuperProperties = (provider: () => EventData): void => {
-    superProperties = provider;
-};
-
-const buildPayload = (data: EventData | undefined): EventPayload | undefined => {
-    // The event's own data comes first so it survives the 50-property cap and wins on a clash.
-    const merged = { ...toEventPayload(superProperties()), ...toEventPayload(data) };
-    const entries = Object.entries(merged).slice(0, MAX_PROPERTIES);
-
-    return entries.length ? Object.fromEntries(entries) : undefined;
-};
-
-/**
  * Fire-and-forget event. Safe to call before config is loaded; the
  * wrapper is a no-op until then. Events fired before the tracker script has
  * loaded are held and sent once it has.
  */
-export const track = (event: string, data?: EventData): void => {
+export const track = (event: string, data?: EventPayload): void => {
     if (!ensureInjected()) return;
-    const payload = buildPayload(data);
-
     if (window.umami) {
-        window.umami.track(event, payload);
-
+        window.umami.track(event, data);
         return;
     }
-
-    if (pending.length < MAX_PENDING) pending.push([event, payload]);
+    if (pending.length < MAX_PENDING) pending.push([event, data]);
 };
 
-/**
- * Ties the session to a user (id plus whatever profile fields are known: email, name, ...). Call it
- * again when the login changes. Held until the tracker has loaded; the latest call wins.
- */
-export const identify = (id: string, data?: EventData): void => {
+// fallow-ignore-next-line unused-export
+export const identify = (id: string): void => {
     if (!ensureInjected()) return;
-    const payload = data ? toEventPayload(data) : undefined;
-
-    if (window.umami) sendIdentity(id, payload);
-    else pendingIdentity = [id, payload];
+    window.umami?.identify(id);
 };
 
 /**
- * Starts the session-replay recorder once. Skipped for visitors who opted out via
- * `localStorage['umami.disabled']`. Whether it records is decided by the Umami website settings.
+ * Start a session-replay session. Requires the opt-in consent, which this
+ * app does not have yet (tandra GDPR sweep #73). Sample rate is server-side,
+ * not here.
  */
 // fallow-ignore-next-line unused-export
 export const startReplay = (): void => {
-    if (replayStarted || !ensureInjected() || optedOut()) return;
-
-    if (!window.umami?.startSessionReplay) return;
-    replayStarted = true;
-    window.umami.startSessionReplay();
+    if (!ensureInjected()) return;
+    window.umami?.startSessionReplay?.();
 };
 
 // fallow-ignore-next-line unused-export
 export const stopReplay = (): void => {
     if (!ensureInjected()) return;
-    replayStarted = false;
     window.umami?.stopSessionReplay?.();
 };

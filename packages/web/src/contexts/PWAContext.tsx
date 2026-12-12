@@ -2,8 +2,6 @@ import type React from 'react';
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
-import { track } from '@/utils/analytics';
-
 const UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 
 export type UpdateCheckResult = 'available' | 'latest' | 'error';
@@ -71,7 +69,6 @@ export const PWAProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             });
         },
         onNeedRefresh() {
-            track('sw_update_available');
             setHasUpdate(true);
         },
     });
