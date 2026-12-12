@@ -148,13 +148,24 @@ test.describe.serial('Given the analytics events', () => {
             const hits = await mockAnalytics(page);
 
             await page.goto(`/designs/${design.id}`);
+            await page.waitForLoadState('networkidle');
             await page.getByRole('button', { name: 'Edit design' }).click();
             const dialog = page.getByRole('dialog', { name: 'Edit design' });
             await expect(dialog).toBeVisible({ timeout: 10000 });
             await dialog.getByPlaceholder('Enter design name').fill(`${name} Gold`);
-            await page.getByRole('button', { name: 'More options' }).click();
-            await page.getByRole('spinbutton', { name: 'Low stock threshold' }).fill('5');
+
+            // The section opens by itself when the design already has data in it, so only open it when it is shut.
+            const moreOptions = dialog.getByRole('button', { name: 'More options' });
+
+            if ((await moreOptions.getAttribute('aria-expanded')) !== 'true') await moreOptions.click();
+            await dialog.getByRole('spinbutton', { name: 'Low stock threshold' }).fill('5');
+
+            const saved = page.waitForResponse(
+                (res) => res.url().includes(`/api/designs/${design.id}`) && res.request().method() === 'PATCH'
+            );
+
             await page.getByRole('button', { name: 'Save changes' }).click();
+            expect((await saved).ok()).toBe(true);
 
             await expect
                 .poll(() => named(hits, 'design_updated')[0]?.payload.data, POLL)
