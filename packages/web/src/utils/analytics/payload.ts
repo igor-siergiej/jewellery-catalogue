@@ -2,12 +2,12 @@
 export type EventPayload = Record<string, string | number | boolean>;
 
 /** Umami rejects event-data strings over 500 characters and events over 50 properties. */
-export const MAX_STRING_LENGTH = 500;
+const MAX_STRING_LENGTH = 500;
 export const MAX_PROPERTIES = 50;
 const MAX_DEPTH = 5;
 
 /** Cuts a string to `max` characters, ending it with an ellipsis when something was cut. */
-export const truncate = (text: string, max = MAX_STRING_LENGTH): string =>
+const truncate = (text: string, max = MAX_STRING_LENGTH): string =>
     text.length > max ? `${text.slice(0, max - 1)}…` : text;
 
 const flattenInto = (out: EventPayload, value: unknown, key: string, depth: number): void => {

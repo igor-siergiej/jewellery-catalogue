@@ -197,11 +197,11 @@ export const identify = (id: string, data?: EventData): void => {
     else pendingIdentity = [id, payload];
 };
 
-// fallow-ignore-next-line unused-export
 /**
  * Starts the session-replay recorder once. Skipped for visitors who opted out via
  * `localStorage['umami.disabled']`. Whether it records is decided by the Umami website settings.
  */
+// fallow-ignore-next-line unused-export
 export const startReplay = (): void => {
     if (replayStarted || !ensureInjected() || optedOut()) return;
 

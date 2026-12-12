@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { crossedMilestones, describeElement, describeError, shortcutCombo, topFrames } from './eventDetails';
+import { crossedMilestones, describeElement, describeError, shortcutCombo } from './eventDetails';
 
-describe('topFrames', () => {
+describe('describeError stack', () => {
     it('keeps the first five frames and drops the message line', () => {
         const stack = ['Error: boom', ...Array.from({ length: 8 }, (_, i) => `    at fn${i} (app.js:${i}:1)`)].join(
             '\n'
         );
 
-        expect(topFrames(stack)).toBe(
+        expect(describeError(Object.assign(new Error('boom'), { stack })).stack).toBe(
             [
                 'at fn0 (app.js:0:1)',
                 'at fn1 (app.js:1:1)',

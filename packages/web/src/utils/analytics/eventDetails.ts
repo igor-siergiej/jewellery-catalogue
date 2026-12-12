@@ -3,10 +3,10 @@ import { cssPath } from './selector';
 
 const MAX_FRAMES = 5;
 const MAX_TEXT = 200;
-export const SCROLL_MILESTONES = [25, 50, 75, 100];
+const SCROLL_MILESTONES = [25, 50, 75, 100];
 
 /** The first `count` frames of an error stack (the message line is not a frame). */
-export const topFrames = (stack: string | undefined, count = MAX_FRAMES): string =>
+const topFrames = (stack: string | undefined, count = MAX_FRAMES): string =>
     (stack ?? '')
         .split('\n')
         .filter((line) => /^\s+at |@.*:\d+/.test(line))

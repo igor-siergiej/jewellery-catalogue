@@ -1,6 +1,6 @@
-export const RAGE_CLICK_COUNT = 3;
-export const RAGE_CLICK_WINDOW_MS = 700;
-export const DEAD_CLICK_TIMEOUT_MS = 1000;
+const RAGE_CLICK_COUNT = 3;
+const RAGE_CLICK_WINDOW_MS = 700;
+const DEAD_CLICK_TIMEOUT_MS = 1000;
 
 /**
  * Feed every click in. Returns true on the click that makes three on the same element within 700 ms

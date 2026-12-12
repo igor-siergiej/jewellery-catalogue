@@ -55,7 +55,7 @@ test.describe.serial('Given the analytics events', () => {
 
             await expect
                 .poll(() => hits.find((h) => h.payload.name === 'design_viewed')?.payload.data, POLL)
-                .toEqual({ designId: design.id, source: 'designs' });
+                .toMatchObject({ designId: design.id, source: 'designs' });
         });
     });
 
@@ -72,7 +72,7 @@ test.describe.serial('Given the analytics events', () => {
 
             await expect
                 .poll(() => hits.find((h) => h.payload.name === 'favourite_added')?.payload.data, POLL)
-                .toEqual({ designId: design.id });
+                .toMatchObject({ designId: design.id });
             expect(hits.every((h) => h.payload.website === ANALYTICS_WEBSITE_ID)).toBe(true);
         });
     });

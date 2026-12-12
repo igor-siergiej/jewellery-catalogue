@@ -52,7 +52,7 @@ The web app reads only `AUTH_URL`, at runtime, from `/config.json`
 (`packages/web/public/config.json`, `http://localhost:3008` for dev). In
 production that file is replaced by a Dokploy file mount.
 
-Etsy mock env (optional): `ETSY_MOCK_PORT` (default 3010; not `PORT`, which the API uses and the mock would otherwise inherit), `ETSY_MOCK_PUBLIC_URL`,
+Etsy mock env (optional): `PORT` (default 3010), `ETSY_MOCK_PUBLIC_URL`,
 `ETSY_MOCK_TOKEN_TTL` (seconds, default 3600).
 
 ## Running

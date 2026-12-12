@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vite-plus/test';
 
-import { toEventPayload, truncate } from './payload';
+import { toEventPayload } from './payload';
 
 describe('truncate', () => {
     it('leaves a 500 character string alone and cuts a 501 character one to 500 ending in an ellipsis', () => {
-        expect(truncate('a'.repeat(500))).toBe('a'.repeat(500));
-        expect(truncate('a'.repeat(501))).toBe(`${'a'.repeat(499)}…`);
+        expect(toEventPayload({ text: 'a'.repeat(500) }).text).toBe('a'.repeat(500));
+        expect(toEventPayload({ text: 'a'.repeat(501) }).text).toBe(`${'a'.repeat(499)}…`);
     });
 });
 
