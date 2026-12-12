@@ -28,6 +28,7 @@ import {
 import { AlertProvider } from './context/Alert';
 import { DraftStatusProvider } from './context/DraftStatus';
 import { PWAProvider } from './contexts/PWAContext';
+import { isHeatmapPreview } from './heatmapPreview/isHeatmapPreview';
 import AddDesign from './pages/AddDesign';
 import AddMaterial from './pages/AddMaterial';
 import Board from './pages/Board';
@@ -180,6 +181,14 @@ function App() {
 
 const initializeApp = async () => {
     try {
+        // Umami's heatmap frame has no session: serve fixtures instead of the API before anything fetches.
+        // Loaded on demand so the fixtures stay out of the bundle every other visitor downloads.
+        if (isHeatmapPreview()) {
+            const { installPreviewApi } = await import('./heatmapPreview/installPreviewApi');
+
+            installPreviewApi();
+        }
+
         await loadConfig();
         loadTracker();
         installAutoCapture();
