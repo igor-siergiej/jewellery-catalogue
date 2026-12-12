@@ -1,3 +1,10 @@
+## [1.89.1](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.89.0...v1.89.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **web:** one analytics distinct id per test actor so heatmaps can be filtered by it ([#201](https://github.com/igor-siergiej/jewellery-catalogue/issues/201)) ([a9c3786](https://github.com/igor-siergiej/jewellery-catalogue/commit/a9c378620f7ce03556b6577bfc4167c112a801a6))
+
 # [1.89.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.88.0...v1.89.0) (2026-12-12)
 
 
