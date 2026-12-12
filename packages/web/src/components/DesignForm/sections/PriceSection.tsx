@@ -1,9 +1,13 @@
+import { useRef } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/components/ui/input-group';
 
 import { useUserSettings } from '../../../hooks/useUserSettings';
+import { EVENTS, track } from '../../../utils/analytics';
+import { getWageCosts } from '../../../utils/getWageCost';
+import { describeMargin } from '../../../utils/materialAnalytics';
 import { FormSection } from '../../FormSection';
 import PriceBreakdown from '../../PriceBreakdown';
 import SuggestedPrice from '../../SuggestedPrice';
@@ -17,6 +21,9 @@ export function PriceSection({ form }: { form: UseFormReturn<AddDesignFormData> 
     const variationGroups = form.watch('variationGroups') ?? [];
     const totalMaterialCosts = form.watch('totalMaterialCosts') ?? 0;
     const hasVariationGroups = variationGroups.length > 0;
+    const designName = form.watch('name') ?? '';
+    const price = form.watch('price');
+    const priceAtFocus = useRef<number | undefined>(undefined);
 
     const materialsCost = (() => {
         if (hasVariationGroups) {
@@ -34,9 +41,30 @@ export function PriceSection({ form }: { form: UseFormReturn<AddDesignFormData> 
         return totalMaterialCosts;
     })();
 
+    const labourCost = parseFloat(
+        ((currentTimeRequired ? getWageCosts(currentTimeRequired) : 0) * hourlyWage).toFixed(2)
+    );
+
+    // The price field is a manual override: report it once the user leaves the field, not per keystroke.
+    const trackPriceEdited = (to: number | undefined) => {
+        const from = priceAtFocus.current;
+
+        if (from === to) return;
+        track(EVENTS.designPriceEdited, {
+            designName,
+            from,
+            to,
+            materialCost: materialsCost,
+            labourCost,
+            marginPercent: to === undefined ? undefined : describeMargin(to, materialsCost, labourCost).marginPercent,
+        });
+    };
+
     return (
         <FormSection title="Price">
             <PriceBreakdown
+                designName={designName}
+                price={price}
                 materialsCost={materialsCost}
                 timeRequired={currentTimeRequired}
                 hourlyWage={hourlyWage}
@@ -67,6 +95,13 @@ export function PriceSection({ form }: { form: UseFormReturn<AddDesignFormData> 
                                                 placeholder="0.00"
                                                 {...field}
                                                 value={field.value ?? ''}
+                                                onFocus={() => {
+                                                    priceAtFocus.current = field.value;
+                                                }}
+                                                onBlur={() => {
+                                                    field.onBlur();
+                                                    trackPriceEdited(field.value);
+                                                }}
                                                 onChange={(e) => {
                                                     const value = e.target.value;
                                                     field.onChange(value === '' ? undefined : Number(value));
@@ -79,7 +114,14 @@ export function PriceSection({ form }: { form: UseFormReturn<AddDesignFormData> 
                                         timeRequired={currentTimeRequired}
                                         markupMultiplier={markupMultiplier}
                                         hourlyRate={hourlyRate}
-                                        onUse={(price) => field.onChange(price)}
+                                        onUse={(suggested) => {
+                                            track(EVENTS.suggestedPriceUsed, {
+                                                designName,
+                                                suggested,
+                                                from: field.value,
+                                            });
+                                            field.onChange(suggested);
+                                        }}
                                     />
                                     <FormDescription>Calculated above. Edit to override.</FormDescription>
                                     <FormMessage />

@@ -1,8 +1,9 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { KeyboardEvent } from 'react';
+import { type KeyboardEvent, useEffect } from 'react';
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { useRestoreFocus } from '@/hooks/useRestoreFocus';
+import { EVENTS, track } from '@/utils/analytics';
 
 import { Image } from '../Image';
 
@@ -35,6 +36,21 @@ export function ImageLightbox({ images, index, onIndexChange, title }: ImageLigh
     const open = index !== null && images.length > 0;
     const restoreFocus = useRestoreFocus(open);
     const current = open ? Math.min(index, images.length - 1) : 0;
+    const shown = open ? images[current] : undefined;
+
+    useEffect(() => {
+        if (!shown) return;
+        track(EVENTS.imageViewed, {
+            imageKey: shown.key,
+            imageAlt: shown.alt,
+            title,
+            index: current,
+            count: images.length,
+        });
+        // One event per image shown: opening, or stepping to another one.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [shown?.key]);
+
     const go = (to: number) => onIndexChange(Math.max(0, Math.min(images.length - 1, to)));
 
     const onKeyDown = (event: KeyboardEvent) => {

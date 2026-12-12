@@ -8,7 +8,7 @@
 import { createRageDetector, shouldReact, watchForDeadClick } from './clickDetector';
 import { crossedMilestones, describeElement, describeError, shortcutCombo } from './eventDetails';
 import { type FieldElement, fieldLabel, fieldType, fieldValue, isField, PASSWORD_PLACEHOLDER } from './fields';
-import { setSuperProperties, track } from './index';
+import { EVENTS, setSuperProperties, track } from './index';
 import { buildSuperProperties } from './superProperties';
 import { normalisePath, routePattern } from './urlPattern';
 
@@ -74,14 +74,14 @@ const installClicks = (): void => {
             y: Math.round(event.clientY),
         };
 
-        track('click', details);
+        track(EVENTS.click, details);
 
-        if (isRage(shouldReact(target) ?? target, Date.now())) track('rage_click', details);
+        if (isRage(shouldReact(target) ?? target, Date.now())) track(EVENTS.rageClick, details);
 
         if (shouldReact(target)) {
             const clickedAt = navigationCount;
             watchForDeadClick(
-                () => track('dead_click', details),
+                () => track(EVENTS.deadClick, details),
                 () => navigationCount !== clickedAt
             );
         }
@@ -91,7 +91,7 @@ const installClicks = (): void => {
         const target = targetElement(event);
 
         if (target)
-            track('contextmenu', {
+            track(EVENTS.contextmenu, {
                 ...describeElement(target),
                 x: Math.round(event.clientX),
                 y: Math.round(event.clientY),
@@ -121,7 +121,7 @@ const installFields = (): void => {
     const pendingInput = new Map<Element, { timer: number; events: number }>();
 
     const reportChange = (el: FieldElement, events: number): void => {
-        track('input_changed', { ...fieldDetails(el), value: fieldValue(el), input_events: events });
+        track(EVENTS.inputChanged, { ...fieldDetails(el), value: fieldValue(el), input_events: events });
     };
 
     const flushInput = (el: Element): void => {
@@ -136,7 +136,7 @@ const installFields = (): void => {
     listen<FocusEvent>(document, 'focusin', (event) => {
         if (!isField(event.target)) return;
         focusedAt.set(event.target, Date.now());
-        track('field_focused', fieldDetails(event.target));
+        track(EVENTS.fieldFocused, fieldDetails(event.target));
     });
 
     listen<FocusEvent>(document, 'focusout', (event) => {
@@ -146,7 +146,7 @@ const installFields = (): void => {
         flushInput(el);
         const since = focusedAt.get(el);
         focusedAt.delete(el);
-        track('field_blurred', {
+        track(EVENTS.fieldBlurred, {
             ...fieldDetails(el),
             value: fieldValue(el),
             time_in_field_ms: since === undefined ? undefined : Date.now() - since,
@@ -184,7 +184,7 @@ const installFields = (): void => {
             values[el.getAttribute('name') || el.id || `field${Object.keys(values).length}`] = fieldValue(el);
         }
 
-        track('form_submitted', {
+        track(EVENTS.formSubmitted, {
             form_id: form.id,
             form_name: form.getAttribute('name') ?? undefined,
             action: form.getAttribute('action') ?? undefined,
@@ -244,7 +244,7 @@ const reportTimeOnPage = (reason: string): void => {
     const activeMs = takeActiveMs();
 
     if (activeMs === 0 && reason !== 'route_change') return;
-    track('time_on_page', {
+    track(EVENTS.timeOnPage, {
         active_ms: activeMs,
         reason,
         route: view.route,
@@ -263,7 +263,7 @@ const installScrollAndVisibility = (): void => {
         if (crossed.length === 0) return;
 
         for (const milestone of crossed) view.reached.add(milestone);
-        track('scroll_depth', {
+        track(EVENTS.scrollDepth, {
             depth: crossed[crossed.length - 1],
             milestones: crossed.join(','),
             percent: Math.round(lastPercent),
@@ -287,10 +287,10 @@ const installScrollAndVisibility = (): void => {
             reportTimeOnPage('hidden');
             view.activeSince = null;
             hiddenAt = now;
-            track('tab_hidden');
+            track(EVENTS.tabHidden);
         } else {
             view.activeSince = now;
-            track('tab_visible', { hidden_ms: hiddenAt === null ? undefined : Math.round(now - hiddenAt) });
+            track(EVENTS.tabVisible, { hidden_ms: hiddenAt === null ? undefined : Math.round(now - hiddenAt) });
             hiddenAt = null;
         }
     });
@@ -298,7 +298,7 @@ const installScrollAndVisibility = (): void => {
     // Umami's tracker sends with a keepalive fetch, so these survive the page going away.
     listen<PageTransitionEvent>(window, 'pagehide', (event) => {
         reportTimeOnPage('pagehide');
-        track('page_unload', { persisted: event.persisted, session_ms: Math.round(performance.now()) });
+        track(EVENTS.pageUnload, { persisted: event.persisted, session_ms: Math.round(performance.now()) });
     });
 };
 
@@ -333,7 +333,7 @@ const installNavigation = (): void => {
         navigationCount++;
         view = newRouteView();
         afterPaint(() =>
-            track('route_changed', {
+            track(EVENTS.routeChanged, {
                 from,
                 to,
                 from_route: fromRoute,
@@ -366,12 +366,12 @@ const installErrors = (): void => {
         if (target instanceof Element) {
             // Resource failures (images, scripts, stylesheets) do not bubble; the capture phase sees them.
             const url = target.getAttribute('src') ?? target.getAttribute('href') ?? '';
-            track('resource_error', { tag: target.tagName.toLowerCase(), url });
+            track(EVENTS.resourceError, { tag: target.tagName.toLowerCase(), url });
 
             return;
         }
 
-        track('js_error', {
+        track(EVENTS.jsError, {
             ...describeError(event.error ?? event.message),
             message: event.message,
             source: event.filename,
@@ -381,7 +381,7 @@ const installErrors = (): void => {
     });
 
     listen<PromiseRejectionEvent>(window, 'unhandledrejection', (event) => {
-        track('unhandled_rejection', describeError(event.reason));
+        track(EVENTS.unhandledRejection, describeError(event.reason));
     });
 
     let reporting = false;
@@ -396,7 +396,7 @@ const installErrors = (): void => {
                     .join(' ')
                     .slice(0, MAX_CONSOLE_ARGS_CHARS);
 
-                track('console_error', { message, args: args.length });
+                track(EVENTS.consoleError, { message, args: args.length });
             } catch {
                 // Reporting must not hide the original error.
             } finally {
@@ -483,7 +483,7 @@ const installApiRequests = (): void => {
             void responseDetails(response)
                 .catch(() => ({}))
                 .then((extra) =>
-                    track('api_request', {
+                    track(EVENTS.apiRequest, {
                         ...details,
                         status: response.status,
                         ok: response.ok,
@@ -494,7 +494,7 @@ const installApiRequests = (): void => {
 
             return response;
         } catch (error) {
-            track('api_request', {
+            track(EVENTS.apiRequest, {
                 ...details,
                 status: 0,
                 ok: false,
@@ -512,7 +512,7 @@ const installWebVitals = (): void => {
     void import('web-vitals').then(({ onCLS, onFCP, onINP, onLCP, onTTFB }) => {
         for (const observe of [onLCP, onCLS, onINP, onFCP, onTTFB]) {
             observe((metric) =>
-                track('web_vital', {
+                track(EVENTS.webVital, {
                     metric: metric.name,
                     value: metric.value,
                     rating: metric.rating,
@@ -537,13 +537,13 @@ const clipboardDetails = (event: ClipboardEvent, text: string): Data => {
 
 const installDeviceAndInput = (): void => {
     listen<ClipboardEvent>(document, 'copy', (event) =>
-        track('copy', clipboardDetails(event, window.getSelection()?.toString() ?? ''))
+        track(EVENTS.copy, clipboardDetails(event, window.getSelection()?.toString() ?? ''))
     );
     listen<ClipboardEvent>(document, 'cut', (event) =>
-        track('cut', clipboardDetails(event, window.getSelection()?.toString() ?? ''))
+        track(EVENTS.cut, clipboardDetails(event, window.getSelection()?.toString() ?? ''))
     );
     listen<ClipboardEvent>(document, 'paste', (event) =>
-        track('paste', clipboardDetails(event, event.clipboardData?.getData('text') ?? ''))
+        track(EVENTS.paste, clipboardDetails(event, event.clipboardData?.getData('text') ?? ''))
     );
 
     listen<KeyboardEvent>(document, 'keydown', (event) => {
@@ -553,20 +553,20 @@ const installDeviceAndInput = (): void => {
         const combo = shortcutCombo(event);
 
         if (combo)
-            track('keyboard_shortcut', { combo, key: event.key, ...(isField(target) ? fieldDetails(target) : {}) });
+            track(EVENTS.keyboardShortcut, { combo, key: event.key, ...(isField(target) ? fieldDetails(target) : {}) });
     });
 
-    listen<Event>(window, 'beforeprint', () => track('beforeprint'));
-    listen<Event>(window, 'online', () => track('online'));
-    listen<Event>(window, 'offline', () => track('offline'));
-    listen<Event>(window, 'appinstalled', () => track('pwa_installed'));
+    listen<Event>(window, 'beforeprint', () => track(EVENTS.beforePrint));
+    listen<Event>(window, 'online', () => track(EVENTS.online));
+    listen<Event>(window, 'offline', () => track(EVENTS.offline));
+    listen<Event>(window, 'appinstalled', () => track(EVENTS.pwaInstalled));
 
     let lastSize = `${window.innerWidth}x${window.innerHeight}`;
 
     const reportResize = debounced(() => {
         const from = lastSize;
         lastSize = `${window.innerWidth}x${window.innerHeight}`;
-        track('window_resized', {
+        track(EVENTS.windowResized, {
             from,
             to: lastSize,
             orientation: window.innerWidth >= window.innerHeight ? 'landscape' : 'portrait',

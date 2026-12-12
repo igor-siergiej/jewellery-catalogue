@@ -6,9 +6,12 @@ import { useSearchParams } from 'react-router-dom';
 
 import { DRAFTS_ENDPOINT } from '../api/endpoints';
 import { useDraftStatus } from '../context/DraftStatus';
-import { useDraftAutosave } from './useDraftAutosave';
+import { EVENTS, track } from '../utils/analytics';
+import { errorMessageOf } from '../utils/analytics/describe';
+import { filledFieldsOf, useDraftAutosave } from './useDraftAutosave';
 
 interface LoadedDraft {
+    name?: string;
     data?: Record<string, unknown>;
     imageId?: string;
 }
@@ -50,8 +53,21 @@ export const useDraftPage = <T extends FieldValues>({ form, type, onLoaded }: Us
             headers: { Authorization: `Bearer ${accessToken}` },
         })
             .then((res) => res.json())
-            .then((draft) => onLoadedRef.current(draft ?? {}))
-            .catch(() => {})
+            .then((draft: LoadedDraft | null) => {
+                const filled = filledFieldsOf(draft?.data);
+                track(EVENTS.draftRestored, {
+                    draftType: type,
+                    draftId,
+                    name: draft?.name,
+                    fieldsFilled: filled.length,
+                    filledFields: filled.join(','),
+                    hasImage: !!draft?.imageId,
+                });
+                onLoadedRef.current(draft ?? {});
+            })
+            .catch((e) =>
+                track(EVENTS.draftRestoreFailed, { draftType: type, draftId, errorMessage: errorMessageOf(e) })
+            )
             .finally(() => setIsLoadingDraft(false));
     }, [draftId, accessToken]);
 

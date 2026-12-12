@@ -11,6 +11,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { buttonVariants } from '@/components/ui/button';
+import { useDialogAnalytics } from '@/hooks/useDialogAnalytics';
 import { useRestoreFocus } from '@/hooks/useRestoreFocus';
 
 interface DeleteConfirmDialogProps {
@@ -30,6 +31,7 @@ export const DeleteConfirmDialog: React.FC<DeleteConfirmDialogProps> = ({
     isDeleting = false,
 }) => {
     const restoreFocus = useRestoreFocus(name !== null);
+    useDialogAnalytics(name !== null, `Delete "${name ?? ''}"?`);
 
     return (
         <AlertDialog open={name !== null} onOpenChange={(open) => !open && onCancel()}>

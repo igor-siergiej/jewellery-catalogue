@@ -10,6 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { aiErrorMessage } from '@/utils/aiErrorMessage';
+import { EVENTS, track } from '@/utils/analytics';
+import { errorMessageOf } from '@/utils/analytics/describe';
 import { runWithConcurrency } from '@/utils/runWithConcurrency';
 
 const CONCURRENCY = 2;
@@ -56,7 +58,7 @@ export const ListingCopyRefresh = ({ listings }: { listings: EtsyListingWithLink
     const setItem = (listingId: number, state: ItemState) =>
         setItems((current) => new Map(current).set(listingId, state));
 
-    const titleOf = (listingId: number) => listings.find((l) => l.listingId === listingId)?.title ?? listingId;
+    const titleOf = (listingId: number) => listings.find((l) => l.listingId === listingId)?.title ?? String(listingId);
 
     const toggle = (listingId: number) =>
         setSelected((current) => {
@@ -75,12 +77,25 @@ export const ListingCopyRefresh = ({ listings }: { listings: EtsyListingWithLink
         // A failed listing is marked on its own row; the rest of the batch carries on.
         await runWithConcurrency(ids, CONCURRENCY, async (listingId) => {
             setItem(listingId, { status: 'generating' });
+            const startedAt = performance.now();
+            const listing = { etsyListingId: listingId, listingTitle: titleOf(listingId) };
 
             try {
                 const proposal = await makeProposeListingCopyRequest(listingId, () => accessToken, login, logout);
                 setItem(listingId, { status: 'ready', proposal });
+                track(EVENTS.listingCopyProposed, {
+                    ...listing,
+                    proposedTitle: proposal.proposed.title,
+                    proposedTags: proposal.proposed.tags.join(', '),
+                    durationMs: Math.round(performance.now() - startedAt),
+                });
             } catch (error) {
                 setItem(listingId, { status: 'failed', message: aiErrorMessage(error, "Couldn't generate new copy.") });
+                track(EVENTS.listingCopyProposalFailed, {
+                    ...listing,
+                    durationMs: Math.round(performance.now() - startedAt),
+                    errorMessage: errorMessageOf(error),
+                });
             }
         });
         setRunning(false);
@@ -88,12 +103,24 @@ export const ListingCopyRefresh = ({ listings }: { listings: EtsyListingWithLink
 
     const accept = async (proposal: EtsyListingRefreshProposal) => {
         setItem(proposal.listingId, { status: 'applying' });
+        const startedAt = performance.now();
+        const listing = { etsyListingId: proposal.listingId, listingTitle: titleOf(proposal.listingId) };
 
         try {
             await makeApplyListingCopyRequest(proposal.listingId, proposal.proposed, () => accessToken, login, logout);
             setItem(proposal.listingId, { status: 'applied' });
-        } catch {
+            track(EVENTS.listingCopyAccepted, {
+                ...listing,
+                proposedTitle: proposal.proposed.title,
+                durationMs: Math.round(performance.now() - startedAt),
+            });
+        } catch (error) {
             setItem(proposal.listingId, { status: 'failed', message: "Etsy didn't accept the update.", proposal });
+            track(EVENTS.listingCopyAcceptFailed, {
+                ...listing,
+                durationMs: Math.round(performance.now() - startedAt),
+                errorMessage: errorMessageOf(error),
+            });
         }
     };
 
@@ -170,7 +197,13 @@ export const ListingCopyRefresh = ({ listings }: { listings: EtsyListingWithLink
                                         <Button
                                             size="sm"
                                             variant="outline"
-                                            onClick={() => setItem(listingId, { status: 'skipped' })}
+                                            onClick={() => {
+                                                setItem(listingId, { status: 'skipped' });
+                                                track(EVENTS.listingCopySkipped, {
+                                                    etsyListingId: listingId,
+                                                    listingTitle: titleOf(listingId),
+                                                });
+                                            }}
                                         >
                                             Skip
                                         </Button>

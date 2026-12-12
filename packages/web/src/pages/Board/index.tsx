@@ -17,6 +17,20 @@ import { Button } from '../../components/ui/button';
 import { useAlert } from '../../context/Alert';
 import { AlertStoreActions } from '../../context/Alert/types';
 import { pluralise } from '../../lib/utils';
+import { EVENTS, track } from '../../utils/analytics';
+import { errorMessageOf } from '../../utils/analytics/describe';
+import type { EventPayloads } from '../../utils/analytics/events';
+
+type SaveContext = Pick<EventPayloads['board_card_save_failed'], 'cardType' | 'action' | 'cardId' | 'title'>;
+
+const applyTaskFilters = (tasks: Task[], subject: TaskSubject | 'all', importance: Set<TaskImportance>) =>
+    tasks.filter((task) => {
+        if (subject !== 'all' && task.subject !== subject) return false;
+
+        return importance.size === 0 || importance.has(task.importance);
+    });
+
+const importanceText = (importance: Set<TaskImportance>) => [...importance].sort().join(',') || 'any';
 
 const Board = () => {
     const { accessToken, login, logout } = useAuth();
@@ -50,28 +64,39 @@ const Board = () => {
     });
 
     const toggleImportanceFilter = (importance: TaskImportance) => {
-        setImportanceFilter((prev) => {
-            const next = new Set(prev);
+        const next = new Set(importanceFilter);
 
-            if (next.has(importance)) {
-                next.delete(importance);
-            } else {
-                next.add(importance);
-            }
+        if (next.has(importance)) {
+            next.delete(importance);
+        } else {
+            next.add(importance);
+        }
 
-            return next;
+        track(EVENTS.listFilterChanged, {
+            scope: 'board',
+            filter: 'importance',
+            from: importanceText(importanceFilter),
+            to: importanceText(next),
+            results: applyTaskFilters(tasks ?? [], subjectFilter, next).length,
         });
+        setImportanceFilter(next);
     };
 
-    const filteredTasks = useMemo(() => {
-        return (tasks ?? []).filter((task) => {
-            if (subjectFilter !== 'all' && task.subject !== subjectFilter) return false;
-
-            if (importanceFilter.size > 0 && !importanceFilter.has(task.importance)) return false;
-
-            return true;
+    const handleSubjectFilterChange = (subject: TaskSubject | 'all') => {
+        track(EVENTS.listFilterChanged, {
+            scope: 'board',
+            filter: 'subject',
+            from: subjectFilter,
+            to: subject,
+            results: applyTaskFilters(tasks ?? [], subject, importanceFilter).length,
         });
-    }, [tasks, subjectFilter, importanceFilter]);
+        setSubjectFilter(subject);
+    };
+
+    const filteredTasks = useMemo(
+        () => applyTaskFilters(tasks ?? [], subjectFilter, importanceFilter),
+        [tasks, subjectFilter, importanceFilter]
+    );
 
     if (tasksIsError || goalsIsError) {
         return (
@@ -96,13 +121,19 @@ const Board = () => {
         );
     }
 
-    const saveAndRefresh = async (kind: 'task' | 'goal', save: () => Promise<unknown>) => {
+    /** Runs a save and refreshes the list. Resolves true when it saved, so the caller can report the change. */
+    const saveAndRefresh = async (context: SaveContext, save: () => Promise<unknown>) => {
+        const kind = context.cardType;
+
         try {
             await save();
             queryClient.invalidateQueries({ queryKey: [`${kind}s`] });
+
+            return true;
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Unknown error';
 
+            track(EVENTS.boardCardSaveFailed, { ...context, errorMessage: errorMessageOf(e) });
             dispatch({
                 type: AlertStoreActions.SHOW_ALERT,
                 payload: {
@@ -112,11 +143,40 @@ const Board = () => {
                     variant: 'standard',
                 },
             });
+
+            return false;
         }
     };
 
     const handleStatusChange = async (taskId: string, status: TaskStatus) => {
-        await saveAndRefresh('task', () => makeUpdateTaskRequest(taskId, { status }, () => accessToken, login, logout));
+        const task = (tasks ?? []).find((t) => t.id === taskId);
+        const startedAt = performance.now();
+
+        const saved = await saveAndRefresh(
+            { cardType: 'task', action: 'move', cardId: taskId, title: task?.title },
+            () => makeUpdateTaskRequest(taskId, { status }, () => accessToken, login, logout)
+        );
+
+        if (!saved || !task) return;
+
+        track(EVENTS.boardCardMoved, {
+            cardType: 'task',
+            cardId: taskId,
+            title: task.title,
+            from: task.status,
+            to: status,
+            completed: status === 'done',
+            durationMs: Math.round(performance.now() - startedAt),
+        });
+
+        if (status === 'done') {
+            track(EVENTS.boardTaskCompleted, {
+                cardId: taskId,
+                title: task.title,
+                subject: task.subject,
+                importance: task.importance,
+            });
+        }
     };
 
     const handleToggleFavourite = async (taskId: string) => {
@@ -124,9 +184,19 @@ const Board = () => {
 
         if (!task) return;
 
-        await saveAndRefresh('task', () =>
-            makeUpdateTaskRequest(taskId, { favourite: !task.favourite }, () => accessToken, login, logout)
+        const saved = await saveAndRefresh(
+            { cardType: 'task', action: 'favourite', cardId: taskId, title: task.title },
+            () => makeUpdateTaskRequest(taskId, { favourite: !task.favourite }, () => accessToken, login, logout)
         );
+
+        if (saved) {
+            track(EVENTS.boardCardFavourited, {
+                cardType: 'task',
+                cardId: taskId,
+                title: task.title,
+                favourite: !task.favourite,
+            });
+        }
     };
 
     const handleToggleChecklistItem = async (taskId: string, itemId: string) => {
@@ -135,10 +205,24 @@ const Board = () => {
         if (!task?.checklist) return;
 
         const checklist = task.checklist.map((item) => (item.id === itemId ? { ...item, done: !item.done } : item));
+        const toggled = checklist.find((item) => item.id === itemId);
 
-        await saveAndRefresh('task', () =>
-            makeUpdateTaskRequest(taskId, { checklist }, () => accessToken, login, logout)
+        const saved = await saveAndRefresh(
+            { cardType: 'task', action: 'checklist', cardId: taskId, title: task.title },
+            () => makeUpdateTaskRequest(taskId, { checklist }, () => accessToken, login, logout)
         );
+
+        if (saved && toggled) {
+            track(EVENTS.boardChecklistItemToggled, {
+                taskId,
+                taskTitle: task.title,
+                itemId,
+                itemText: toggled.text,
+                done: toggled.done,
+                doneCount: checklist.filter((item) => item.done).length,
+                totalCount: checklist.length,
+            });
+        }
     };
 
     const handleToggleGoalFavourite = async (goalId: string) => {
@@ -146,9 +230,19 @@ const Board = () => {
 
         if (!goal) return;
 
-        await saveAndRefresh('goal', () =>
-            makeUpdateGoalRequest(goalId, { favourite: !goal.favourite }, () => accessToken, login, logout)
+        const saved = await saveAndRefresh(
+            { cardType: 'goal', action: 'favourite', cardId: goalId, title: goal.title },
+            () => makeUpdateGoalRequest(goalId, { favourite: !goal.favourite }, () => accessToken, login, logout)
         );
+
+        if (saved) {
+            track(EVENTS.boardCardFavourited, {
+                cardType: 'goal',
+                cardId: goalId,
+                title: goal.title,
+                favourite: !goal.favourite,
+            });
+        }
     };
 
     return (
@@ -187,7 +281,7 @@ const Board = () => {
                     tasks={tasks ?? []}
                     subjectFilter={subjectFilter}
                     importanceFilter={importanceFilter}
-                    onSubjectFilterChange={setSubjectFilter}
+                    onSubjectFilterChange={handleSubjectFilterChange}
                     onImportanceFilterChange={toggleImportanceFilter}
                 />
                 <TaskBoard

@@ -2,6 +2,7 @@ import type React from 'react';
 import { z } from 'zod';
 
 import { AuthFormBase } from '@/components/AuthFormBase';
+import { EVENTS, track } from '@/utils/analytics';
 import { usernameSchema } from '@/utils/authSchemas';
 
 const loginSchema = z.object({
@@ -21,5 +22,6 @@ export const LoginForm: React.FC = () => (
         submitLabel="Log in"
         loadingLabel="Logging in…"
         passwordAutoComplete="current-password"
+        onSuccess={(username) => track(EVENTS.loginCompleted, { username })}
     />
 );

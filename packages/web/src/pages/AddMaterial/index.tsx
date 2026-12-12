@@ -13,6 +13,9 @@ import makeAddMaterialRequest from '../../api/endpoints/addMaterial';
 import { useAlert } from '../../context/Alert';
 import { AlertStoreActions } from '../../context/Alert/types';
 import { useDraftPage } from '../../hooks/useDraftPage';
+import { EVENTS, track } from '../../utils/analytics';
+import { errorMessageOf } from '../../utils/analytics/describe';
+import { describeNewMaterial } from '../../utils/materialAnalytics';
 
 const DEFAULT_VALUES: Partial<FormMaterial> = {
     name: '',
@@ -45,9 +48,14 @@ const AddMaterial = () => {
 
     const onSubmit = async (data: FormMaterial) => {
         setIsMakingRequest(true);
+        const startedAt = performance.now();
 
         try {
             await makeAddMaterialRequest(data, () => accessToken, login, logout);
+            track(EVENTS.materialCreated, {
+                ...describeNewMaterial(data),
+                durationMs: Math.round(performance.now() - startedAt),
+            });
             await deleteAndClearDraft(() => accessToken, login, logout);
 
             dispatch({
@@ -63,6 +71,11 @@ const AddMaterial = () => {
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Unknown error';
 
+            track(EVENTS.materialCreateFailed, {
+                materialName: data.name,
+                materialType: data.type,
+                errorMessage: errorMessageOf(e),
+            });
             dispatch({
                 type: AlertStoreActions.SHOW_ALERT,
                 payload: {

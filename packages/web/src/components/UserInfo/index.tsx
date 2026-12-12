@@ -3,6 +3,7 @@ import { LogOut, Settings } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { Button } from '@/components/ui/button';
+import { EVENTS, track } from '@/utils/analytics';
 
 import { SETTINGS_PAGE } from '../../constants/routes';
 
@@ -33,7 +34,10 @@ const UserInfo = () => {
                 <Button
                     variant="ghost"
                     size="icon"
-                    onClick={logout}
+                    onClick={() => {
+                        track(EVENTS.logout);
+                        logout();
+                    }}
                     aria-label="Log out"
                     className="size-11 text-sidebar-foreground md:size-9 group-data-[collapsible=icon]:size-8"
                 >

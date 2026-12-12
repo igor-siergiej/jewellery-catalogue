@@ -1,20 +1,50 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { ANALYTICS_WEBSITE_ID, mockAnalytics } from './mocks/analytics';
+import { ANALYTICS_WEBSITE_ID, type CollectedHit, mockAnalytics } from './mocks/analytics';
 import {
     MOCK_TOKEN_ANALYTICS_CAPTURE,
+    MOCK_TOKEN_ANALYTICS_DESIGN_SAVE,
     MOCK_TOKEN_ANALYTICS_DESIGN_VIEWED,
+    MOCK_TOKEN_ANALYTICS_ETSY_PUSH,
     MOCK_TOKEN_ANALYTICS_EVENTS,
     MOCK_TOKEN_ANALYTICS_FAVOURITE,
 } from './mocks/auth';
-import { apiCreateDesign } from './utils/api-helpers';
+import { addSharedMaterial, TEST_PNG } from './utils/add-design-form';
+import { apiCreateBead, apiCreateDesign, apiSetUserSettings } from './utils/api-helpers';
+import { mockDraftImageUpload, stripDesignImageUploads } from './utils/upload-mocks';
 
 const POLL = { timeout: 15000 };
 
 // Unique per run: a design left over from an earlier run would make the
 // name ambiguous on the Designs page.
 const uniqueName = (label: string) => `${label} ${Date.now().toString(36)}`;
+
+const named = (hits: Array<CollectedHit>, name: string) => hits.filter((h) => h.payload.name === name);
+
+const changedFieldsOf = (hit: CollectedHit | undefined): Array<string> =>
+    String(hit?.payload.data?.changedFields ?? '')
+        .split(',')
+        .filter(Boolean);
+
+/** What the tracker has received so far, so a failed assertion says what actually arrived. */
+const describeHits = (hits: Array<CollectedHit>): string =>
+    JSON.stringify({
+        eventNames: hits.map((h) => h.payload.name ?? h.type),
+        design_updated: named(hits, 'design_updated').map((h) => h.payload.data),
+        design_update_failed: named(hits, 'design_update_failed').map((h) => h.payload.data),
+        etsy_push_failed: named(hits, 'etsy_push_failed').map((h) => h.payload.data),
+    });
+
+/** Runs the assertions and, when they fail, appends what the tracker received to the error. */
+const withHitsOnFailure = async (hits: Array<CollectedHit>, assertions: () => Promise<void>): Promise<void> => {
+    try {
+        await assertions();
+    } catch (e) {
+        const reason = e instanceof Error ? e.message : String(e);
+        throw new Error(`${reason}\n\nAnalytics received so far: ${describeHits(hits)}`, { cause: e });
+    }
+};
 
 const designCard = (page: Page, name: string) => page.getByRole('article', { name, exact: true });
 
@@ -74,6 +104,149 @@ test.describe.serial('Given the analytics events', () => {
                 .poll(() => hits.find((h) => h.payload.name === 'favourite_added')?.payload.data, POLL)
                 .toMatchObject({ designId: design.id });
             expect(hits.every((h) => h.payload.website === ANALYTICS_WEBSITE_ID)).toBe(true);
+        });
+    });
+
+    test.describe('when a design is created', () => {
+        test.use({ authToken: MOCK_TOKEN_ANALYTICS_DESIGN_SAVE });
+
+        test('design_created carries the name, the materials and the fields that were filled in', async ({
+            authenticatedPage: page,
+        }) => {
+            const name = uniqueName('Analytics Created Studs');
+            await apiSetUserSettings(MOCK_TOKEN_ANALYTICS_DESIGN_SAVE, { hourlyWage: 12, profitMargin: 20 });
+            await apiCreateBead(MOCK_TOKEN_ANALYTICS_DESIGN_SAVE, {
+                name: 'Silver Spacer',
+                pricePerPack: 5,
+                quantity: 100,
+            });
+            const hits = await mockAnalytics(page);
+            await stripDesignImageUploads(page);
+            await mockDraftImageUpload(page);
+
+            await page.goto('/addDesign');
+            await page.getByPlaceholder('Enter design name').fill(name);
+            await page.getByLabel('Hours').fill('0');
+            await page.getByLabel('Minutes').fill('30');
+            await page.locator('form').getByRole('radio', { name: 'Earrings' }).click();
+            await page.locator('input[type="file"]').first().setInputFiles(TEST_PNG('studs.png'));
+            await addSharedMaterial(page, 'Silver Spacer', 10);
+            await page.getByRole('button', { name: 'Create design' }).click();
+
+            await expect(page).toHaveURL(/\/designs$/);
+            await expect
+                .poll(() => named(hits, 'design_created')[0]?.payload.data, POLL)
+                .toMatchObject({
+                    designName: name,
+                    designType: 'EARRINGS',
+                    materialNames: 'Silver Spacer',
+                    materialCount: 1,
+                });
+            expect(changedFieldsOf(named(hits, 'design_created')[0])).toEqual(
+                expect.arrayContaining(['name', 'designType', 'materials', 'price'])
+            );
+        });
+    });
+
+    test.describe('when a design is edited', () => {
+        test.use({ authToken: MOCK_TOKEN_ANALYTICS_DESIGN_SAVE });
+
+        test('design_updated carries the new name and only the fields that changed, with old and new values', async ({
+            authenticatedPage: page,
+        }) => {
+            const name = uniqueName('Analytics Edited Ring');
+            const bead = await apiCreateBead(MOCK_TOKEN_ANALYTICS_DESIGN_SAVE, { name: 'Edit Bead' });
+
+            const design = await apiCreateDesign(MOCK_TOKEN_ANALYTICS_DESIGN_SAVE, {
+                name,
+                price: 12,
+                materials: [{ ...bead, requiredQuantity: 1 }],
+                designType: 'RING',
+            });
+
+            const hits = await mockAnalytics(page);
+
+            await page.goto(`/designs/${design.id}`);
+            await page.waitForLoadState('networkidle');
+            await page.getByRole('button', { name: 'Edit design' }).click();
+            const dialog = page.getByRole('dialog', { name: 'Edit design' });
+            await expect(dialog).toBeVisible({ timeout: 10000 });
+            await dialog.getByPlaceholder('Enter design name').fill(`${name} Gold`);
+
+            // The section opens by itself when the design already has data in it, so only open it when it is shut.
+            const moreOptions = dialog.getByRole('button', { name: 'More options' });
+
+            if ((await moreOptions.getAttribute('aria-expanded')) !== 'true') await moreOptions.click();
+            await dialog.getByRole('spinbutton', { name: 'Low stock threshold' }).fill('5');
+
+            const saved = page.waitForResponse(
+                (res) => res.url().includes(`/api/designs/${design.id}`) && res.request().method() === 'PATCH'
+            );
+
+            await page.getByRole('button', { name: 'Save changes' }).click();
+            expect((await saved).ok()).toBe(true);
+
+            await withHitsOnFailure(hits, async () => {
+                await expect
+                    .poll(() => named(hits, 'design_updated')[0]?.payload.data, POLL)
+                    .toMatchObject({
+                        designId: design.id,
+                        designName: `${name} Gold`,
+                        'changes.name.from': name,
+                        'changes.name.to': `${name} Gold`,
+                        'changes.lowStockThreshold.to': 5,
+                    });
+                const fields = changedFieldsOf(named(hits, 'design_updated')[0]);
+                expect(fields).toEqual(expect.arrayContaining(['name', 'lowStockThreshold']));
+                expect(fields).not.toContain('materials');
+                expect(fields).not.toContain('designType');
+            });
+        });
+    });
+
+    test.describe('when sending a design to Etsy fails', () => {
+        test.use({ authToken: MOCK_TOKEN_ANALYTICS_ETSY_PUSH });
+
+        test('etsy_push_failed carries the design, the listing title and the error message', async ({
+            authenticatedPage: page,
+        }) => {
+            const name = uniqueName('Analytics Etsy Studs');
+            await apiSetUserSettings(MOCK_TOKEN_ANALYTICS_ETSY_PUSH, {
+                etsyDescriptionTemplate: '{description}',
+                etsyTaxonomyMap: { EARRINGS: 1234 },
+            });
+
+            const design = await apiCreateDesign(MOCK_TOKEN_ANALYTICS_ETSY_PUSH, {
+                name,
+                designType: 'EARRINGS',
+                price: 24,
+                description: '<p>Purple studs.</p>',
+            });
+
+            const hits = await mockAnalytics(page);
+            await page.route('**/api/etsy/connection', (route) =>
+                route.fulfill({ json: { connected: true, shopName: 'Test Shop' } })
+            );
+            await page.route('**/api/designs/*/etsy-push', (route) =>
+                route.fulfill({ status: 502, json: { message: 'Etsy is down' } })
+            );
+
+            const settingsLoaded = page.waitForResponse('**/api/user-settings');
+            await page.goto(`/designs/${design.id}`);
+            await settingsLoaded;
+            await page.getByRole('button', { name: 'Send to Etsy' }).click();
+            await page
+                .getByRole('dialog', { name: 'Send to Etsy' })
+                .getByRole('button', { name: 'Send to Etsy' })
+                .click();
+
+            await withHitsOnFailure(hits, async () => {
+                await expect
+                    .poll(() => named(hits, 'etsy_push_failed')[0]?.payload.data, POLL)
+                    .toMatchObject({ designId: design.id, designName: name, listingTitle: name });
+                expect(String(named(hits, 'etsy_push_failed')[0]?.payload.data?.errorMessage)).toContain('502');
+                expect(named(hits, 'etsy_push_started')).toHaveLength(1);
+            });
         });
     });
 });

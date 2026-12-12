@@ -1,7 +1,7 @@
 import { useAuth } from '@imapps/web-utils';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 
 import { getDesignsQuery } from '@/api/endpoints/getDesigns';
@@ -18,6 +18,7 @@ import { useProducible } from '@/hooks/useProducible';
 import { isNotOnEtsyYet } from '@/lib/etsyStatus';
 import { buildStockRows, type StockRow } from '@/lib/stockLedger';
 import { pluralise } from '@/lib/utils';
+import { EVENTS, track } from '@/utils/analytics';
 import { getLowStockMaterials } from '@/utils/lowStock';
 
 const LISTINGS_STALE_MS = 5 * 60 * 1000;
@@ -32,6 +33,25 @@ const summarise = (rows: StockRow[]) => {
     ].filter(Boolean);
 
     return parts.length ? parts.join(', ') : 'Everything is in stock';
+};
+
+const names = (rows: StockRow[]) => rows.map((r) => r.design.name).join(', ');
+
+const stockOverview = (rows: StockRow[], notOnEtsyCount: number) => {
+    const out = rows.filter((r) => r.severity === 'out');
+    const low = rows.filter((r) => r.severity === 'low');
+    const producible = rows.filter((r) => (r.canMake ?? 0) > 0);
+
+    return {
+        designCount: rows.length,
+        outOfStockCount: out.length,
+        outOfStockNames: names(out),
+        lowStockCount: low.length,
+        lowStockNames: names(low),
+        producibleCount: producible.length,
+        producibleNames: names(producible),
+        notOnEtsyCount,
+    };
 };
 
 const AddDesignButton = () => (
@@ -61,6 +81,14 @@ const Home = () => {
 
     const designs = designsQuery.data;
     const rows = useMemo(() => (designs ? buildStockRows(designs, producible) : []), [designs, producible]);
+    const overviewShown = useRef(false);
+
+    // Wait for the producible figures so "can make" is real, then report once per visit.
+    useEffect(() => {
+        if (overviewShown.current || !designs || rows.length === 0 || producible.size === 0) return;
+        overviewShown.current = true;
+        track(EVENTS.stockOverviewShown, stockOverview(rows, designs.filter(isNotOnEtsyYet).length));
+    }, [designs, rows, producible]);
 
     if (designsQuery.isError) {
         return (

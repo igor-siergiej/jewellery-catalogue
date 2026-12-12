@@ -2,7 +2,7 @@ import { useAuth } from '@imapps/web-utils';
 import { DesignType } from '@jewellery-catalogue/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, ExternalLink, Loader2 } from 'lucide-react';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { getDesignsQuery } from '@/api/endpoints/getDesigns';
@@ -30,9 +30,42 @@ import { useEtsyConnection } from '../../hooks/useEtsyConnection';
 import { useEtsyShippingProfiles } from '../../hooks/useEtsyShippingProfiles';
 import { useEtsyTaxonomy } from '../../hooks/useEtsyTaxonomy';
 import { useUserSettings } from '../../hooks/useUserSettings';
+import { EVENTS, track } from '../../utils/analytics';
+import { errorMessageOf } from '../../utils/analytics/describe';
+import { diffFields } from '../../utils/analytics/diff';
 import { getDefaultTaxonomyId } from '../../utils/getDefaultTaxonomyId';
 
 const AUTO_SHIPPING = 'auto';
+
+interface SettingsValues {
+    hourlyWage: number;
+    profitMargin: number;
+    markupMultiplier: number;
+    hourlyRate: number;
+    etsyDescriptionTemplate: string;
+    etsyTaxonomyMap: Record<string, number>;
+    etsyShippingProfileId: number | null;
+}
+
+/** The settings as flat scalars, one key per design type for the taxonomy map, so a diff names the type that changed. */
+const flattenSettings = ({ etsyTaxonomyMap, etsyShippingProfileId, ...rest }: SettingsValues) => ({
+    ...rest,
+    etsyShippingProfileId: etsyShippingProfileId ?? undefined,
+    ...Object.fromEntries(Object.entries(etsyTaxonomyMap).map(([type, id]) => [`etsyTaxonomy.${type}`, id])),
+});
+
+/** Reports a saved settings form: one `setting_changed` per changed setting, then `settings_saved`. */
+const trackSettingsSaved = (before: SettingsValues, after: SettingsValues, durationMs: number) => {
+    const { changedFields, changes } = diffFields(flattenSettings(before), flattenSettings(after));
+
+    for (const key of changedFields) track(EVENTS.settingChanged, { key, ...changes[key] });
+    track(EVENTS.settingsSaved, {
+        changedFields: changedFields.join(','),
+        changedCount: changedFields.length,
+        changes,
+        durationMs,
+    });
+};
 
 interface NumberFieldProps {
     id: string;
@@ -119,6 +152,9 @@ const Settings = () => {
     const [localEtsyTaxonomyMap, setLocalEtsyTaxonomyMap] = useState<Record<string, number>>(etsyTaxonomyMap);
     const [localEtsyShippingProfileId, setLocalEtsyShippingProfileId] = useState<number | null>(etsyShippingProfileId);
 
+    // The template as last reported (or loaded), so leaving the field only reports a real edit.
+    const reportedTemplate = useRef(etsyDescriptionTemplate);
+
     const [pricingStatus, setPricingStatus] = useState<'idle' | 'saving' | 'recalculating' | 'success' | 'error'>(
         'idle'
     );
@@ -143,6 +179,7 @@ const Settings = () => {
         setLocalEtsyShippingProfileId(etsyShippingProfileId);
 
         if (!pricingLoading) setPricingHydrated(true);
+        reportedTemplate.current = etsyDescriptionTemplate;
     }, [
         pricingLoading,
         hourlyWage,
@@ -178,6 +215,12 @@ const Settings = () => {
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: runs once on mount to strip the ?etsy param from the URL
     useEffect(() => {
+        if (etsyRedirectResult === 'connected') track(EVENTS.etsyConnectCompleted);
+
+        if (etsyRedirectResult === 'error') {
+            track(EVENTS.etsyConnectFailed, { stage: 'redirect', errorMessage: 'Etsy sent back an error' });
+        }
+
         if (etsyRedirectResult) {
             const next = new URLSearchParams(searchParams);
             next.delete('etsy');
@@ -199,8 +242,13 @@ const Settings = () => {
         setPricingAction(thenRecalculate ? 'recalculate' : 'save');
         setPricingStatus('saving');
 
+        const trigger = pendingPriceUpdate?.standalone ? 'standalone' : 'save';
+        const startedAt = performance.now();
+        let stage: 'save' | 'recalculate' = 'save';
+        let recalculateStartedAt = startedAt;
+
         try {
-            await updateSettings({
+            const updated: SettingsValues = {
                 hourlyWage: wage,
                 profitMargin: margin,
                 markupMultiplier: Number(localMarkupMultiplier),
@@ -208,11 +256,35 @@ const Settings = () => {
                 etsyDescriptionTemplate: localEtsyDescriptionTemplate,
                 etsyTaxonomyMap: localEtsyTaxonomyMap,
                 etsyShippingProfileId: localEtsyShippingProfileId,
-            });
+            };
+
+            await updateSettings(updated);
+            trackSettingsSaved(
+                {
+                    hourlyWage,
+                    profitMargin,
+                    markupMultiplier,
+                    hourlyRate,
+                    etsyDescriptionTemplate,
+                    etsyTaxonomyMap,
+                    etsyShippingProfileId,
+                },
+                updated,
+                Math.round(performance.now() - startedAt)
+            );
 
             if (thenRecalculate) {
+                stage = 'recalculate';
+                recalculateStartedAt = performance.now();
+                track(EVENTS.pricesRecalculateStarted, { trigger, designCount: pendingPriceUpdate?.count });
                 setPricingStatus('recalculating');
                 const result = await recalculate();
+                track(EVENTS.pricesRecalculateCompleted, {
+                    trigger,
+                    updated: result.updated,
+                    total: result.total,
+                    durationMs: Math.round(performance.now() - recalculateStartedAt),
+                });
                 setRecalculateResult(result);
             } else {
                 setRecalculateResult(null);
@@ -220,6 +292,16 @@ const Settings = () => {
 
             setPricingStatus('success');
         } catch (err) {
+            if (stage === 'save') {
+                track(EVENTS.settingsSaveFailed, { errorMessage: errorMessageOf(err) });
+            } else {
+                track(EVENTS.pricesRecalculateFailed, {
+                    trigger,
+                    durationMs: Math.round(performance.now() - recalculateStartedAt),
+                    errorMessage: errorMessageOf(err),
+                });
+            }
+
             setPricingError(err instanceof Error ? err.message : 'Unknown error');
             setPricingStatus('error');
         }
@@ -422,6 +504,16 @@ const Settings = () => {
                                 id="etsy-description-template"
                                 value={localEtsyDescriptionTemplate}
                                 onChange={(e) => setLocalEtsyDescriptionTemplate(e.target.value)}
+                                onBlur={() => {
+                                    if (localEtsyDescriptionTemplate === reportedTemplate.current) return;
+
+                                    track(EVENTS.etsyDescriptionTemplateEdited, {
+                                        length: localEtsyDescriptionTemplate.length,
+                                        previousLength: reportedTemplate.current.length,
+                                        template: localEtsyDescriptionTemplate,
+                                    });
+                                    reportedTemplate.current = localEtsyDescriptionTemplate;
+                                }}
                                 placeholder={'{description}\n\nMaterials: {materials}'}
                                 rows={4}
                             />
@@ -452,6 +544,14 @@ const Settings = () => {
                                                 // Radix reports '' when its items change under a selected value
                                                 if (!value) return;
 
+                                                track(EVENTS.etsyTaxonomyPicked, {
+                                                    designType,
+                                                    taxonomyId: Number(value),
+                                                    taxonomyName:
+                                                        taxonomyOptions.find((opt) => opt.id === Number(value))
+                                                            ?.label ?? '',
+                                                    previousId: localEtsyTaxonomyMap[designType],
+                                                });
                                                 setLocalEtsyTaxonomyMap((prev) => ({
                                                     ...prev,
                                                     [designType]: Number(value),
@@ -497,7 +597,16 @@ const Settings = () => {
                                 onValueChange={(value) => {
                                     if (!value) return;
 
-                                    setLocalEtsyShippingProfileId(value === AUTO_SHIPPING ? null : Number(value));
+                                    const auto = value === AUTO_SHIPPING;
+                                    track(EVENTS.etsyShippingProfileChosen, {
+                                        shippingProfileId: auto ? undefined : Number(value),
+                                        shippingProfileName: auto
+                                            ? 'Auto'
+                                            : (shippingProfiles.find((p) => p.shippingProfileId === Number(value))
+                                                  ?.title ?? ''),
+                                        auto,
+                                    });
+                                    setLocalEtsyShippingProfileId(auto ? null : Number(value));
                                 }}
                             >
                                 <SelectTrigger id="etsy-shipping-profile" className="min-h-11 md:min-h-9">

@@ -58,6 +58,14 @@ export const taskToPayload = (values: TaskFormValues) => ({
     checklist: values.checklist,
 });
 
+/** The form values as plain scalars for analytics: a date becomes `YYYY-MM-DD`, text is trimmed. */
+export const taskTrackingFields = (values: TaskFormValues) => ({
+    ...values,
+    title: values.title.trim(),
+    dueDate: values.dueDate?.toISOString().slice(0, 10),
+    description: values.description.trim(),
+});
+
 /** The task fields shared by the Add task and Edit task dialogs. The dialog owns the values and the submit. */
 const TaskForm: React.FC<{
     formId: string;

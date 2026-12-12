@@ -2,7 +2,7 @@ import type React from 'react';
 import { createContext, useCallback, useContext, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
-import { track } from '@/utils/analytics';
+import { EVENTS, track } from '@/utils/analytics';
 
 const UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -71,7 +71,7 @@ export const PWAProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             });
         },
         onNeedRefresh() {
-            track('sw_update_available');
+            track(EVENTS.swUpdateAvailable);
             setHasUpdate(true);
         },
     });
@@ -82,36 +82,39 @@ export const PWAProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (!registration || !navigator.onLine) return 'error';
 
         setIsChecking(true);
+        const startedAt = Date.now();
+        let result: UpdateCheckResult = 'error';
 
         try {
             await registration.update();
 
-            if (registration.waiting) {
+            if (registration.waiting || (registration.installing && (await waitForInstall(registration.installing)))) {
                 setHasUpdate(true);
-
-                return 'available';
+                result = 'available';
+            } else {
+                result = 'latest';
             }
-
-            if (registration.installing && (await waitForInstall(registration.installing))) {
-                setHasUpdate(true);
-
-                return 'available';
-            }
-
-            return 'latest';
         } catch {
-            return 'error';
+            result = 'error';
         } finally {
             setIsChecking(false);
         }
+
+        track(EVENTS.appUpdateChecked, { result, durationMs: Date.now() - startedAt });
+
+        return result;
     }, []);
 
     const updateApp = useCallback(() => {
+        track(EVENTS.appUpdateStarted);
         setIsUpdating(true);
         void updateServiceWorker(true);
     }, [updateServiceWorker]);
 
-    const dismissUpdate = useCallback(() => setHasUpdate(false), []);
+    const dismissUpdate = useCallback(() => {
+        track(EVENTS.appUpdateDismissed);
+        setHasUpdate(false);
+    }, []);
 
     return (
         <PWAContext.Provider value={{ hasUpdate, isUpdating, isChecking, updateApp, dismissUpdate, checkForUpdate }}>

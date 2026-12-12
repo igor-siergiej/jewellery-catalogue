@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { EVENTS, track } from '@/utils/analytics';
 
 type StateViewProps =
     | { kind: 'loading'; what: string }
@@ -8,6 +9,14 @@ type StateViewProps =
     | { kind: 'empty'; title: string; body: string; action?: ReactNode };
 
 export function StateView(props: StateViewProps) {
+    const emptyTitle = props.kind === 'empty' ? props.title : null;
+    const emptyBody = props.kind === 'empty' ? props.body : '';
+
+    // Once per appearance of an empty state, not per render.
+    useEffect(() => {
+        if (emptyTitle !== null) track(EVENTS.emptyStateShown, { title: emptyTitle, body: emptyBody });
+    }, [emptyTitle, emptyBody]);
+
     const wrapper = 'flex flex-col items-center justify-center gap-2 px-4 py-12 text-center';
 
     if (props.kind === 'loading') {

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 import { useSearch } from '@/context/SearchContext';
-import { track } from '@/utils/analytics';
+import { EVENTS, track } from '@/utils/analytics';
 
 export type SearchScope = 'designs' | 'materials' | 'listings';
 
@@ -28,7 +28,7 @@ export const useSearchAnalytics = (scope: SearchScope, results: number): void =>
 
         const timer = setTimeout(() => {
             firedQuery.current = query;
-            track('search_performed', { scope, results, query });
+            track(EVENTS.searchPerformed, { scope, results, searchQuery: query });
         }, DEBOUNCE_MS);
 
         return () => clearTimeout(timer);

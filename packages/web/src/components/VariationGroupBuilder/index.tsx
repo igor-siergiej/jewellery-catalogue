@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { MATERIAL_TYPE_LABELS } from '@/lib/materialLabels';
 import { pluralise } from '@/lib/utils';
+import { EVENTS, track } from '@/utils/analytics';
 import { getTotalMaterialCosts } from '@/utils/getPriceOfMaterials';
 import { getSuggestedPrice } from '@/utils/getSuggestedPrice';
 import { getWageCosts } from '@/utils/getWageCost';
@@ -188,6 +189,11 @@ const GroupCard: React.FC<GroupCardProps> = ({ group, availableMaterials, onUpda
         const unusedMaterial = availableMaterials.find((m) => !usedMaterialIds.includes(m.id));
 
         if (!unusedMaterial) return;
+        track(EVENTS.variationOptionAdded, {
+            groupName: group.name,
+            materialName: unusedMaterial.name,
+            optionCount: group.options.length + 1,
+        });
 
         const newOption: VariationOption = {
             id: crypto.randomUUID(),
@@ -198,6 +204,14 @@ const GroupCard: React.FC<GroupCardProps> = ({ group, availableMaterials, onUpda
     };
 
     const deleteOption = (index: number) => {
+        track(EVENTS.variationOptionRemoved, {
+            groupName: group.name,
+            materialName:
+                availableMaterials.find((m) => m.id === group.options[index]?.material.id)?.name ??
+                group.options[index]?.material.id ??
+                '',
+            optionCount: group.options.length - 1,
+        });
         onUpdate({ ...group, options: group.options.filter((_, i) => i !== index) });
     };
 
@@ -391,6 +405,7 @@ export const VariationGroupBuilder: React.FC<VariationGroupBuilderProps> = ({
             options: [],
         };
 
+        track(EVENTS.variationGroupAdded, { groupCount: value.length + 1 });
         onChange([...value, newGroup]);
     };
 
@@ -399,6 +414,11 @@ export const VariationGroupBuilder: React.FC<VariationGroupBuilderProps> = ({
     };
 
     const deleteGroup = (index: number) => {
+        track(EVENTS.variationGroupRemoved, {
+            groupName: value[index].name,
+            optionCount: value[index].options.length,
+            groupCount: value.length - 1,
+        });
         onChange(value.filter((_, i) => i !== index));
     };
 

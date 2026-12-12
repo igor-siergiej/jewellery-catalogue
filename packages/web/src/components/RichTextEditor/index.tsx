@@ -21,10 +21,13 @@ import { useEffect, useRef, useState } from 'react';
 
 import { makeUploadImageRequest } from '@/api/endpoints/uploadImage';
 import { Button } from '@/components/ui/button';
-import { track } from '@/utils/analytics';
+import { EVENTS, track } from '@/utils/analytics';
+import { errorMessageOf } from '@/utils/analytics/describe';
 import { errorContext, logger } from '@/utils/logger';
 
 import { ResizableImage } from './ResizableImage';
+
+const EDIT_IDLE_MS = 2000;
 
 interface RichTextEditorProps {
     value: string;
@@ -37,6 +40,46 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
     const { accessToken, login, logout } = useAuth();
     const [isUploading, setIsUploading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const editTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const editBurstRef = useRef<{ startedAt: number; length: number; words: number } | null>(null);
+
+    const flushEdits = () => {
+        clearTimeout(editTimerRef.current ?? undefined);
+        editTimerRef.current = null;
+        const burst = editBurstRef.current;
+        editBurstRef.current = null;
+
+        if (burst) {
+            track(EVENTS.richTextEdited, {
+                length: burst.length,
+                words: burst.words,
+                durationMs: Date.now() - burst.startedAt,
+            });
+        }
+    };
+
+    // Sends the pending edit summary when the editor goes away.
+    useEffect(() => flushEdits, []);
+
+    const noteEdit = (text: string) => {
+        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        editBurstRef.current = {
+            startedAt: editBurstRef.current?.startedAt ?? Date.now(),
+            length: text.length,
+            words,
+        };
+
+        clearTimeout(editTimerRef.current ?? undefined);
+        editTimerRef.current = setTimeout(flushEdits, EDIT_IDLE_MS);
+    };
+
+    const format = (action: string, wasActive: boolean | undefined, run: () => void) => {
+        run();
+        track(EVENTS.richTextFormatted, {
+            action,
+            ...(wasActive === undefined ? {} : { active: !wasActive }),
+        });
+    };
 
     const editor = useEditor({
         extensions: [
@@ -61,6 +104,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
             const html = editor.getHTML();
 
             onChange(html);
+            noteEdit(editor.getText());
         },
         onSelectionUpdate: () => {
             forceUpdate({});
@@ -87,7 +131,9 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
         if (!file || !editor) return;
         e.target.value = '';
         setIsUploading(true);
-        track('image_upload_started', { count: 1 });
+        const info = { count: 1, fileName: file.name, fileSize: file.size, mimeType: file.type };
+        const startedAt = Date.now();
+        track(EVENTS.imageUploadStarted, info);
 
         try {
             const { imageId } = await makeUploadImageRequest(file, () => accessToken, login, logout);
@@ -96,9 +142,13 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
                 .focus()
                 .setImage({ src: `/api/image/${imageId}` })
                 .run();
-            track('image_upload_completed', { count: 1 });
+            track(EVENTS.imageUploadCompleted, { ...info, durationMs: Date.now() - startedAt });
         } catch (err) {
-            track('image_upload_failed', { count: 1 });
+            track(EVENTS.imageUploadFailed, {
+                ...info,
+                durationMs: Date.now() - startedAt,
+                errorMessage: errorMessageOf(err),
+            });
             logger.error('Rich text image upload failed', errorContext(err));
         } finally {
             setIsUploading(false);
@@ -116,7 +166,11 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
                     type="button"
                     variant={editor.isActive('heading', { level: 1 }) ? 'secondary' : 'ghost'}
                     size="sm"
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
+                    onClick={() =>
+                        format('heading_1', editor.isActive('heading', { level: 1 }), () =>
+                            editor.chain().focus().toggleHeading({ level: 1 }).run()
+                        )
+                    }
                     aria-label="Heading 1"
                 >
                     <Heading1 className="h-4 w-4" />
@@ -125,7 +179,11 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
                     type="button"
                     variant={editor.isActive('heading', { level: 2 }) ? 'secondary' : 'ghost'}
                     size="sm"
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
+                    onClick={() =>
+                        format('heading_2', editor.isActive('heading', { level: 2 }), () =>
+                            editor.chain().focus().toggleHeading({ level: 2 }).run()
+                        )
+                    }
                     aria-label="Heading 2"
                 >
                     <Heading2 className="h-4 w-4" />
@@ -134,7 +192,11 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
                     type="button"
                     variant={editor.isActive('heading', { level: 3 }) ? 'secondary' : 'ghost'}
                     size="sm"
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
+                    onClick={() =>
+                        format('heading_3', editor.isActive('heading', { level: 3 }), () =>
+                            editor.chain().focus().toggleHeading({ level: 3 }).run()
+                        )
+                    }
                     aria-label="Heading 3"
                 >
                     <Heading3 className="h-4 w-4" />
@@ -144,7 +206,9 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
                     type="button"
                     variant={editor.isActive('bold') ? 'secondary' : 'ghost'}
                     size="sm"
-                    onClick={() => editor.chain().focus().toggleBold().run()}
+                    onClick={() =>
+                        format('bold', editor.isActive('bold'), () => editor.chain().focus().toggleBold().run())
+                    }
                     aria-label="Bold"
                 >
                     <Bold className="h-4 w-4" />
@@ -153,7 +217,9 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
                     type="button"
                     variant={editor.isActive('italic') ? 'secondary' : 'ghost'}
                     size="sm"
-                    onClick={() => editor.chain().focus().toggleItalic().run()}
+                    onClick={() =>
+                        format('italic', editor.isActive('italic'), () => editor.chain().focus().toggleItalic().run())
+                    }
                     aria-label="Italic"
                 >
                     <Italic className="h-4 w-4" />
@@ -162,7 +228,11 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
                     type="button"
                     variant={editor.isActive('strike') ? 'secondary' : 'ghost'}
                     size="sm"
-                    onClick={() => editor.chain().focus().toggleStrike().run()}
+                    onClick={() =>
+                        format('strikethrough', editor.isActive('strike'), () =>
+                            editor.chain().focus().toggleStrike().run()
+                        )
+                    }
                     aria-label="Strikethrough"
                 >
                     <Strikethrough className="h-4 w-4" />
@@ -172,7 +242,11 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
                     type="button"
                     variant={editor.isActive('bulletList') ? 'secondary' : 'ghost'}
                     size="sm"
-                    onClick={() => editor.chain().focus().toggleBulletList().run()}
+                    onClick={() =>
+                        format('bullet_list', editor.isActive('bulletList'), () =>
+                            editor.chain().focus().toggleBulletList().run()
+                        )
+                    }
                     aria-label="Bullet list"
                 >
                     <List className="h-4 w-4" />
@@ -181,7 +255,11 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
                     type="button"
                     variant={editor.isActive('orderedList') ? 'secondary' : 'ghost'}
                     size="sm"
-                    onClick={() => editor.chain().focus().toggleOrderedList().run()}
+                    onClick={() =>
+                        format('numbered_list', editor.isActive('orderedList'), () =>
+                            editor.chain().focus().toggleOrderedList().run()
+                        )
+                    }
                     aria-label="Numbered list"
                 >
                     <ListOrdered className="h-4 w-4" />
@@ -191,7 +269,10 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => {
+                        track(EVENTS.richTextFormatted, { action: 'insert_image' });
+                        fileInputRef.current?.click();
+                    }}
                     disabled={isUploading}
                     title="Insert image"
                     aria-label="Insert image"
@@ -210,7 +291,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => editor.chain().focus().undo().run()}
+                    onClick={() => format('undo', undefined, () => editor.chain().focus().undo().run())}
                     aria-label="Undo"
                     disabled={!editor.can().undo()}
                 >
@@ -220,7 +301,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ value, onChange, placeh
                     type="button"
                     variant="ghost"
                     size="sm"
-                    onClick={() => editor.chain().focus().redo().run()}
+                    onClick={() => format('redo', undefined, () => editor.chain().focus().redo().run())}
                     aria-label="Redo"
                     disabled={!editor.can().redo()}
                 >

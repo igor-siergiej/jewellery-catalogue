@@ -15,6 +15,8 @@ vi.mock('../loadConfig', () => ({
     },
 }));
 
+const RING = { designId: 'd1', designName: 'Silver ring' };
+
 describe('analytics', () => {
     beforeEach(() => {
         configState.value = {};
@@ -28,7 +30,7 @@ describe('analytics', () => {
 
     it('is a no-op when analytics config is missing', () => {
         configState.value = {};
-        expect(() => track('design_viewed', { source: 'home' })).not.toThrow();
+        expect(() => track('favourite_added', RING)).not.toThrow();
         expect(document.querySelector('script[data-website-id]')).toBeNull();
     });
 
@@ -36,7 +38,7 @@ describe('analytics', () => {
         configState.value = {
             analytics: { host: 'https://jewellery-catalogue.imapps.uk/pulse', websiteId: 'abc', enabled: false },
         };
-        track('design_viewed');
+        track('sw_update_available');
         expect(document.querySelector('script[data-website-id]')).toBeNull();
     });
 
@@ -44,7 +46,7 @@ describe('analytics', () => {
         configState.value = {
             analytics: { host: 'javascript:alert(1)', websiteId: 'abc' },
         };
-        track('design_viewed');
+        track('sw_update_available');
         expect(document.querySelector('script[data-website-id]')).toBeNull();
     });
 
@@ -65,8 +67,8 @@ describe('analytics', () => {
         window.umami ??= { track: (e, d) => sent.push([e, d]), identify: vi.fn() };
         script?.dispatchEvent(new Event('load'));
 
-        track('design_viewed', { source: 'home', count: 1 });
-        expect(sent).toEqual([['design_viewed', { source: 'home', count: 1 }]]);
+        track('favourite_added', RING);
+        expect(sent).toEqual([['favourite_added', RING]]);
 
         // The heatmap recorder follows the tracker, never before it: it needs the tracker's session.
         const recorder = document.querySelector<HTMLScriptElement>('script[src$="/recorder.js"]');
@@ -81,12 +83,12 @@ describe('analytics', () => {
         const calls: Array<[string, unknown]> = [];
         window.umami = { track: (e, d) => calls.push([e, d]), identify: vi.fn() };
 
-        track('design_viewed', { source: 'home', count: 1 });
-        track('register_completed');
+        track('favourite_added', RING);
+        track('sw_update_available');
 
         expect(calls).toEqual([
-            ['design_viewed', { source: 'home', count: 1 }],
-            ['register_completed', undefined],
+            ['favourite_added', RING],
+            ['sw_update_available', undefined],
         ]);
     });
 
@@ -144,6 +146,23 @@ describe('analytics payloads', () => {
         ]);
     });
 
+    it('keeps every key of a large event and cuts the super-properties when the cap is hit', () => {
+        const calls: Array<[string, Record<string, unknown>]> = [];
+        window.umami = { track: (e, d) => calls.push([e, d as Record<string, unknown>]), identify: vi.fn() };
+        const superProps = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`super${i}`, i]));
+        setSuperProperties(() => ({ ...superProps, clash: 'super' }));
+        const own = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`own${i}`, i]));
+
+        track('input_changed', { ...own, clash: 'event' });
+
+        const sent = calls[0][1];
+        expect(Object.keys(sent)).toHaveLength(50);
+        for (const key of Object.keys(own)) expect(sent[key]).toBe(own[key]);
+        expect(sent.clash).toBe('event');
+        expect(sent.super0).toBe(0);
+        expect(sent.super29).toBeUndefined();
+    });
+
     it('identify() sends the profile alongside the id', () => {
         const identifyMock = vi.fn();
         window.umami = { track: vi.fn(), identify: identifyMock };
@@ -186,14 +205,14 @@ describe('analytics pending events', () => {
 
         const sent: Array<[string, unknown]> = [];
 
-        fresh.track('design_viewed', { designId: 'abc' });
+        fresh.track('favourite_added', RING);
         expect(sent).toEqual([]);
 
         const script = document.querySelector<HTMLScriptElement>('script[data-website-id="site-1"]');
         window.umami = { track: (e, d) => sent.push([e, d]), identify: vi.fn() };
         script?.dispatchEvent(new Event('load'));
 
-        expect(sent).toEqual([['design_viewed', { designId: 'abc' }]]);
+        expect(sent).toEqual([['favourite_added', RING]]);
     });
 
     it('holds the identity until the tracker has loaded, then sends it before the events', async () => {
@@ -204,7 +223,7 @@ describe('analytics pending events', () => {
         };
         const sent: Array<[string, ...unknown[]]> = [];
 
-        fresh.track('design_viewed');
+        fresh.track('sw_update_available');
         fresh.identify('user-1', { name: 'Mari' });
         fresh.identify('user-2', { name: 'Other' });
 
@@ -215,7 +234,7 @@ describe('analytics pending events', () => {
         };
         script?.dispatchEvent(new Event('load'));
 
-        expect(sent).toEqual([['identify', 'user-2', { name: 'Other' }], ['design_viewed']]);
+        expect(sent).toEqual([['identify', 'user-2', { name: 'Other' }], ['sw_update_available']]);
     });
 
     it('keeps up to 200 events held for a slow tracker and drops the rest', async () => {
@@ -224,16 +243,16 @@ describe('analytics pending events', () => {
         configState.value = {
             analytics: { host: 'https://jewellery-catalogue.imapps.uk/pulse', websiteId: 'site-1' },
         };
-        const sent: string[] = [];
+        const sent: unknown[] = [];
 
-        for (let i = 0; i < 230; i++) fresh.track(`event_${i}`);
+        for (let i = 0; i < 230; i++) fresh.track('favourite_added', { designId: `d${i}`, designName: 'Ring' });
 
         const script = document.querySelector<HTMLScriptElement>('script[data-website-id="site-1"]');
-        window.umami = { track: (e) => sent.push(e), identify: vi.fn() };
+        window.umami = { track: (_e, d) => sent.push(d?.designId), identify: vi.fn() };
         script?.dispatchEvent(new Event('load'));
 
         expect(sent).toHaveLength(200);
-        expect(sent[199]).toBe('event_199');
+        expect(sent[199]).toBe('d199');
     });
 });
 

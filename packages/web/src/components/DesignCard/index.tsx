@@ -11,7 +11,8 @@ import { useMenuAction } from '../../hooks/useMenuAction';
 import { describeDuration } from '../../lib/duration';
 import { getEtsyStatus } from '../../lib/etsyStatus';
 import { cn, pluralise } from '../../lib/utils';
-import { track } from '../../utils/analytics';
+import { EVENTS, track } from '../../utils/analytics';
+import { designRef, errorMessageOf } from '../../utils/analytics/describe';
 import { DeleteConfirmDialog } from '../DeleteConfirmDialog';
 import { Image } from '../Image';
 import InventoryDialog from '../InventoryDialog';
@@ -37,12 +38,19 @@ export const DesignCard: React.FC<DesignCardProps> = ({ design, onDesignUpdated,
     const handleFavoriteClick = async () => {
         const nextFavourite = !favourite;
         await makeUpdateDesignRequest(id, { favourite: nextFavourite }, () => accessToken, login, logout);
-        track(nextFavourite ? 'favourite_added' : 'favourite_removed', { designId: id });
+        track(nextFavourite ? EVENTS.favouriteAdded : EVENTS.favouriteRemoved, designRef(design));
         onDesignUpdated?.();
     };
 
     const handleDeleteConfirm = async () => {
-        await makeDeleteDesignRequest(id, () => accessToken, login, logout);
+        try {
+            await makeDeleteDesignRequest(id, () => accessToken, login, logout);
+        } catch (e) {
+            track(EVENTS.designDeleteFailed, { ...designRef(design), errorMessage: errorMessageOf(e) });
+            throw e;
+        }
+
+        track(EVENTS.designDeleted, { ...designRef(design), designType: design.designType, totalQuantity });
 
         if (onDesignUpdated) {
             onDesignUpdated();

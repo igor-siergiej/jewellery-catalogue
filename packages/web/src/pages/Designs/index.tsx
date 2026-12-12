@@ -35,6 +35,7 @@ import { applyDesignFilters, parseDesignFilters, toSearchParams } from '../../li
 import { ETSY_STATUS_LABEL, type EtsyStatus } from '../../lib/etsyStatus';
 import { DESIGN_TYPE_LABELS } from '../../lib/materialLabels';
 import { sortFavouritesFirst } from '../../lib/sortFavouritesFirst';
+import { EVENTS, track } from '../../utils/analytics';
 import { canMakeLabel } from '../../utils/canMakeLabel';
 
 const DraftCard: React.FC<{ draft: Draft; onDeleted: () => void }> = ({ draft, onDeleted }) => {
@@ -47,6 +48,7 @@ const DraftCard: React.FC<{ draft: Draft; onDeleted: () => void }> = ({ draft, o
 
     const confirmDelete = async () => {
         await makeDeleteDraftRequest(draft.id, () => accessToken, login, logout);
+        track(EVENTS.draftDiscarded, { draftType: 'design', draftId: draft.id, name: draft.name, reason: 'deleted' });
         setConfirmOpen(false);
         onDeleted();
     };
@@ -159,8 +161,17 @@ const Designs = () => {
         );
     }
 
-    const setFilters = (next: Partial<typeof filters>) =>
+    const setFilters = (next: Partial<typeof filters>) => {
+        for (const filter of ['type', 'etsy'] as const) {
+            const to = next[filter];
+
+            if (to !== undefined && to !== filters[filter]) {
+                track(EVENTS.listFilterChanged, { scope: 'designs', filter, from: filters[filter], to });
+            }
+        }
+
         setSearchParams(toSearchParams({ ...filters, ...next }), { replace: true });
+    };
 
     const filteredData = sortFavouritesFirst(applyDesignFilters(searchedData, filters));
 
@@ -245,7 +256,7 @@ const Designs = () => {
                             <Button
                                 variant="outline"
                                 onClick={() => {
-                                    setSearchParams({}, { replace: true });
+                                    setFilters({ type: 'all', etsy: 'all' });
                                     setSearchQuery('');
                                 }}
                             >

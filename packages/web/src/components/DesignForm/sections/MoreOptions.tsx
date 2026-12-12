@@ -6,6 +6,7 @@ import type { UseFormReturn } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { EVENTS, track } from '@/utils/analytics';
 
 import { useUserSettings } from '../../../hooks/useUserSettings';
 import { cn } from '../../../lib/utils';
@@ -46,8 +47,13 @@ export function MoreOptions({ form, materials }: MoreOptionsProps) {
         if (hasData || hasError) setOpen(true);
     }, [hasData, hasError]);
 
+    const handleOpenChange = (next: boolean) => {
+        setOpen(next);
+        track(EVENTS.sectionToggled, { section: 'More options', open: next });
+    };
+
     return (
-        <Collapsible open={open} onOpenChange={setOpen} className="pt-6">
+        <Collapsible open={open} onOpenChange={handleOpenChange} className="pt-6">
             <CollapsibleTrigger asChild>
                 <Button type="button" variant="outline">
                     More options

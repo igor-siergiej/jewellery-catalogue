@@ -44,6 +44,14 @@ export const goalToPayload = (values: GoalFormValues, target: number) => ({
     targetDate: values.targetDate,
 });
 
+/** The form values as plain scalars for analytics: a date becomes `YYYY-MM-DD`, text is trimmed. */
+export const goalTrackingFields = (values: GoalFormValues) => ({
+    ...values,
+    title: values.title.trim(),
+    unit: values.unit.trim(),
+    targetDate: values.targetDate?.toISOString().slice(0, 10),
+});
+
 /** The goal fields shared by the Add goal and Edit goal dialogs. The dialog owns the values and the submit. */
 const GoalForm: React.FC<{
     formId: string;

@@ -5,7 +5,7 @@ import {
     etsyListingSchema,
     htmlToPlainText,
 } from '@jewellery-catalogue/types';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import TagInput from '@/components/TagInput';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,9 @@ import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { aiErrorMessage } from '@/utils/aiErrorMessage';
+import { EVENTS, track } from '@/utils/analytics';
+import { designRef } from '@/utils/analytics/describe';
+import { diffFields } from '@/utils/analytics/diff';
 
 import { useEtsyPush } from '../../hooks/useEtsyPush';
 import { useEtsyTaxonomy } from '../../hooks/useEtsyTaxonomy';
@@ -44,9 +47,11 @@ const describePhotoCount = (count: number): string => {
 
 const EtsyPushDialog: React.FC<EtsyPushDialogProps> = ({ design, open, onOpenChange }) => {
     const { etsyDescriptionTemplate, etsyTaxonomyMap } = useUserSettings();
-    const { push, isPushing, pushError } = useEtsyPush(design.id);
+    const { push, isPushing, pushError } = useEtsyPush(design);
     const { options: taxonomyOptions, isLoading: taxonomyLoading } = useEtsyTaxonomy(open);
-    const { generate, isGenerating, generateError, resetGenerate } = useGenerateEtsyListing(design.id);
+    const { generate, isGenerating, generateError, resetGenerate } = useGenerateEtsyListing(design);
+    // The copy the AI wrote, to tell on sending whether it went out as written or was edited first.
+    const generatedCopy = useRef<EtsyListingCopy | null>(null);
 
     const seed = (): EtsyListingCopy =>
         design.etsyListing ?? {
@@ -72,6 +77,7 @@ const EtsyPushDialog: React.FC<EtsyPushDialogProps> = ({ design, open, onOpenCha
             applyCopy(seed());
             setPrice(design.price);
             resetGenerate();
+            generatedCopy.current = null;
         }
     }, [open, design.id]);
 
@@ -83,10 +89,28 @@ const EtsyPushDialog: React.FC<EtsyPushDialogProps> = ({ design, open, onOpenCha
     const titleValid = etsyListingSchema.shape.title.safeParse(title).success;
     const canSend = !!taxonomyId && (resuming || (titleValid && description.trim().length > 0));
 
-    const handleGenerate = () => generate(undefined, { onSuccess: applyCopy });
+    const handleGenerate = () =>
+        generate(undefined, {
+            onSuccess: (copy) => {
+                generatedCopy.current = copy;
+                applyCopy(copy);
+            },
+        });
+
+    const trackGeneratedCopyOutcome = (sent: EtsyListingCopy) => {
+        if (!generatedCopy.current) return;
+        const { changedFields } = diffFields({ ...generatedCopy.current }, { ...sent });
+
+        track(EVENTS.etsyListingGenerationResolved, {
+            ...designRef(design),
+            outcome: changedFields.length === 0 ? 'accepted' : 'edited',
+            editedFields: changedFields.join(','),
+        });
+    };
 
     const handleSend = async () => {
         await push(resuming ? { price } : { title: title.trim(), description, tags, price });
+        trackGeneratedCopyOutcome({ title: title.trim(), description, tags });
         onOpenChange(false);
     };
 

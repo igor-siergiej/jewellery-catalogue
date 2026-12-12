@@ -9,6 +9,10 @@ import { Button } from '@/components/ui/button';
 import makeEditDesignRequest from '../../api/endpoints/editDesign';
 import { AlertStoreActions } from '../../context/Alert/types';
 import { useDesignFormSupport } from '../../hooks/useDesignFormSupport';
+import { EVENTS, track } from '../../utils/analytics';
+import { errorMessageOf } from '../../utils/analytics/describe';
+import { diffDesignForm } from '../../utils/analytics/designFormDiff';
+import { errorContext, logger } from '../../utils/logger';
 import { DesignForm } from '../DesignForm';
 import { ResponsiveDialog } from '../ResponsiveDialog';
 import { StateView } from '../StateView';
@@ -37,6 +41,23 @@ const toFormValues = (design: Design): FormDesign => ({
     catalogueOnly: design.catalogueOnly ?? false,
 });
 
+/** The analytics event for a saved edit. Tracking must never turn a saved design into a failed one. */
+const trackDesignUpdated = (design: Design, submitted: FormDesign, startedAt: number): void => {
+    try {
+        const { changedFields, changes } = diffDesignForm(toFormValues(design), submitted);
+        track(EVENTS.designUpdated, {
+            designId: design.id,
+            designName: submitted.name,
+            changedFields: changedFields.join(','),
+            changedCount: changedFields.length,
+            changes,
+            durationMs: Math.round(performance.now() - startedAt),
+        });
+    } catch (e) {
+        logger.warn('Could not track the design update', errorContext(e));
+    }
+};
+
 const EditDesignDialog: React.FC<EditDesignDialogProps> = ({ design, open, onOpenChange, onSuccess }) => {
     const formId = useId();
 
@@ -55,11 +76,15 @@ const EditDesignDialog: React.FC<EditDesignDialogProps> = ({ design, open, onOpe
 
     const onSubmit: SubmitHandler<FormDesign> = async (formData) => {
         setIsMakingRequest(true);
+        const startedAt = performance.now();
 
         try {
             const variants = computeFormVariants();
+            const submitted = { ...formData, variants };
 
-            await makeEditDesignRequest(design.id, { ...formData, variants }, () => accessToken, login, logout);
+            await makeEditDesignRequest(design.id, submitted, () => accessToken, login, logout);
+
+            trackDesignUpdated(design, submitted, startedAt);
 
             dispatch({
                 type: AlertStoreActions.SHOW_ALERT,
@@ -72,6 +97,11 @@ const EditDesignDialog: React.FC<EditDesignDialogProps> = ({ design, open, onOpe
             });
             onSuccess();
         } catch (e) {
+            track(EVENTS.designUpdateFailed, {
+                designId: design.id,
+                designName: formData.name,
+                errorMessage: errorMessageOf(e),
+            });
             reportSaveError('Updating design failed', e);
         } finally {
             setIsMakingRequest(false);

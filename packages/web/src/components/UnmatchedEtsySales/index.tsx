@@ -1,13 +1,30 @@
 import type { Sale } from '@jewellery-catalogue/types';
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 
 import { VIEW_DESIGN_PAGE } from '../../constants/routes';
+import { EVENTS, track } from '../../utils/analytics';
 
 interface UnmatchedEtsySalesProps {
     sales: Sale[];
 }
 
 export const UnmatchedEtsySales = ({ sales }: UnmatchedEtsySalesProps) => {
+    // Once per distinct set of unmatched sales, not per render or refetch.
+    const transactionIds = sales.map((sale) => sale.transactionId).join(',');
+
+    useEffect(() => {
+        if (!transactionIds) return;
+
+        track(EVENTS.unmatchedEtsySalesShown, {
+            count: sales.length,
+            titles: sales.map((sale) => sale.title).join(', '),
+            transactionIds,
+        });
+        // `sales` is represented by `transactionIds`.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [transactionIds]);
+
     if (sales.length === 0) return null;
 
     return (

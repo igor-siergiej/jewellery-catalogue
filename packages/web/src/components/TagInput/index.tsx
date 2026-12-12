@@ -4,6 +4,7 @@ import { type KeyboardEvent, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { EVENTS, track } from '@/utils/analytics';
 
 interface TagInputProps {
     id: string;
@@ -20,14 +21,23 @@ const TagInput: React.FC<TagInputProps> = ({ id, value, onChange, disabled = fal
     const commit = () => {
         if (!draft.trim()) {
             setError(null);
+
             return;
         }
+
         const tag = normaliseEtsyTag(draft);
+
         if (!tag) {
             setError(`Tags must be 1–${ETSY_TAG_MAX_LENGTH} characters of letters, numbers, spaces, - or '.`);
+
             return;
         }
-        if (!value.includes(tag)) onChange([...value, tag]);
+
+        if (!value.includes(tag)) {
+            onChange([...value, tag]);
+            track(EVENTS.tagAdded, { tag, count: value.length + 1 });
+        }
+
         setDraft('');
         setError(null);
     };
@@ -38,6 +48,7 @@ const TagInput: React.FC<TagInputProps> = ({ id, value, onChange, disabled = fal
             commit();
         } else if (e.key === 'Backspace' && draft === '' && value.length > 0) {
             onChange(value.slice(0, -1));
+            track(EVENTS.tagRemoved, { tag: value[value.length - 1], count: value.length - 1 });
         }
     };
 
@@ -54,7 +65,10 @@ const TagInput: React.FC<TagInputProps> = ({ id, value, onChange, disabled = fal
                                     aria-label={`Remove tag ${tag}`}
                                     disabled={disabled}
                                     className="rounded-sm p-0.5 hover:bg-muted"
-                                    onClick={() => onChange(value.filter((t) => t !== tag))}
+                                    onClick={() => {
+                                        onChange(value.filter((t) => t !== tag));
+                                        track(EVENTS.tagRemoved, { tag, count: value.length - 1 });
+                                    }}
                                 >
                                     <X className="h-3 w-3" />
                                 </button>
