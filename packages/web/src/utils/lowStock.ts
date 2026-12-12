@@ -13,7 +13,7 @@ function getCurrentPacks(material: Material): number {
     }
 }
 
-function isLowStockMaterial(material: Material): boolean {
+export function isLowStockMaterial(material: Material): boolean {
     if (material.lowStockThreshold == null) return false;
 
     return getCurrentPacks(material) < material.lowStockThreshold;

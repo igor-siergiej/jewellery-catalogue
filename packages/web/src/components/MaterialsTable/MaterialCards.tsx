@@ -1,8 +1,11 @@
 import type { Material } from '@jewellery-catalogue/types';
 
+import { LowStockTag } from '@/components/LowStockTag';
 import { MaterialRowMenu, type MaterialRowActions } from '@/components/MaterialsLedger/MaterialRowMenu';
 import { MobileCardList, MobileSortSelect } from '@/components/MobileCardList';
 import { cellText, type MaterialColumnKey } from '@/lib/materialColumns';
+import { cn } from '@/lib/utils';
+import { isLowStockMaterial } from '@/utils/lowStock';
 
 const DETAIL_COLUMNS: ReadonlySet<MaterialColumnKey> = new Set([
     'code',
@@ -57,12 +60,24 @@ export const MaterialCards = ({
                                 .map(([key, text]) => (key === 'perPack' ? `${text} per pack` : text)),
                         ].join(' · ');
 
+                        const isLow = isLowStockMaterial(material);
+
                         return (
-                            <li key={material.id} className="flex min-h-11 items-center gap-1 py-1 pl-3 pr-1">
+                            <li
+                                key={material.id}
+                                data-low-stock={isLow ? '' : undefined}
+                                className={cn(
+                                    'flex min-h-11 items-center gap-1 py-1 pl-3 pr-1',
+                                    isLow && 'border-l-4 border-l-warning bg-warning/10'
+                                )}
+                            >
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate font-medium" title={material.name}>
-                                        {material.name}
-                                    </p>
+                                    <div className="flex items-center gap-2">
+                                        <p className="truncate font-medium" title={material.name}>
+                                            {material.name}
+                                        </p>
+                                        {isLow && <LowStockTag />}
+                                    </div>
                                     <p className="truncate text-xs text-muted-foreground" title={subtitle}>
                                         {subtitle}
                                     </p>
