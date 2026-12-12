@@ -121,6 +121,14 @@ and `Dockerfile.web` images are built by `.github/workflows-utils` (a submodule;
 `vite.config.ts` ignores it). Dokploy webhooks then deploy to
 https://jewellery-catalogue.imapps.uk.
 
+## Analytics test traffic
+
+Umami records every session, so agent and test traffic must be told apart from Mari's. Every event and
+identify carries `actor` (`utils/analytics/actor.ts`): `human` by default, `claude` for an automated browser
+(`navigator.webdriver`: Playwright, the agent's browser), or whatever `?actor=<name>` sets (remembered in
+localStorage). Filter by `actor` in the dashboard (`https://analytics.imapps.uk`, tailnet/LAN only). Data an
+agent creates in the live app (designs, materials, search text) must have `claude` in its name or text.
+
 ## Planned work
 
 Tasks are jott cards under the `jewellery-catalogue` project (`jott task list --project
