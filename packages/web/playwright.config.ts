@@ -17,6 +17,10 @@ if (isCI || isStaging) {
     process.env.E2E_AUTH_SERVICE_URL = process.env.E2E_AUTH_SERVICE_URL || 'http://localhost:3008';
 }
 
+// The factory's job sandbox has no DNS: only its proxy (HTTPS_PROXY) reaches the network. Playwright's own
+// request client (`request.get`, `route.fetch`) ignores that variable, so a remote target is given it explicitly.
+const sandboxProxy = isRemoteTarget ? process.env.HTTPS_PROXY : undefined;
+
 const getBaseURL = () => {
     if (process.env.STAGING_BASE_URL) return process.env.STAGING_BASE_URL;
 
@@ -46,6 +50,7 @@ export default defineConfig({
         video: 'retain-on-failure',
         actionTimeout: 15000,
         navigationTimeout: 30000,
+        ...(sandboxProxy ? { proxy: { server: sandboxProxy, bypass: 'localhost,127.0.0.1' } } : {}),
     },
     timeout: 60000,
     expect: {
