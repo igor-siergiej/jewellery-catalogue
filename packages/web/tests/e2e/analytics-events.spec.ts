@@ -27,6 +27,25 @@ const changedFieldsOf = (hit: CollectedHit | undefined): Array<string> =>
         .split(',')
         .filter(Boolean);
 
+/** What the tracker has received so far, so a failed assertion says what actually arrived. */
+const describeHits = (hits: Array<CollectedHit>): string =>
+    JSON.stringify({
+        eventNames: hits.map((h) => h.payload.name ?? h.type),
+        design_updated: named(hits, 'design_updated').map((h) => h.payload.data),
+        design_update_failed: named(hits, 'design_update_failed').map((h) => h.payload.data),
+        etsy_push_failed: named(hits, 'etsy_push_failed').map((h) => h.payload.data),
+    });
+
+/** Runs the assertions and, when they fail, appends what the tracker received to the error. */
+const withHitsOnFailure = async (hits: Array<CollectedHit>, assertions: () => Promise<void>): Promise<void> => {
+    try {
+        await assertions();
+    } catch (e) {
+        const reason = e instanceof Error ? e.message : String(e);
+        throw new Error(`${reason}\n\nAnalytics received so far: ${describeHits(hits)}`, { cause: e });
+    }
+};
+
 const designCard = (page: Page, name: string) => page.getByRole('article', { name, exact: true });
 
 // Not tagged @smoke: these flows need a signed-in app and seeded data, so they
@@ -167,19 +186,21 @@ test.describe.serial('Given the analytics events', () => {
             await page.getByRole('button', { name: 'Save changes' }).click();
             expect((await saved).ok()).toBe(true);
 
-            await expect
-                .poll(() => named(hits, 'design_updated')[0]?.payload.data, POLL)
-                .toMatchObject({
-                    designId: design.id,
-                    designName: `${name} Gold`,
-                    'changes.name.from': name,
-                    'changes.name.to': `${name} Gold`,
-                    'changes.lowStockThreshold.to': 5,
-                });
-            const fields = changedFieldsOf(named(hits, 'design_updated')[0]);
-            expect(fields).toEqual(expect.arrayContaining(['name', 'lowStockThreshold']));
-            expect(fields).not.toContain('materials');
-            expect(fields).not.toContain('designType');
+            await withHitsOnFailure(hits, async () => {
+                await expect
+                    .poll(() => named(hits, 'design_updated')[0]?.payload.data, POLL)
+                    .toMatchObject({
+                        designId: design.id,
+                        designName: `${name} Gold`,
+                        'changes.name.from': name,
+                        'changes.name.to': `${name} Gold`,
+                        'changes.lowStockThreshold.to': 5,
+                    });
+                const fields = changedFieldsOf(named(hits, 'design_updated')[0]);
+                expect(fields).toEqual(expect.arrayContaining(['name', 'lowStockThreshold']));
+                expect(fields).not.toContain('materials');
+                expect(fields).not.toContain('designType');
+            });
         });
     });
 
@@ -219,11 +240,13 @@ test.describe.serial('Given the analytics events', () => {
                 .getByRole('button', { name: 'Send to Etsy' })
                 .click();
 
-            await expect
-                .poll(() => named(hits, 'etsy_push_failed')[0]?.payload.data, POLL)
-                .toMatchObject({ designId: design.id, designName: name, listingTitle: name });
-            expect(String(named(hits, 'etsy_push_failed')[0]?.payload.data?.errorMessage)).toContain('502');
-            expect(named(hits, 'etsy_push_started')).toHaveLength(1);
+            await withHitsOnFailure(hits, async () => {
+                await expect
+                    .poll(() => named(hits, 'etsy_push_failed')[0]?.payload.data, POLL)
+                    .toMatchObject({ designId: design.id, designName: name, listingTitle: name });
+                expect(String(named(hits, 'etsy_push_failed')[0]?.payload.data?.errorMessage)).toContain('502');
+                expect(named(hits, 'etsy_push_started')).toHaveLength(1);
+            });
         });
     });
 });

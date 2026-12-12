@@ -146,6 +146,23 @@ describe('analytics payloads', () => {
         ]);
     });
 
+    it('keeps every key of a large event and cuts the super-properties when the cap is hit', () => {
+        const calls: Array<[string, Record<string, unknown>]> = [];
+        window.umami = { track: (e, d) => calls.push([e, d as Record<string, unknown>]), identify: vi.fn() };
+        const superProps = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`super${i}`, i]));
+        setSuperProperties(() => ({ ...superProps, clash: 'super' }));
+        const own = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`own${i}`, i]));
+
+        track('input_changed', { ...own, clash: 'event' });
+
+        const sent = calls[0][1];
+        expect(Object.keys(sent)).toHaveLength(50);
+        for (const key of Object.keys(own)) expect(sent[key]).toBe(own[key]);
+        expect(sent.clash).toBe('event');
+        expect(sent.super0).toBe(0);
+        expect(sent.super29).toBeUndefined();
+    });
+
     it('identify() sends the profile alongside the id', () => {
         const identifyMock = vi.fn();
         window.umami = { track: vi.fn(), identify: identifyMock };

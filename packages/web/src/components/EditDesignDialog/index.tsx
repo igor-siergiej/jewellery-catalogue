@@ -12,6 +12,7 @@ import { useDesignFormSupport } from '../../hooks/useDesignFormSupport';
 import { EVENTS, track } from '../../utils/analytics';
 import { errorMessageOf } from '../../utils/analytics/describe';
 import { diffFields } from '../../utils/analytics/diff';
+import { errorContext, logger } from '../../utils/logger';
 import { DesignForm } from '../DesignForm';
 import { ResponsiveDialog } from '../ResponsiveDialog';
 import { StateView } from '../StateView';
@@ -40,6 +41,30 @@ const toFormValues = (design: Design): FormDesign => ({
     catalogueOnly: design.catalogueOnly ?? false,
 });
 
+/** Both sides go through the form schema so a saved design and a submitted form compare like with like. */
+const normalise = (values: FormDesign): FormDesign => {
+    const parsed = formDesignSchema.safeParse(values);
+
+    return parsed.success ? parsed.data : values;
+};
+
+/** The analytics event for a saved edit. Tracking must never turn a saved design into a failed one. */
+const trackDesignUpdated = (design: Design, submitted: FormDesign, startedAt: number): void => {
+    try {
+        const { changedFields, changes } = diffFields(normalise(toFormValues(design)), normalise(submitted));
+        track(EVENTS.designUpdated, {
+            designId: design.id,
+            designName: submitted.name,
+            changedFields: changedFields.join(','),
+            changedCount: changedFields.length,
+            changes,
+            durationMs: Math.round(performance.now() - startedAt),
+        });
+    } catch (e) {
+        logger.warn('Could not track the design update', errorContext(e));
+    }
+};
+
 const EditDesignDialog: React.FC<EditDesignDialogProps> = ({ design, open, onOpenChange, onSuccess }) => {
     const formId = useId();
 
@@ -66,18 +91,7 @@ const EditDesignDialog: React.FC<EditDesignDialogProps> = ({ design, open, onOpe
 
             await makeEditDesignRequest(design.id, submitted, () => accessToken, login, logout);
 
-            // Compare like with like: the saved design goes through the same schema as the submitted form.
-            const saved = toFormValues(design);
-            const parsed = formDesignSchema.safeParse(saved);
-            const { changedFields, changes } = diffFields(parsed.success ? parsed.data : saved, submitted);
-            track(EVENTS.designUpdated, {
-                designId: design.id,
-                designName: submitted.name,
-                changedFields: changedFields.join(','),
-                changedCount: changedFields.length,
-                changes,
-                durationMs: Math.round(performance.now() - startedAt),
-            });
+            trackDesignUpdated(design, submitted, startedAt);
 
             dispatch({
                 type: AlertStoreActions.SHOW_ALERT,
