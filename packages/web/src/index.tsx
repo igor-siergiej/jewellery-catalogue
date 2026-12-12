@@ -183,7 +183,11 @@ const initializeApp = async () => {
     try {
         // Umami's heatmap frame has no session: serve fixtures instead of the API before anything fetches.
         // Loaded on demand so the fixtures stay out of the bundle every other visitor downloads.
-        if (isHeatmapPreview()) (await import('./heatmapPreview/installPreviewApi')).installPreviewApi();
+        if (isHeatmapPreview()) {
+            const { installPreviewApi } = await import('./heatmapPreview/installPreviewApi');
+
+            installPreviewApi();
+        }
 
         await loadConfig();
         loadTracker();
