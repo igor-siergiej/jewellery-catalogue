@@ -9,6 +9,9 @@ import { Button } from '@/components/ui/button';
 import makeEditDesignRequest from '../../api/endpoints/editDesign';
 import { AlertStoreActions } from '../../context/Alert/types';
 import { useDesignFormSupport } from '../../hooks/useDesignFormSupport';
+import { EVENTS, track } from '../../utils/analytics';
+import { errorMessageOf } from '../../utils/analytics/describe';
+import { diffFields } from '../../utils/analytics/diff';
 import { DesignForm } from '../DesignForm';
 import { ResponsiveDialog } from '../ResponsiveDialog';
 import { StateView } from '../StateView';
@@ -55,11 +58,26 @@ const EditDesignDialog: React.FC<EditDesignDialogProps> = ({ design, open, onOpe
 
     const onSubmit: SubmitHandler<FormDesign> = async (formData) => {
         setIsMakingRequest(true);
+        const startedAt = performance.now();
 
         try {
             const variants = computeFormVariants();
+            const submitted = { ...formData, variants };
 
-            await makeEditDesignRequest(design.id, { ...formData, variants }, () => accessToken, login, logout);
+            await makeEditDesignRequest(design.id, submitted, () => accessToken, login, logout);
+
+            // Compare like with like: the saved design goes through the same schema as the submitted form.
+            const saved = toFormValues(design);
+            const parsed = formDesignSchema.safeParse(saved);
+            const { changedFields, changes } = diffFields(parsed.success ? parsed.data : saved, submitted);
+            track(EVENTS.designUpdated, {
+                designId: design.id,
+                designName: submitted.name,
+                changedFields: changedFields.join(','),
+                changedCount: changedFields.length,
+                changes,
+                durationMs: Math.round(performance.now() - startedAt),
+            });
 
             dispatch({
                 type: AlertStoreActions.SHOW_ALERT,
@@ -72,6 +90,11 @@ const EditDesignDialog: React.FC<EditDesignDialogProps> = ({ design, open, onOpe
             });
             onSuccess();
         } catch (e) {
+            track(EVENTS.designUpdateFailed, {
+                designId: design.id,
+                designName: formData.name,
+                errorMessage: errorMessageOf(e),
+            });
             reportSaveError('Updating design failed', e);
         } finally {
             setIsMakingRequest(false);

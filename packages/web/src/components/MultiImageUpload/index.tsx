@@ -4,11 +4,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Image } from '@/components/Image';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { EVENTS, track } from '@/utils/analytics';
 
 interface MultiImageUploadProps {
     value: Array<File | string>;
     onChange: (images: Array<File | string>) => void;
     hasError?: boolean;
+    /** What the images are, for analytics: 'photo' or 'diagram'. */
+    kind?: string;
 }
 
 function Thumbnail({ item, onRemove }: { item: File | string; onRemove: () => void }) {
@@ -49,26 +52,44 @@ function itemKey(item: File | string, i: number): string {
     return typeof item === 'string' ? item : `file-${i}-${item.name}-${item.size}`;
 }
 
-const MultiImageUpload: React.FC<MultiImageUploadProps> = ({ value, onChange, hasError = false }) => {
+const MultiImageUpload: React.FC<MultiImageUploadProps> = ({ value, onChange, hasError = false, kind = 'photo' }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isDragging, setIsDragging] = useState(false);
 
-    const addFiles = (files: FileList | null) => {
+    const addFiles = (files: FileList | null, source: 'picker' | 'drop') => {
         if (!files) return;
         const newImages = Array.from(files).filter((f) => f.type.startsWith('image/'));
         onChange([...value, ...newImages]);
+
+        if (newImages.length) {
+            track(EVENTS.imageAdded, {
+                kind,
+                count: newImages.length,
+                fileNames: newImages.map((f) => f.name).join(', '),
+                totalSize: newImages.reduce((sum, f) => sum + f.size, 0),
+                source,
+                total: value.length + newImages.length,
+            });
+        }
     };
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => addFiles(e.target.files);
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => addFiles(e.target.files, 'picker');
 
     const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
         e.stopPropagation();
         setIsDragging(false);
-        addFiles(e.dataTransfer.files);
+        addFiles(e.dataTransfer.files, 'drop');
     };
 
     const remove = (index: number) => {
+        const item = value[index];
+        track(EVENTS.imageRemoved, {
+            kind,
+            fileName: typeof item === 'string' ? item : item.name,
+            saved: typeof item === 'string',
+            remaining: value.length - 1,
+        });
         onChange(value.filter((_, i) => i !== index));
     };
 

@@ -32,7 +32,221 @@ Code: `packages/web/src/utils/analytics/`.
 | `web_vital` | `metric` (LCP, CLS, INP, FCP, TTFB), `value`, `rating`, `delta`, `navigation_type` |
 | `copy`, `cut`, `paste`, `contextmenu`, `keyboard_shortcut`, `beforeprint`, `online`, `offline`, `pwa_installed`, `sw_update_available`, `window_resized` | clipboard text and length, the shortcut as `Ctrl+K` (modifier combinations only, never plain typing), old and new window size |
 
-Feature events fired by components (`design_viewed`, `search_performed` with the search term, `favourite_added`, the Etsy push events, ...) go through the same `track()`.
+Everything a component reports is a product event, listed below.
+
+## Product events
+
+Every event name lives in one map, `EVENTS`, in `packages/web/src/utils/analytics/events.ts`, next to `EventPayloads`, the payload type of each event. `track(EVENTS.designCreated, { ... })` only compiles for a declared event with its declared payload, so a call cannot drift from this list. To add an event: declare its payload in `EventPayloads`, add its name to `EVENTS`, call `track(EVENTS.x, ...)`, and add a row below. Payloads carry names and full values (design and material names, search text, prices, error messages), not just ids; lists are joined into one comma separated string (`materialNames: 'Silver Spacer, Amethyst Bead'`).
+
+Shared payload shapes, used in the tables as shorthand where they are spelled out:
+
+| Shape | Fields |
+|---|---|
+| design | `designId`, `designName` |
+| `*_failed` | `errorMessage` (the thrown message, such as `Response was not ok 502: Bad Gateway`) |
+| started to completed pairs | `durationMs` on the completed and failed event |
+| changed fields | `changedFields` (comma separated names), `changedCount`, and for updates `changes.<field>.from` / `changes.<field>.to` (lists and objects as JSON text, empty values left out). Computed by `diffFields` in `utils/analytics/diff.ts`: `null`, `undefined`, `''` and `[]` all count as "not set", so only real edits are listed |
+
+`design_created` reports `changedFields` against an empty form (the fields the user filled in) and the full field set (`designType`, `price`, `materialNames`, `imageCount`, `variantCount`, and so on). `design_updated` reports the fields that differ from the saved design.
+
+Not covered because the app has no such feature: duplicating a design, reordering images (photos can only be added and removed), sorting any list other than materials, deleting tasks or goals, dismissing an unmatched sale. The prompt sent to the AI is built on the server; `etsy_listing_generation_started` records its inputs (materials and photo count) and `etsy_listing_generation_completed` the full result.
+
+How dialogs are left (`dialog_closed.how`): `escape` for the Escape key, `outside` for a press on the page behind, `cancel` for a button labelled Cancel, Close, Back, No or Dismiss, `confirm` for any other button in the dialog, `close` when the app closed it itself.
+
+### Designs
+
+| Event | Payload | Fires in |
+|---|---|---|
+| `design_viewed` | designId, designName, source, designType, price, materialNames, etsyListingId | `pages/ViewDesign/index.tsx` |
+| `design_create_submitted` | designName | `pages/AddDesign/index.tsx` |
+| `design_created` | designName, designType, price, timeRequired, totalMaterialCosts, materialNames, materialCount, imageCount, variantCount, catalogueOnly, lowStockThreshold, descriptionLength, makingNotesLength, changedFields, changedCount, changes, durationMs, draftId | `pages/AddDesign/index.tsx` |
+| `design_create_failed` | designName, errorMessage | `pages/AddDesign/index.tsx` |
+| `design_updated` | designId, designName, changedFields, changedCount, changes, durationMs | `components/EditDesignDialog/index.tsx` |
+| `design_update_failed` | designId, designName, errorMessage | `components/EditDesignDialog/index.tsx` |
+| `design_deleted` | designId, designName, designType, totalQuantity | `components/DesignCard/index.tsx` |
+| `design_delete_failed` | designId, designName, errorMessage | `components/DesignCard/index.tsx` |
+| `favourite_added` | designId, designName | `components/DesignCard/index.tsx` |
+| `favourite_removed` | designId, designName | `components/DesignCard/index.tsx` |
+
+### Search, images, registration
+
+| Event | Payload | Fires in |
+|---|---|---|
+| `search_performed` | scope, results, searchQuery | `hooks/useSearchAnalytics.ts` |
+| `image_upload_started` | count, fileName, fileSize, mimeType | `components/RichTextEditor/index.tsx`, `hooks/useDraftAutosave.ts` |
+| `image_upload_completed` | count, fileName, fileSize, mimeType, durationMs | `components/RichTextEditor/index.tsx`, `hooks/useDraftAutosave.ts` |
+| `image_upload_failed` | count, fileName, fileSize, mimeType, durationMs, errorMessage | `components/RichTextEditor/index.tsx`, `hooks/useDraftAutosave.ts` |
+| `register_completed` | username | `components/RegisterForm/index.tsx` |
+| `register_failed` | username, errorMessage | `hooks/useAuthSubmit.ts` |
+
+### Etsy
+
+| Event | Payload | Fires in |
+|---|---|---|
+| `etsy_push_started` | designId, designName, listingTitle, price, tagCount, resume | `hooks/useEtsyPush.ts` |
+| `etsy_push_completed` | designId, designName, listingTitle, price, etsyListingId, durationMs | `hooks/useEtsyPush.ts` |
+| `etsy_push_failed` | designId, designName, listingTitle, price, durationMs, errorMessage | `hooks/useEtsyPush.ts` |
+| `etsy_quantity_synced` | designId, designName, quantity, etsyListingId, durationMs | `hooks/useEtsySyncQuantity.ts` |
+| `etsy_quantity_sync_failed` | designId, designName, durationMs, errorMessage | `hooks/useEtsySyncQuantity.ts` |
+| `etsy_listing_imported` | action (created/linked), etsyListingId, listingTitle, designId, designName, variantWarnings, durationMs | `hooks/useEtsyReconcile.ts` |
+| `etsy_listing_import_failed` | action (created/linked), etsyListingId, listingTitle, designId, designName, durationMs, errorMessage | `hooks/useEtsyReconcile.ts` |
+| `etsy_listing_generation_started` | designId, designName, materialNames, imageCount | `hooks/useGenerateEtsyListing.ts` |
+| `etsy_listing_generation_completed` | designId, designName, durationMs, listingTitle, titleLength, description, descriptionLength, tagCount, tags | `hooks/useGenerateEtsyListing.ts` |
+| `etsy_listing_generation_failed` | designId, designName, durationMs, errorMessage | `hooks/useGenerateEtsyListing.ts` |
+| `etsy_listing_generation_resolved` | designId, designName, outcome (accepted/edited), editedFields | `components/EtsyPushDialog/index.tsx` |
+| `listing_copy_proposed` | etsyListingId, listingTitle, proposedTitle, proposedTags, durationMs | `components/ListingCopyRefresh/index.tsx` |
+| `listing_copy_proposal_failed` | etsyListingId, listingTitle, durationMs, errorMessage | `components/ListingCopyRefresh/index.tsx` |
+| `listing_copy_accepted` | etsyListingId, listingTitle, proposedTitle, durationMs | `components/ListingCopyRefresh/index.tsx` |
+| `listing_copy_accept_failed` | etsyListingId, listingTitle, durationMs, errorMessage | `components/ListingCopyRefresh/index.tsx` |
+| `listing_copy_skipped` | etsyListingId, listingTitle | `components/ListingCopyRefresh/index.tsx` |
+
+### Generic: what the user saw
+
+| Event | Payload | Fires in |
+|---|---|---|
+| `toast_shown` | type, title, text | `context/Alert/index.tsx` |
+| `empty_state_shown` | title, body | `components/StateView/index.tsx` |
+| `validation_error` | field, message | `components/AuthFormBase/index.tsx`, `components/ui/form.tsx` |
+| `dialog_opened` | dialog | `hooks/useDialogAnalytics.ts` |
+| `dialog_closed` | dialog, how (confirm/cancel/escape/outside/close), openMs | `hooks/useDialogAnalytics.ts` |
+
+### Account
+
+| Event | Payload | Fires in |
+|---|---|---|
+| `login_completed` | username | `components/LoginForm/index.tsx` |
+| `login_failed` | username, errorMessage | `hooks/useAuthSubmit.ts` |
+| `logout` | (none) | `components/UserInfo/index.tsx` |
+
+### Materials, stock and prices
+
+| Event | Payload | Fires in |
+|---|---|---|
+| `material_created` | Omit<MaterialDetails, 'materialId'>, packs, durationMs | `pages/AddMaterial/index.tsx` |
+| `material_create_failed` | materialName, materialType, errorMessage | `pages/AddMaterial/index.tsx` |
+| `material_updated` | materialId, materialName, changedFields, changedCount, changes, materialType, priceChanged, affectedDesignsCount, durationMs | `components/MaterialUpdateForm/index.tsx` |
+| `material_update_failed` | materialId, materialName, materialType, errorMessage | `components/MaterialUpdateForm/index.tsx` |
+| `material_deleted` | materialId, materialName, materialType, brand, materialCode, purchaseUrl, pricePerPack, packSize, quantity, lowStockThreshold | `components/MaterialsLedger/index.tsx` |
+| `material_delete_failed` | materialId, materialName, materialType, errorMessage | `components/MaterialsLedger/index.tsx` |
+| `material_stock_changed` | materialId, materialName, materialType, from, to, addedPacks | `components/MaterialUpdateForm/index.tsx` |
+| `material_price_changed` | materialId, materialName, materialType, from, to, affectedDesignsCount | `components/MaterialUpdateForm/index.tsx` |
+| `material_prices_recalculated` | materialId, materialName, updated, total, durationMs | `components/MaterialUpdateForm/index.tsx` |
+| `material_prices_recalculate_failed` | materialId, materialName, durationMs, errorMessage | `components/MaterialUpdateForm/index.tsx` |
+| `material_prices_recalculate_skipped` | materialId, materialName, affectedDesignsCount | `components/MaterialUpdateForm/index.tsx` |
+| `material_buy_clicked` | materialId, materialName, purchaseUrl | `components/MaterialsLedger/MaterialRowMenu.tsx` |
+| `materials_list_shown` | count, wireCount, beadCount, chainCount, earHookCount, lowStockCount, lowStockNames | `pages/Materials/index.tsx` |
+| `materials_page_changed` | from, to, pageSize, totalPages | `components/MaterialsTable/index.tsx` |
+| `materials_page_size_changed` | from, to | `components/MaterialsTable/index.tsx` |
+| `low_stock_materials_shown` | count, names | `components/StockSidePanel/index.tsx` |
+| `stock_overview_shown` | designCount, outOfStockCount, outOfStockNames, lowStockCount, lowStockNames, producibleCount, producibleNames, notOnEtsyCount | `pages/Home/index.tsx` |
+| `design_produced` | designId, designName, variantId, variantName, quantity, from, to, materialsUsed, durationMs | `components/InventoryDialog/index.tsx` |
+| `design_produce_failed` | designId, designName, variantId, variantName, quantity, errorMessage | `components/InventoryDialog/index.tsx` |
+| `design_produce_blocked` | designId, designName, variantId, variantName, quantity, reason (no_variant/not_enough_materials), canMake | `components/InventoryDialog/index.tsx` |
+| `design_stock_set` | designId, designName, variantId, variantName, from, to, durationMs | `components/InventoryDialog/index.tsx` |
+| `design_stock_set_failed` | designId, designName, variantId, variantName, to, errorMessage | `components/InventoryDialog/index.tsx` |
+| `inventory_variant_selected` | designId, designName, variantId, variantName, inStock, price | `components/InventoryDialog/index.tsx` |
+| `margin_shown` | designName, price, materialCost, labourCost, totalCost, profitAmount, marginPercent, configuredMarginPercent, hourlyWage, timeRequired | `components/PriceBreakdown/index.tsx` |
+| `design_price_edited` | designName, from, to, materialCost, labourCost, marginPercent | `components/DesignForm/sections/PriceSection.tsx` |
+| `suggested_price_used` | designName, suggested, from | `components/DesignForm/sections/PriceSection.tsx` |
+| `price_advice_requested` | designId | `components/PriceAdvice/index.tsx` |
+| `price_advice_completed` | designId, low, high, recommended, formulaPrice, materialCost, durationMs | `components/PriceAdvice/index.tsx` |
+| `price_advice_failed` | designId, durationMs, errorMessage | `components/PriceAdvice/index.tsx` |
+| `design_material_added` | materialId, materialName, required | `components/AddMaterialsTable/index.tsx` |
+| `design_material_changed` | materialId, materialName, from, to | `components/AddMaterialsTable/index.tsx` |
+| `design_material_removed` | materialId, materialName, required | `components/AddMaterialsTable/index.tsx` |
+| `variation_group_added` | groupCount | `components/VariationGroupBuilder/index.tsx` |
+| `variation_group_removed` | groupName, optionCount, groupCount | `components/VariationGroupBuilder/index.tsx` |
+| `variation_option_added` | groupName, materialName, optionCount | `components/VariationGroupBuilder/index.tsx` |
+| `variation_option_removed` | groupName, materialName, optionCount | `components/VariationGroupBuilder/index.tsx` |
+| `shopping_list_built` | count, designNames, items, totalQuantity, materialCount, materialNames, toBuyCount, toBuyNames, totalCost, durationMs | `pages/ShoppingList/index.tsx` |
+| `shopping_list_build_failed` | count, designNames, items, durationMs, errorMessage | `pages/ShoppingList/index.tsx` |
+| `shopping_list_item_added` | designId, designName, rowCount | `pages/ShoppingList/index.tsx` |
+| `shopping_list_item_removed` | designId, designName, variantName, quantity, rowCount | `pages/ShoppingList/index.tsx` |
+| `shopping_list_item_changed` | designId, designName, field (design/variant/quantity), from: string \| number, to: string \| number | `pages/ShoppingList/index.tsx` |
+| `shopping_list_copied` | lineCount, toBuyCount, totalCost | `pages/ShoppingList/index.tsx` |
+| `shopping_list_csv_downloaded` | lineCount, toBuyCount, totalCost | `pages/ShoppingList/index.tsx` |
+| `shopping_list_material_link_clicked` | materialId, materialName, purchaseUrl, packsToBuy | `pages/ShoppingList/index.tsx` |
+
+### Board, settings, Etsy connection, sales
+
+| Event | Payload | Fires in |
+|---|---|---|
+| `list_filter_changed` | scope, filter, from, to, results | `components/MaterialsTable/index.tsx`, `components/SalesDashboard/index.tsx`, `pages/Board/index.tsx`, `pages/Designs/index.tsx` |
+| `list_sort_changed` | scope, sort, direction | `components/MaterialsTable/index.tsx` |
+| `board_card_moved` | cardType (task), cardId, title, from, to, completed, durationMs | `pages/Board/index.tsx` |
+| `board_task_completed` | cardId, title, subject, importance | `pages/Board/index.tsx` |
+| `board_card_created` | cardType (task/goal), title, subject, importance, recurrence, dueDate, checklistCount, descriptionLength, targetValue, unit, source, targetDate, durationMs | `components/GoalProgress/AddGoalDialog.tsx`, `components/TaskBoard/AddTaskDialog.tsx` |
+| `board_card_updated` | cardType (task/goal), cardId, title, durationMs, changedFields, changedCount, changes | `components/GoalProgress/EditGoalDialog.tsx`, `components/TaskBoard/EditTaskDialog.tsx` |
+| `board_card_save_failed` | cardType (task/goal), action (create/update/move/favourite/checklist), cardId, title, errorMessage | `components/BoardForm/index.tsx`, `pages/Board/index.tsx` |
+| `board_card_favourited` | cardType (task/goal), cardId, title, favourite | `pages/Board/index.tsx` |
+| `board_checklist_item_toggled` | taskId, taskTitle, itemId, itemText, done, doneCount, totalCount | `pages/Board/index.tsx` |
+| `goal_synced` | goalId, title, source, currentValue, durationMs | `components/GoalProgress/index.tsx` |
+| `goal_sync_failed` | goalId, title, source, durationMs, errorMessage | `components/GoalProgress/index.tsx` |
+| `setting_changed` | key, from: string \| number \| boolean, to: string \| number \| boolean | `pages/Settings/index.tsx` |
+| `settings_saved` | changedFields, changedCount, changes, durationMs | `pages/Settings/index.tsx` |
+| `settings_save_failed` | errorMessage | `pages/Settings/index.tsx` |
+| `prices_recalculate_started` | trigger (save/standalone), designCount | `pages/Settings/index.tsx` |
+| `prices_recalculate_completed` | trigger (save/standalone), updated, total, durationMs | `pages/Settings/index.tsx` |
+| `prices_recalculate_failed` | trigger (save/standalone), durationMs, errorMessage | `pages/Settings/index.tsx` |
+| `etsy_taxonomy_picked` | designType, taxonomyId, taxonomyName, previousId | `pages/Settings/index.tsx` |
+| `etsy_shipping_profile_chosen` | shippingProfileId, shippingProfileName, auto | `pages/Settings/index.tsx` |
+| `etsy_description_template_edited` | length, previousLength, template | `pages/Settings/index.tsx` |
+| `etsy_connect_started` | reconnect | `hooks/useEtsyConnection.ts` |
+| `etsy_connect_completed` | (none) | `pages/Settings/index.tsx` |
+| `etsy_connect_failed` | errorMessage, stage (start/redirect) | `hooks/useEtsyConnection.ts`, `pages/Settings/index.tsx` |
+| `etsy_disconnected` | shopName | `hooks/useEtsyConnection.ts` |
+| `etsy_disconnect_failed` | shopName, errorMessage | `hooks/useEtsyConnection.ts` |
+| `unmatched_etsy_sales_shown` | count, titles, transactionIds | `components/UnmatchedEtsySales/index.tsx` |
+| `etsy_listing_link_started` | etsyListingId, listingTitle | `pages/Listings/index.tsx` |
+
+### Drafts, images, rich text, sections
+
+| Event | Payload | Fires in |
+|---|---|---|
+| `draft_saved` | draftType, draftId, name, created, fieldsFilled, filledFields, hasImage, durationMs | `hooks/useDraftAutosave.ts` |
+| `draft_save_failed` | draftType, draftId, name, durationMs, errorMessage | `hooks/useDraftAutosave.ts` |
+| `draft_restored` | draftType, draftId, name, fieldsFilled, filledFields, hasImage | `hooks/useDraftPage.ts` |
+| `draft_restore_failed` | draftType, draftId, errorMessage | `hooks/useDraftPage.ts` |
+| `draft_discarded` | draftType, draftId, name, reason | `hooks/useDraftAutosave.ts`, `pages/Designs/index.tsx` |
+| `image_added` | kind, count, fileNames, totalSize, source (picker/drop), total | `components/MultiImageUpload/index.tsx` |
+| `image_removed` | kind, fileName, saved, remaining | `components/MultiImageUpload/index.tsx` |
+| `image_viewed` | imageKey, imageAlt, title, index, count | `components/ImageLightbox/index.tsx` |
+| `rich_text_formatted` | action, active | `components/RichTextEditor/index.tsx` |
+| `rich_text_edited` | length, words, durationMs | `components/RichTextEditor/index.tsx` |
+| `section_toggled` | section, open | `components/DesignForm/sections/MoreOptions.tsx` |
+| `data_exported` | export, fileName, sizeBytes, durationMs | `components/DataExport/index.tsx` |
+| `data_export_failed` | export, durationMs, errorMessage | `components/DataExport/index.tsx` |
+| `tag_added` | tag, count | `components/TagInput/index.tsx` |
+| `tag_removed` | tag, count | `components/TagInput/index.tsx` |
+| `app_update_checked` | result, durationMs | `contexts/PWAContext.tsx` |
+| `app_update_started` | (none) | `contexts/PWAContext.tsx` |
+| `app_update_dismissed` | (none) | `contexts/PWAContext.tsx` |
+
+## Funnels to build in Umami
+
+| Funnel | Steps |
+|---|---|
+| Add a design | `route_changed` to `/addDesign` -> `draft_saved` -> `design_create_submitted` -> `design_created` |
+| Design to Etsy | `design_created` -> `design_viewed` -> `dialog_opened` (`dialog` = Send to Etsy) -> `etsy_push_started` -> `etsy_push_completed` |
+| AI listing copy | `etsy_listing_generation_started` -> `etsy_listing_generation_completed` -> `etsy_listing_generation_resolved` -> `etsy_push_completed` |
+| Import from Etsy | `etsy_listing_link_started` -> `etsy_listing_imported` |
+| Restock | `low_stock_materials_shown` -> `shopping_list_built` -> `shopping_list_material_link_clicked` -> `material_stock_changed` |
+| Produce | `design_viewed` -> `dialog_opened` (`dialog` = Manage inventory) -> `design_produced` |
+| Connect Etsy | `etsy_connect_started` -> `etsy_connect_completed` |
+| Sign up | `register_completed` -> `design_created` |
+
+## Questions this data should answer
+
+- Where do design drafts stall? Compare `draft_saved` fields (`filledFields`) with `design_created`, and look at `draft_discarded` and `draft_restored`.
+- Which fields change most when a design is edited (`design_updated.changedFields`), and does the price move after the margin is shown (`margin_shown`, `design_price_edited`, `suggested_price_used`)?
+- Which materials go into designs that get listed, and which low-stock materials are restocked (`material_stock_changed`) versus ignored?
+- How often is AI copy used as written, edited, or discarded (`etsy_listing_generation_resolved.outcome`), and how long does it take (`durationMs`)?
+- Why do Etsy pushes fail (`etsy_push_failed.errorMessage`), and how long do successful ones take?
+- Which forms fail validation, on which field and message (`validation_error`), and which toasts and empty states do people hit (`toast_shown`, `empty_state_shown`)?
+- Which dialogs are opened and cancelled without confirming (`dialog_closed.how`)?
+- Which board columns do cards move between, how long do they sit (`board_card_moved`), and which settings are changed (`setting_changed`)?
+- What do searches look for and find nothing (`search_performed.searchQuery` with `results` 0)?
+- Which screens are slow or broken (`api_request.duration_ms`, `error_message`, `js_error`)?
 
 ## Passwords
 

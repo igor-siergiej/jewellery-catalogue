@@ -2,7 +2,7 @@ import { useAuth } from '@imapps/web-utils';
 import type { Design, ShoppingListLine, ShoppingList as ShoppingListResult } from '@jewellery-catalogue/types';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Copy, Download, Plus, ShoppingCart, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { getDesignsQuery } from '@/api/endpoints/getDesigns';
@@ -15,7 +15,8 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ADD_DESIGN_PAGE } from '@/constants/routes';
 import { cn } from '@/lib/utils';
-import { track } from '@/utils/analytics';
+import { EVENTS, track } from '@/utils/analytics';
+import { errorMessageOf } from '@/utils/analytics/describe';
 
 interface TargetRow {
     key: number;
@@ -75,6 +76,34 @@ const toCsv = (list: ShoppingListResult) =>
         .map((row) => row.map(csvCell).join(','))
         .join('\n');
 
+const describeTargets = (targets: TargetRow[], designsById: Map<string, Design>) => {
+    const named = targets.map((t) => {
+        const design = designsById.get(t.designId);
+        const variant = design?.variants?.find((v) => v.id === t.variantId)?.name;
+
+        return {
+            name: design?.name ?? t.designId,
+            label: `${design?.name ?? t.designId}${variant ? ` (${variant})` : ''} x${t.quantity}`,
+        };
+    });
+
+    return {
+        count: targets.length,
+        designNames: [...new Set(named.map((n) => n.name))].join(', '),
+        items: named.map((n) => n.label).join(', '),
+    };
+};
+
+const describeList = (list: ShoppingListResult) => {
+    const toBuy = list.lines.filter((l) => l.packsToBuy > 0);
+
+    return {
+        lineCount: list.lines.length,
+        toBuyCount: toBuy.length,
+        totalCost: list.totalCost,
+    };
+};
+
 const downloadCsv = (list: ShoppingListResult) => {
     const url = URL.createObjectURL(new Blob([toCsv(list)], { type: 'text/csv' }));
     const link = document.createElement('a');
@@ -88,6 +117,14 @@ const MaterialName = ({ line }: { line: ShoppingListLine }) =>
     line.purchaseUrl ? (
         <a
             href={line.purchaseUrl}
+            onClick={() =>
+                track(EVENTS.shoppingListMaterialLinkClicked, {
+                    materialId: line.materialId,
+                    materialName: line.name,
+                    purchaseUrl: line.purchaseUrl,
+                    packsToBuy: line.packsToBuy,
+                })
+            }
             target="_blank"
             rel="noopener noreferrer"
             title={line.name}
@@ -104,6 +141,8 @@ const ShoppingList = () => {
     const [rows, setRows] = useState<TargetRow[]>([]);
     const [nextKey, setNextKey] = useState(1);
     const [copied, setCopied] = useState(false);
+    // The quantity as it was when the field got focus: changes are reported when it loses focus.
+    const quantityAtFocus = useRef(new Map<number, number>());
 
     const designsQuery = useQuery({
         ...getDesignsQuery(() => accessToken, login, logout),
@@ -111,6 +150,7 @@ const ShoppingList = () => {
     });
 
     const designs = designsQuery.data;
+    const designsById = new Map<string, Design>((designs ?? []).map((d: Design) => [d.id, d]));
 
     const buildList = useMutation({
         mutationFn: (targets: TargetRow[]) =>
@@ -126,8 +166,27 @@ const ShoppingList = () => {
                 login,
                 logout
             ),
-        onSuccess: (_result, targets) => {
-            track('shopping_list_built', { count: targets.length });
+        onMutate: () => performance.now(),
+        onSuccess: (result, targets, startedAt) => {
+            const toBuy = result.lines.filter((l) => l.packsToBuy > 0);
+
+            track(EVENTS.shoppingListBuilt, {
+                ...describeTargets(targets, designsById),
+                totalQuantity: targets.reduce((sum, t) => sum + t.quantity, 0),
+                materialCount: result.lines.length,
+                materialNames: result.lines.map((l) => l.name).join(', '),
+                toBuyCount: toBuy.length,
+                toBuyNames: toBuy.map((l) => l.name).join(', '),
+                totalCost: result.totalCost,
+                durationMs: Math.round(performance.now() - startedAt),
+            });
+        },
+        onError: (error, targets, startedAt) => {
+            track(EVENTS.shoppingListBuildFailed, {
+                ...describeTargets(targets, designsById),
+                durationMs: Math.round(performance.now() - (startedAt ?? performance.now())),
+                errorMessage: errorMessageOf(error),
+            });
         },
     });
 
@@ -147,8 +206,6 @@ const ShoppingList = () => {
         );
     }
 
-    const designsById = new Map<string, Design>(designs.map((d: Design) => [d.id, d]));
-
     const updateRow = (key: number, changes: Partial<TargetRow>) =>
         setRows((current) => current.map((r) => (r.key === key ? { ...r, ...changes } : r)));
 
@@ -156,6 +213,7 @@ const ShoppingList = () => {
         const first = designs[0];
 
         if (!first) return;
+        track(EVENTS.shoppingListItemAdded, { designId: first.id, designName: first.name, rowCount: rows.length + 1 });
         setRows((current) => [
             ...current,
             { key: nextKey, designId: first.id, variantId: first.variants?.[0]?.id ?? '', quantity: 1 },
@@ -169,8 +227,36 @@ const ShoppingList = () => {
     const handleCopy = async () => {
         if (!list) return;
         await navigator.clipboard.writeText(toText(list));
+        track(EVENTS.shoppingListCopied, describeList(list));
         setCopied(true);
     };
+
+    const removeRow = (row: TargetRow) => {
+        const design = designsById.get(row.designId);
+
+        track(EVENTS.shoppingListItemRemoved, {
+            designId: row.designId,
+            designName: design?.name ?? row.designId,
+            variantName: design?.variants?.find((v) => v.id === row.variantId)?.name,
+            quantity: row.quantity,
+            rowCount: rows.length - 1,
+        });
+        setRows((current) => current.filter((r) => r.key !== row.key));
+    };
+
+    const trackItemChange = (
+        row: TargetRow,
+        field: 'design' | 'variant' | 'quantity',
+        from: string | number,
+        to: string | number
+    ) =>
+        track(EVENTS.shoppingListItemChanged, {
+            designId: row.designId,
+            designName: designsById.get(row.designId)?.name ?? row.designId,
+            field,
+            from,
+            to,
+        });
 
     return (
         <div className="space-y-6 p-4 md:p-6">
@@ -225,6 +311,12 @@ const ShoppingList = () => {
                                         value={row.designId}
                                         onChange={(e) => {
                                             const next = designsById.get(e.target.value);
+                                            trackItemChange(
+                                                row,
+                                                'design',
+                                                design?.name ?? row.designId,
+                                                next?.name ?? e.target.value
+                                            );
                                             updateRow(row.key, {
                                                 designId: e.target.value,
                                                 variantId: next?.variants?.[0]?.id ?? '',
@@ -245,7 +337,16 @@ const ShoppingList = () => {
                                             id={`variant-${row.key}`}
                                             className={SELECT_CLASS}
                                             value={row.variantId}
-                                            onChange={(e) => updateRow(row.key, { variantId: e.target.value })}
+                                            onChange={(e) => {
+                                                const next = variants.find((v) => v.id === e.target.value);
+                                                trackItemChange(
+                                                    row,
+                                                    'variant',
+                                                    variants.find((v) => v.id === row.variantId)?.name ?? row.variantId,
+                                                    next?.name ?? e.target.value
+                                                );
+                                                updateRow(row.key, { variantId: e.target.value });
+                                            }}
                                         >
                                             {variants.map((v) => (
                                                 <option key={v.id} value={v.id}>
@@ -263,6 +364,14 @@ const ShoppingList = () => {
                                         min={1}
                                         className="h-11 md:h-9"
                                         value={row.quantity}
+                                        onFocus={() => quantityAtFocus.current.set(row.key, row.quantity)}
+                                        onBlur={() => {
+                                            const from = quantityAtFocus.current.get(row.key);
+
+                                            if (from !== undefined && from !== row.quantity) {
+                                                trackItemChange(row, 'quantity', from, row.quantity);
+                                            }
+                                        }}
                                         onChange={(e) => updateRow(row.key, { quantity: Number(e.target.value) })}
                                     />
                                 </div>
@@ -271,7 +380,7 @@ const ShoppingList = () => {
                                     size="icon"
                                     className="size-11 justify-self-end sm:justify-self-auto md:size-9"
                                     aria-label={`Remove ${designsById.get(row.designId)?.name ?? 'item'}`}
-                                    onClick={() => setRows((current) => current.filter((r) => r.key !== row.key))}
+                                    onClick={() => removeRow(row)}
                                 >
                                     <Trash2 className="h-4 w-4" />
                                 </Button>
@@ -315,7 +424,13 @@ const ShoppingList = () => {
                             <Button variant="outline" onClick={handleCopy}>
                                 <Copy className="h-4 w-4" /> {copied ? 'Copied' : 'Copy'}
                             </Button>
-                            <Button variant="outline" onClick={() => downloadCsv(list)}>
+                            <Button
+                                variant="outline"
+                                onClick={() => {
+                                    track(EVENTS.shoppingListCsvDownloaded, describeList(list));
+                                    downloadCsv(list);
+                                }}
+                            >
                                 <Download className="h-4 w-4" /> Download CSV
                             </Button>
                         </div>

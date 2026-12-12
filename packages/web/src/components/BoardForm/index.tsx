@@ -8,6 +8,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 
 import { useAlert } from '../../context/Alert';
 import { AlertStoreActions } from '../../context/Alert/types';
+import { EVENTS, track } from '../../utils/analytics';
+import { errorMessageOf } from '../../utils/analytics/describe';
 import { ResponsiveDialog } from '../ResponsiveDialog';
 
 export const Field = ({ id, label, children }: { id: string; label: string; children: React.ReactNode }) => (
@@ -83,17 +85,22 @@ export const DateField: React.FC<{
 );
 
 /** Runs a save, tracking the submitting flag and showing an error alert if it throws. */
-export const useSaveSubmit = (errorTitle: string) => {
+export const useSaveSubmit = (
+    errorTitle: string,
+    failure: { cardType: 'task' | 'goal'; action: 'create' | 'update' }
+) => {
     const { dispatch } = useAlert();
     const [submitting, setSubmitting] = useState(false);
 
-    const run = async (save: () => Promise<void>) => {
+    const run = async (save: () => Promise<void>, card: { cardId?: string; title?: string } = {}) => {
         setSubmitting(true);
 
         try {
             await save();
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Unknown error';
+
+            track(EVENTS.boardCardSaveFailed, { ...failure, ...card, errorMessage: errorMessageOf(e) });
 
             dispatch({
                 type: AlertStoreActions.SHOW_ALERT,

@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff } from 'lucide-react';
 import type React from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { ZodSchema } from 'zod';
 
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthSubmit } from '@/hooks/useAuthSubmit';
+import { EVENTS, track } from '@/utils/analytics';
 
 type AuthFormFields = { username: string; password: string };
 
@@ -19,7 +20,7 @@ interface AuthFormBaseProps {
     submitLabel: string;
     loadingLabel: string;
     passwordAutoComplete: string;
-    onSuccess?: () => void;
+    onSuccess?: (username: string) => void;
 }
 
 // fallow-ignore-next-line complexity
@@ -39,6 +40,17 @@ export const AuthFormBase: React.FC<AuthFormBaseProps> = ({
     } = useForm<AuthFormFields>({
         resolver: zodResolver(schema),
     });
+
+    const usernameError = errors.username?.message;
+    const passwordError = errors.password?.message;
+
+    useEffect(() => {
+        if (usernameError) track(EVENTS.validationError, { field: 'username', message: usernameError });
+    }, [usernameError]);
+
+    useEffect(() => {
+        if (passwordError) track(EVENTS.validationError, { field: 'password', message: passwordError });
+    }, [passwordError]);
 
     const [showPassword, setShowPassword] = useState(false);
     const { isLoading, onSubmit } = useAuthSubmit(endpoint, errorTitle, onSuccess);

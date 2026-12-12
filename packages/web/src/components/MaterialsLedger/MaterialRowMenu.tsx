@@ -9,6 +9,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useMenuAction } from '@/hooks/useMenuAction';
+import { EVENTS, track } from '@/utils/analytics';
 
 export interface MaterialRowActions {
     onEdit: (material: Material) => void;
@@ -45,7 +46,14 @@ export function MaterialRowMenu({
             <DropdownMenuContent align="end" onCloseAutoFocus={menuAction.onCloseAutoFocus}>
                 <DropdownMenuItem
                     disabled={!material.purchaseUrl}
-                    onSelect={() => openPurchaseUrl(material.purchaseUrl)}
+                    onSelect={() => {
+                        track(EVENTS.materialBuyClicked, {
+                            materialId: material.id,
+                            materialName: material.name,
+                            purchaseUrl: material.purchaseUrl,
+                        });
+                        openPurchaseUrl(material.purchaseUrl);
+                    }}
                 >
                     <ShoppingBasket /> Buy
                 </DropdownMenuItem>

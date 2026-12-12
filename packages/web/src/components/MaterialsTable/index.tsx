@@ -20,6 +20,7 @@ import { useSearch } from '@/context/SearchContext';
 import { useSearchAnalytics } from '@/hooks/useSearchAnalytics';
 import { type MaterialColumnKey, type MaterialTab, sortValue } from '@/lib/materialColumns';
 import { cn } from '@/lib/utils';
+import { EVENTS, track } from '@/utils/analytics';
 
 interface IMaterialTableProps {
     materials: Array<Material>;
@@ -178,28 +179,47 @@ const MaterialsTable: React.FC<IMaterialTableProps> = ({ materials, onMaterialUp
     const effectivePage = Math.min(currentPage, Math.max(0, totalPages - 1));
 
     const handleSort = (key: MaterialColumnKey) => {
-        if (sortKey === key) {
-            setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-        } else {
-            setSortKey(key);
-            setSortDirection('asc');
-        }
+        const direction = sortKey === key && sortDirection === 'asc' ? 'desc' : 'asc';
 
+        setSortKey(key);
+        setSortDirection(direction);
         setCurrentPage(0);
+        track(EVENTS.listSortChanged, { scope: 'materials', sort: key, direction });
+    };
+
+    const goToPage = (page: number) => {
+        track(EVENTS.materialsPageChanged, {
+            from: effectivePage + 1,
+            to: page + 1,
+            pageSize,
+            totalPages,
+        });
+        setCurrentPage(page);
+    };
+
+    const handlePageSize = (size: number) => {
+        track(EVENTS.materialsPageSizeChanged, { from: pageSize, to: size });
+        setPageSize(size);
     };
 
     const goToNextPage = (totalMaterials: number) => {
         const pages = Math.ceil(totalMaterials / pageSize);
 
-        if (currentPage < pages - 1) {
-            setCurrentPage(currentPage + 1);
-        }
+        if (currentPage < pages - 1) goToPage(currentPage + 1);
     };
 
     const goToPreviousPage = () => {
-        if (currentPage > 0) {
-            setCurrentPage(currentPage - 1);
-        }
+        if (currentPage > 0) goToPage(currentPage - 1);
+    };
+
+    const handleTabChange = (value: MaterialTab) => {
+        const results =
+            value === 'all' ? filteredMaterials.length : filteredMaterials.filter((m) => m.type === value).length;
+
+        track(EVENTS.listFilterChanged, { scope: 'materials', filter: 'type', from: tab, to: value, results });
+        setTab(value);
+        setCurrentPage(0);
+        setSortKey(null);
     };
 
     if (materials.length === 0) {
@@ -227,11 +247,7 @@ const MaterialsTable: React.FC<IMaterialTableProps> = ({ materials, onMaterialUp
     return (
         <Tabs
             value={tab}
-            onValueChange={(value) => {
-                setTab(value as MaterialTab);
-                setCurrentPage(0);
-                setSortKey(null);
-            }}
+            onValueChange={(value) => handleTabChange(value as MaterialTab)}
             className="min-w-0 space-y-4"
         >
             <TabsList className={cn(UNDERLINE_TAB_LIST_CLASS, 'max-w-full')}>
@@ -260,11 +276,11 @@ const MaterialsTable: React.FC<IMaterialTableProps> = ({ materials, onMaterialUp
                     totalMaterials={tabMaterials.length}
                     currentPage={effectivePage}
                     pageSize={pageSize}
-                    setPageSize={setPageSize}
+                    setPageSize={handlePageSize}
                     setCurrentPage={setCurrentPage}
                     goToNextPage={goToNextPage}
                     goToPreviousPage={goToPreviousPage}
-                    goToPage={setCurrentPage}
+                    goToPage={goToPage}
                 />
             </TabsContent>
         </Tabs>

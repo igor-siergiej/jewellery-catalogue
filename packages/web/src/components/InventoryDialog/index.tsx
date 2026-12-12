@@ -28,6 +28,9 @@ import {
     type MaterialAvailability,
 } from '@/lib/materialAvailability';
 import { cn, pluralise } from '@/lib/utils';
+import { EVENTS, track } from '@/utils/analytics';
+import { errorMessageOf } from '@/utils/analytics/describe';
+import { variantName } from '@/utils/materialAnalytics';
 
 interface InventoryDialogProps {
     design: Design;
@@ -73,7 +76,7 @@ const InventoryDialogContent: React.FC<InventoryDialogProps> = ({ design, open, 
     const hasVariants = (design.variants?.length ?? 0) > 0;
     const [stockValue, setStockValue] = useState<number | ''>('');
     const [isSettingStock, setIsSettingStock] = useState(false);
-    const { sync: syncEtsyQuantity, isSyncing: isSyncingEtsyQuantity } = useEtsySyncQuantity(design.id);
+    const { sync: syncEtsyQuantity, isSyncing: isSyncingEtsyQuantity } = useEtsySyncQuantity(design);
 
     const selectedVariant = design.variants?.find((v) => v.id === selectedVariantId);
     const currentStockForSelection = hasVariants ? (selectedVariant?.totalQuantity ?? 0) : design.totalQuantity;
@@ -136,8 +139,33 @@ const InventoryDialogContent: React.FC<InventoryDialogProps> = ({ design, open, 
         }));
     }, [addQuantity, allMaterialAvailability]);
 
+    const stockRef = {
+        designId: design.id,
+        designName: design.name,
+        variantId: selectedVariantId,
+        variantName: variantName(design, selectedVariantId),
+    };
+
+    const handleSelectVariant = (variantId: string) => {
+        const variant = design.variants?.find((v) => v.id === variantId);
+
+        if (variant) {
+            track(EVENTS.inventoryVariantSelected, {
+                designId: design.id,
+                designName: design.name,
+                variantId,
+                variantName: variant.name,
+                inStock: variant.totalQuantity,
+                price: variant.price,
+            });
+        }
+
+        setSelectedVariantId(variantId);
+    };
+
     const onSubmit = async (data: UpdateDesign) => {
         if (hasVariants && !selectedVariantId) {
+            track(EVENTS.designProduceBlocked, { ...stockRef, quantity: data.addQuantity, reason: 'no_variant' });
             dispatch({
                 type: AlertStoreActions.SHOW_ALERT,
                 payload: {
@@ -152,6 +180,12 @@ const InventoryDialogContent: React.FC<InventoryDialogProps> = ({ design, open, 
         }
 
         if (data.addQuantity && data.addQuantity > maxCanProduce) {
+            track(EVENTS.designProduceBlocked, {
+                ...stockRef,
+                quantity: data.addQuantity,
+                reason: 'not_enough_materials',
+                canMake: maxCanProduce,
+            });
             dispatch({
                 type: AlertStoreActions.SHOW_ALERT,
                 payload: {
@@ -166,6 +200,7 @@ const InventoryDialogContent: React.FC<InventoryDialogProps> = ({ design, open, 
         }
 
         setIsUpdating(true);
+        const startedAt = performance.now();
 
         try {
             await makeUpdateDesignRequest(
@@ -176,9 +211,29 @@ const InventoryDialogContent: React.FC<InventoryDialogProps> = ({ design, open, 
                 logout
             );
 
+            const quantity = data.addQuantity;
+
+            if (quantity) {
+                track(EVENTS.designProduced, {
+                    ...stockRef,
+                    quantity,
+                    from: currentStockForSelection,
+                    to: currentStockForSelection + quantity,
+                    materialsUsed: allMaterialAvailability
+                        .map((ma) => `${ma.material.name}: ${formatAmount(ma.required * quantity)} ${ma.unit}`)
+                        .join(', '),
+                    durationMs: Math.round(performance.now() - startedAt),
+                });
+            }
+
             showSuccess(dispatch, 'Design inventory updated');
             onSuccess();
         } catch (e) {
+            track(EVENTS.designProduceFailed, {
+                ...stockRef,
+                quantity: data.addQuantity,
+                errorMessage: errorMessageOf(e),
+            });
             showError(dispatch, 'Error updating design', e);
         } finally {
             setIsUpdating(false);
@@ -191,6 +246,7 @@ const InventoryDialogContent: React.FC<InventoryDialogProps> = ({ design, open, 
         if (!stockCanBeSet) return;
 
         setIsSettingStock(true);
+        const startedAt = performance.now();
 
         try {
             await makeUpdateDesignRequest(
@@ -201,10 +257,21 @@ const InventoryDialogContent: React.FC<InventoryDialogProps> = ({ design, open, 
                 logout
             );
 
+            track(EVENTS.designStockSet, {
+                ...stockRef,
+                from: currentStockForSelection,
+                to: stockValue as number,
+                durationMs: Math.round(performance.now() - startedAt),
+            });
             showSuccess(dispatch, 'Stock updated');
             setStockValue('');
             onSuccess();
         } catch (e) {
+            track(EVENTS.designStockSetFailed, {
+                ...stockRef,
+                to: stockValue as number,
+                errorMessage: errorMessageOf(e),
+            });
             showError(dispatch, 'Error updating stock', e);
         } finally {
             setIsSettingStock(false);
@@ -325,7 +392,7 @@ const InventoryDialogContent: React.FC<InventoryDialogProps> = ({ design, open, 
                                 design={design}
                                 allMaterials={allMaterials}
                                 selectedVariantId={selectedVariantId}
-                                onSelect={setSelectedVariantId}
+                                onSelect={handleSelectVariant}
                             />
                         </Section>
                     )}

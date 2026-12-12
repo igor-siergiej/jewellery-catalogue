@@ -1,11 +1,20 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 
 import { Separator } from '@/components/ui/separator';
 import { parseDuration } from '@/lib/duration';
 
+import { EVENTS, track } from '../../utils/analytics';
 import { getWageCosts } from '../../utils/getWageCost';
+import { describeMargin } from '../../utils/materialAnalytics';
+
+// How long the numbers must hold still before they count as shown, so the form's first
+// recalculation is not reported as a margin.
+const SETTLE_MS = 1000;
 
 interface PriceBreakdownProps {
+    designName: string;
+    /** The final price on the form. */
+    price: number | undefined;
     materialsCost: number;
     timeRequired: string;
     hourlyWage: number;
@@ -25,6 +34,8 @@ const formatTime = (timeRequired: string): string => {
 };
 
 const PriceBreakdown: React.FC<PriceBreakdownProps> = ({
+    designName,
+    price,
     materialsCost,
     timeRequired,
     hourlyWage,
@@ -38,6 +49,28 @@ const PriceBreakdown: React.FC<PriceBreakdownProps> = ({
     const calculatedPrice = parseFloat((subtotal + profitAmount).toFixed(2));
 
     const timeDisplay = timeRequired ? formatTime(timeRequired) : '0 min';
+
+    const marginShown = useRef(false);
+
+    useEffect(() => {
+        if (marginShown.current || price === undefined || (price === 0 && materialsCost === 0)) return;
+
+        const timer = setTimeout(() => {
+            marginShown.current = true;
+            track(EVENTS.marginShown, {
+                designName,
+                price,
+                materialCost: materialsCost,
+                labourCost,
+                ...describeMargin(price, materialsCost, labourCost),
+                configuredMarginPercent: profitMargin,
+                hourlyWage,
+                timeRequired,
+            });
+        }, SETTLE_MS);
+
+        return () => clearTimeout(timer);
+    }, [designName, price, materialsCost, labourCost, profitMargin, hourlyWage, timeRequired]);
 
     return (
         <div className="space-y-4">

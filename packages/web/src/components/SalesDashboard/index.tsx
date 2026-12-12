@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { VIEW_DESIGN_PAGE } from '@/constants/routes';
 import { useSalesReport } from '@/hooks/useSalesReport';
 import { cn, pluralise } from '@/lib/utils';
+import { EVENTS, track } from '@/utils/analytics';
 
 type RangeKey = '30d' | '90d' | 'year' | 'all';
 
@@ -54,6 +55,13 @@ export const SalesDashboard = ({ className }: { className?: string }) => {
     const from = useMemo(() => rangeStart(range), [range]);
     const { report } = useSalesReport(from);
 
+    const handleRangeChange = (next: RangeKey) => {
+        if (next === range) return;
+
+        track(EVENTS.listFilterChanged, { scope: 'sales', filter: 'range', from: range, to: next });
+        setRange(next);
+    };
+
     if (!report?.hasAnySales) return null;
 
     const { totals, unmatched, designs } = report;
@@ -80,7 +88,7 @@ export const SalesDashboard = ({ className }: { className?: string }) => {
                         key={key}
                         type="button"
                         aria-pressed={range === key}
-                        onClick={() => setRange(key)}
+                        onClick={() => handleRangeChange(key)}
                         className={cn(
                             'min-h-11 cursor-pointer whitespace-nowrap rounded-sm px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring md:min-h-8',
                             range === key ? 'bg-accent text-primary' : 'hover:bg-accent'

@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 import { makeSyncGoalEtsyValueRequest } from '../../api/endpoints/goals';
 import { useAlert } from '../../context/Alert';
 import { AlertStoreActions } from '../../context/Alert/types';
+import { EVENTS, track } from '../../utils/analytics';
+import { errorMessageOf } from '../../utils/analytics/describe';
 
 const GoalProgress: React.FC<{
     goal: Goal;
@@ -25,11 +27,26 @@ const GoalProgress: React.FC<{
 
     const handleSync = async () => {
         setSyncing(true);
+        const startedAt = performance.now();
 
         try {
-            await makeSyncGoalEtsyValueRequest(goal.id, () => accessToken, login, logout);
+            const synced = await makeSyncGoalEtsyValueRequest(goal.id, () => accessToken, login, logout);
+            track(EVENTS.goalSynced, {
+                goalId: goal.id,
+                title: goal.title,
+                source: goal.source,
+                currentValue: synced?.currentValue,
+                durationMs: Math.round(performance.now() - startedAt),
+            });
             onSynced();
         } catch (e) {
+            track(EVENTS.goalSyncFailed, {
+                goalId: goal.id,
+                title: goal.title,
+                source: goal.source,
+                durationMs: Math.round(performance.now() - startedAt),
+                errorMessage: errorMessageOf(e),
+            });
             const message = e instanceof Error ? e.message : 'Unknown error';
 
             dispatch({

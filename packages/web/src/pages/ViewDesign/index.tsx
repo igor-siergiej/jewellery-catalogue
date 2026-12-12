@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 
 import { useSearch } from '@/context/SearchContext';
-import { track } from '@/utils/analytics';
+import { EVENTS, track } from '@/utils/analytics';
+import { namesOf } from '@/utils/analytics/describe';
 
 import { getDesignQuery } from '../../api/endpoints/getDesign';
 import DesignDescription from '../../components/DesignDescription';
@@ -63,7 +64,15 @@ const ViewDesign = () => {
         if (!design?.id || trackedDesignId.current === design.id) return;
         trackedDesignId.current = design.id;
         const from = (location.state as { from?: string } | null)?.from;
-        track('design_viewed', { designId: design.id, source: searchQuery ? 'search' : (from ?? 'direct') });
+        track(EVENTS.designViewed, {
+            designId: design.id,
+            designName: design.name,
+            designType: design.designType,
+            price: design.price,
+            materialNames: namesOf(design.materials),
+            etsyListingId: design.etsy?.listingId,
+            source: searchQuery ? 'search' : (from ?? 'direct'),
+        });
     }, [design?.id, location.state, searchQuery]);
 
     const {

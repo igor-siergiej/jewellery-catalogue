@@ -6,7 +6,7 @@ import { useId, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import makeRecalculateMaterialPricesRequest from '@/api/endpoints/recalculateMaterialPrices';
-import makeUpdateMaterialRequest from '@/api/endpoints/updateMaterial';
+import makeUpdateMaterialRequest, { type UpdateMaterialResponse } from '@/api/endpoints/updateMaterial';
 import { MaterialForm } from '@/components/MaterialForm';
 import { ResponsiveDialog } from '@/components/ResponsiveDialog';
 import {
@@ -22,12 +22,51 @@ import {
 import { Button } from '@/components/ui/button';
 import { useAlert } from '@/context/Alert';
 import { AlertStoreActions } from '@/context/Alert/types';
+import { EVENTS, track } from '@/utils/analytics';
+import { errorMessageOf } from '@/utils/analytics/describe';
+import { diffFields } from '@/utils/analytics/diff';
+import { stockOf } from '@/utils/materialAnalytics';
 
 interface IMaterialUpdateFormProps {
     material: Material;
     onSuccess: () => void;
     onCancel: () => void;
 }
+
+/** The updated event, plus the stock and price events when those fields are among the changes. */
+const trackMaterialUpdated = (
+    before: Material,
+    result: UpdateMaterialResponse,
+    addedPacks: number | undefined,
+    durationMs: number
+) => {
+    const ref = { materialId: before.id, materialName: before.name, materialType: before.type };
+    const diff = diffFields(before, result.material);
+
+    track(EVENTS.materialUpdated, {
+        ...ref,
+        changedFields: diff.changedFields.join(','),
+        changedCount: diff.changedFields.length,
+        changes: diff.changes,
+        priceChanged: result.priceChanged,
+        affectedDesignsCount: result.affectedDesignsCount,
+        durationMs,
+    });
+
+    const from = stockOf(before);
+    const to = stockOf(result.material);
+
+    if (from !== to) track(EVENTS.materialStockChanged, { ...ref, from, to, addedPacks });
+
+    if (diff.changes.pricePerPack) {
+        track(EVENTS.materialPriceChanged, {
+            ...ref,
+            from: before.pricePerPack,
+            to: result.material.pricePerPack,
+            affectedDesignsCount: result.affectedDesignsCount,
+        });
+    }
+};
 
 const MaterialUpdateForm: React.FC<IMaterialUpdateFormProps> = ({ material, onSuccess, onCancel }) => {
     const formId = useId();
@@ -55,9 +94,17 @@ const MaterialUpdateForm: React.FC<IMaterialUpdateFormProps> = ({ material, onSu
 
     const handleRecalculateConfirm = async () => {
         setIsRecalculating(true);
+        const startedAt = performance.now();
+        const ref = { materialId: material.id, materialName: material.name };
 
         try {
             const result = await makeRecalculateMaterialPricesRequest(material.id, () => accessToken, login, logout);
+            track(EVENTS.materialPricesRecalculated, {
+                ...ref,
+                updated: result.updated,
+                total: result.total,
+                durationMs: Math.round(performance.now() - startedAt),
+            });
             dispatch({
                 type: AlertStoreActions.SHOW_ALERT,
                 payload: {
@@ -69,6 +116,11 @@ const MaterialUpdateForm: React.FC<IMaterialUpdateFormProps> = ({ material, onSu
             });
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Unknown error';
+            track(EVENTS.materialPricesRecalculateFailed, {
+                ...ref,
+                durationMs: Math.round(performance.now() - startedAt),
+                errorMessage: errorMessageOf(e),
+            });
             dispatch({
                 type: AlertStoreActions.SHOW_ALERT,
                 payload: {
@@ -87,9 +139,11 @@ const MaterialUpdateForm: React.FC<IMaterialUpdateFormProps> = ({ material, onSu
 
     const onSubmit = async (data: UpdateMaterial) => {
         setIsUpdating(true);
+        const startedAt = performance.now();
 
         try {
             const result = await makeUpdateMaterialRequest(material.id, data, () => accessToken, login, logout);
+            trackMaterialUpdated(material, result, data.addPacks, Math.round(performance.now() - startedAt));
 
             dispatch({
                 type: AlertStoreActions.SHOW_ALERT,
@@ -109,6 +163,12 @@ const MaterialUpdateForm: React.FC<IMaterialUpdateFormProps> = ({ material, onSu
         } catch (e) {
             const message = e instanceof Error ? e.message : 'Unknown error';
 
+            track(EVENTS.materialUpdateFailed, {
+                materialId: material.id,
+                materialName: material.name,
+                materialType: material.type,
+                errorMessage: errorMessageOf(e),
+            });
             dispatch({
                 type: AlertStoreActions.SHOW_ALERT,
                 payload: {
@@ -131,6 +191,11 @@ const MaterialUpdateForm: React.FC<IMaterialUpdateFormProps> = ({ material, onSu
                 open={!!pendingRecalculate}
                 onOpenChange={(open) => {
                     if (!open) {
+                        track(EVENTS.materialPricesRecalculateSkipped, {
+                            materialId: material.id,
+                            materialName: material.name,
+                            affectedDesignsCount: count,
+                        });
                         setPendingRecalculate(null);
                         onSuccess();
                     }

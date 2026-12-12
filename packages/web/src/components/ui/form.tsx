@@ -14,6 +14,7 @@ import {
 
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { EVENTS, track } from '@/utils/analytics';
 
 const Form = FormProvider;
 
@@ -130,8 +131,14 @@ FormDescription.displayName = 'FormDescription';
 
 const FormMessage = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(
     ({ className, children, ...props }, ref) => {
-        const { error, formMessageId } = useFormField();
+        const { error, formMessageId, name } = useFormField();
         const body = error ? String(error?.message ?? '') : children;
+        const validationMessage = error ? body : null;
+
+        // Each time a field starts showing a (different) validation message.
+        React.useEffect(() => {
+            if (validationMessage) track(EVENTS.validationError, { field: name, message: String(validationMessage) });
+        }, [name, validationMessage]);
 
         if (!body) {
             return null;

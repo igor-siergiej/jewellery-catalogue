@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ADD_MATERIAL_PAGE } from '@/constants/routes';
 import { MATERIAL_TYPE_LABELS, METAL_TYPE_LABELS, WIRE_TYPE_LABELS } from '@/lib/materialLabels';
 import { cn } from '@/lib/utils';
+import { EVENTS, track } from '@/utils/analytics';
 
 import type { AddMaterialsTableProps, TableMaterial } from './types';
 import { getRequiredMaterial } from './util';
@@ -241,6 +242,28 @@ export const AddMaterialsTable: React.FC<AddMaterialsTableProps> = ({
         }
     }, [value.length, rows]);
 
+    const trackRow = (
+        event: typeof EVENTS.designMaterialAdded | typeof EVENTS.designMaterialRemoved,
+        row: TableMaterial
+    ) => track(event, { materialId: row.id, materialName: row.name, required: row.required });
+
+    // Swapping the material on an existing row is a removal plus an addition; otherwise only the amount can change.
+    const trackRowEdited = (before: TableMaterial | undefined, after: TableMaterial) => {
+        if (!before) return;
+
+        if (before.id !== after.id) {
+            trackRow(EVENTS.designMaterialRemoved, before);
+            trackRow(EVENTS.designMaterialAdded, after);
+        } else if (before.required !== after.required) {
+            track(EVENTS.designMaterialChanged, {
+                materialId: after.id,
+                materialName: after.name,
+                from: before.required,
+                to: after.required,
+            });
+        }
+    };
+
     const handleEditClick = (rowKey: string) => {
         setRows((prevRows) =>
             prevRows.map((row) => {
@@ -273,6 +296,8 @@ export const AddMaterialsTable: React.FC<AddMaterialsTableProps> = ({
                 return;
             }
 
+            trackRow(EVENTS.designMaterialAdded, rowToSave);
+
             const updatedRow = { ...rowToSave, isNew: false, isEditing: false };
             const newRows = rows.map((row) => (row.rowKey === rowKey ? updatedRow : row));
 
@@ -285,6 +310,8 @@ export const AddMaterialsTable: React.FC<AddMaterialsTableProps> = ({
 
                 return;
             }
+
+            trackRowEdited(originalRowData[rowKey], rowToSave);
 
             const updatedRows = rows.map((row) => (row.rowKey === rowKey ? { ...row, isEditing: false } : row));
 
@@ -304,6 +331,10 @@ export const AddMaterialsTable: React.FC<AddMaterialsTableProps> = ({
     };
 
     const handleDeleteClick = (rowKey: string) => {
+        const removed = rows.find((row) => row.rowKey === rowKey);
+
+        if (removed && !removed.isNew) trackRow(EVENTS.designMaterialRemoved, removed);
+
         const newRows = rows.filter((row) => row.rowKey !== rowKey);
 
         setRows(newRows);

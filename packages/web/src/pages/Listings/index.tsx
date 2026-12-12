@@ -19,6 +19,7 @@ import { useEtsyReconcile } from '../../hooks/useEtsyReconcile';
 import { useSearchAnalytics } from '../../hooks/useSearchAnalytics';
 import { useUnmatchedEtsySales } from '../../hooks/useUnmatchedEtsySales';
 import { pluralise } from '../../lib/utils';
+import { EVENTS, track } from '../../utils/analytics';
 
 const Listings = () => {
     const { accessToken, login, logout } = useAuth();
@@ -52,6 +53,14 @@ const Listings = () => {
     const handleCreate = async (listingId: number) => {
         const { designId } = await createFromListing(listingId);
         navigate(VIEW_DESIGN_PAGE.getRoute(designId), { state: { from: 'listing' } });
+    };
+
+    const handleLink = (listingId: number) => {
+        track(EVENTS.etsyListingLinkStarted, {
+            etsyListingId: listingId,
+            listingTitle: listings.find((listing) => listing.listingId === listingId)?.title,
+        });
+        setLinkDialogListingId(listingId);
     };
 
     if (isConnectionLoading) {
@@ -123,7 +132,7 @@ const Listings = () => {
                     designsById={designsById}
                     creating={isCreating}
                     onCreate={handleCreate}
-                    onLink={setLinkDialogListingId}
+                    onLink={handleLink}
                 />
             )}
 

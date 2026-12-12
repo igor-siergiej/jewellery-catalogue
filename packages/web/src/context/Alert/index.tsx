@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-empty-function */
 import { createContext, type ReactNode, useContext, useReducer, useRef } from 'react';
 
+import { EVENTS, track } from '@/utils/analytics';
+
 import { type AlertState, type AlertStoreAction, AlertStoreActions } from './types';
 
 const DEFAULT_DURATION = 10_000;
@@ -63,6 +65,11 @@ export const AlertProvider = (props: StoreProviderProps) => {
             dispatch(action);
         } else if (action.type === SHOW_ALERT) {
             dispatch(action);
+            track(EVENTS.toastShown, {
+                type: action.payload.severity,
+                title: action.payload.title,
+                text: action.payload.message,
+            });
 
             if (timeoutRef.current) {
                 clearTimeout(timeoutRef.current);

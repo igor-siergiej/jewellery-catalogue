@@ -23,6 +23,7 @@ const MakerDocsSection: React.FC<MakerDocsSectionProps> = ({ control }) => (
                             value={field.value ?? []}
                             onChange={field.onChange}
                             hasError={!!fieldState.error}
+                            kind="diagram"
                         />
                     </FormControl>
                     <FormMessage />

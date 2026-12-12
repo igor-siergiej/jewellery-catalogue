@@ -1,8 +1,8 @@
 import { useAuth } from '@imapps/web-utils';
-import type { Draft } from '@jewellery-catalogue/types';
+import { type Draft, MaterialType } from '@jewellery-catalogue/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileEdit, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog';
@@ -16,6 +16,9 @@ import { ListPageHeader } from '../../components/ListPageHeader';
 import MaterialsTable from '../../components/MaterialsTable';
 import { StateView } from '../../components/StateView';
 import { ADD_MATERIAL_PAGE } from '../../constants/routes';
+import { EVENTS, track } from '../../utils/analytics';
+import { namesOf } from '../../utils/analytics/describe';
+import { getLowStockMaterials } from '../../utils/lowStock';
 
 const DraftsTable: React.FC<{ drafts: Array<Draft>; onDeleted: () => void }> = ({ drafts, onDeleted }) => {
     const { accessToken, login, logout } = useAuth();
@@ -108,6 +111,24 @@ const Materials = () => {
         ...getDraftsQuery('material', () => accessToken, login, logout),
         enabled: !!accessToken,
     });
+
+    const listShown = useRef(false);
+
+    useEffect(() => {
+        if (!data || listShown.current) return;
+        listShown.current = true;
+        const low = getLowStockMaterials(data);
+
+        track(EVENTS.materialsListShown, {
+            count: data.length,
+            wireCount: data.filter((m) => m.type === MaterialType.WIRE).length,
+            beadCount: data.filter((m) => m.type === MaterialType.BEAD).length,
+            chainCount: data.filter((m) => m.type === MaterialType.CHAIN).length,
+            earHookCount: data.filter((m) => m.type === MaterialType.EAR_HOOK).length,
+            lowStockCount: low.length,
+            lowStockNames: namesOf(low),
+        });
+    }, [data]);
 
     const handleDraftDeleted = () => {
         queryClient.invalidateQueries({ queryKey: ['drafts', 'material'] });

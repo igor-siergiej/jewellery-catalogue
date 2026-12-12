@@ -33,7 +33,10 @@
  * `localStorage['umami.disabled']` flag.
  */
 import { getConfig } from '../loadConfig';
+import { type EventArgs, type EventName } from './events';
 import { type EventPayload, MAX_PROPERTIES, toEventPayload } from './payload';
+
+export { EVENTS } from './events';
 
 type EventData = Record<string, unknown>;
 
@@ -159,7 +162,7 @@ export const setSuperProperties = (provider: () => EventData): void => {
     superProperties = provider;
 };
 
-const buildPayload = (data: EventData | undefined): EventPayload | undefined => {
+const buildPayload = (data: object | undefined): EventPayload | undefined => {
     // The event's own data comes first so it survives the 50-property cap and wins on a clash.
     const merged = { ...toEventPayload(superProperties()), ...toEventPayload(data) };
     const entries = Object.entries(merged).slice(0, MAX_PROPERTIES);
@@ -172,7 +175,7 @@ const buildPayload = (data: EventData | undefined): EventPayload | undefined => 
  * wrapper is a no-op until then. Events fired before the tracker script has
  * loaded are held and sent once it has.
  */
-export const track = (event: string, data?: EventData): void => {
+export const track = <N extends EventName>(event: N, ...[data]: EventArgs<N>): void => {
     if (!ensureInjected()) return;
     const payload = buildPayload(data);
 

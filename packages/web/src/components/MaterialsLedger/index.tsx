@@ -20,6 +20,9 @@ import {
     NUMERIC_COLUMNS,
 } from '@/lib/materialColumns';
 import { cn } from '@/lib/utils';
+import { EVENTS, track } from '@/utils/analytics';
+import { errorMessageOf } from '@/utils/analytics/describe';
+import { describeMaterial } from '@/utils/materialAnalytics';
 
 import { MaterialRowMenu } from './MaterialRowMenu';
 
@@ -112,8 +115,17 @@ export function MaterialsLedger({
 
         try {
             await makeDeleteMaterialRequest(materialToDelete.id, () => accessToken, login, logout);
+            track(EVENTS.materialDeleted, describeMaterial(materialToDelete));
             setMaterialToDelete(null);
             onMaterialUpdated?.();
+        } catch (e) {
+            track(EVENTS.materialDeleteFailed, {
+                materialId: materialToDelete.id,
+                materialName: materialToDelete.name,
+                materialType: materialToDelete.type,
+                errorMessage: errorMessageOf(e),
+            });
+            throw e;
         } finally {
             setIsDeleting(false);
         }

@@ -3,6 +3,7 @@ import { type ReactNode, useState } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useDialogAnalytics } from '@/hooks/useDialogAnalytics';
 import { useRestoreFocus } from '@/hooks/useRestoreFocus';
 import { cn } from '@/lib/utils';
 
@@ -40,6 +41,7 @@ export function ResponsiveDialog({
     if (!open && openedOnMobile !== null) setOpenedOnMobile(null);
 
     const restoreFocus = useRestoreFocus(open);
+    useDialogAnalytics(open, title);
 
     const mobile = open ? (openedOnMobile ?? window.innerWidth < MOBILE_BREAKPOINT) : isMobile;
 

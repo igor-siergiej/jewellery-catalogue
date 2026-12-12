@@ -5,6 +5,8 @@ import { Loader2 } from 'lucide-react';
 import { makePriceSuggestionRequest } from '@/api/endpoints/priceSuggestion';
 import { Button } from '@/components/ui/button';
 import { aiErrorMessage } from '@/utils/aiErrorMessage';
+import { EVENTS, track } from '@/utils/analytics';
+import { errorMessageOf } from '@/utils/analytics/describe';
 
 const money = (value: number) => `£${value.toFixed(2)}`;
 
@@ -16,6 +18,29 @@ export const PriceAdvice = ({ designId }: { designId: string }) => {
 
     const advice = useMutation({
         mutationFn: () => makePriceSuggestionRequest(designId, () => accessToken, login, logout),
+        onMutate: () => {
+            track(EVENTS.priceAdviceRequested, { designId });
+
+            return performance.now();
+        },
+        onSuccess: (data, _variables, startedAt) => {
+            track(EVENTS.priceAdviceCompleted, {
+                designId,
+                low: data.low,
+                high: data.high,
+                recommended: data.recommended,
+                formulaPrice: data.formulaPrice,
+                materialCost: data.materialCost,
+                durationMs: Math.round(performance.now() - startedAt),
+            });
+        },
+        onError: (error, _variables, startedAt) => {
+            track(EVENTS.priceAdviceFailed, {
+                designId,
+                durationMs: Math.round(performance.now() - (startedAt ?? performance.now())),
+                errorMessage: errorMessageOf(error),
+            });
+        },
     });
 
     const result = advice.data;
