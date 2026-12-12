@@ -1,3 +1,10 @@
+# [1.85.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.84.0...v1.85.0) (2026-12-12)
+
+
+### Features
+
+* **web:** capture everything in analytics: auto-capture layer, identity, replay, API timings, errors ([#191](https://github.com/igor-siergiej/jewellery-catalogue/issues/191)) ([8f4adee](https://github.com/igor-siergiej/jewellery-catalogue/commit/8f4adee55fc3a373a52566c624bbbdad65052a61))
+
 # [1.84.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.83.11...v1.84.0) (2026-12-10)
 
 
