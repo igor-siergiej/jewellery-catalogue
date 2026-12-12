@@ -16,12 +16,14 @@ const AnalyticsIdentity = (): null => {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => {
         const actor = getActor();
+        // Test traffic shares one distinct id per actor (`actor:claude`), signed in or not, so a heatmap or
+        // session list filtered on it shows only that actor; the real user's id stays in `userId`.
+        const distinctId = (id?: string): string | undefined => (actor === 'human' ? id : `actor:${actor}`);
 
         if (user) {
             const { id, ...profile } = user;
-            identify(id, { ...profile, actor });
+            identify(distinctId(id) as string, { ...profile, userId: id, actor });
         } else if (actor !== 'human') {
-            // Logged-out test traffic is still labelled: the session's distinct id says who it is.
             identify(`actor:${actor}`, { actor });
         }
     }, [user, accessToken]);
