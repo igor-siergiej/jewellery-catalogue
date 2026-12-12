@@ -8,6 +8,10 @@ const STUB_URL = `${STUB_ORIGIN}/heatmap`;
 const AUTH_ORIGIN = new URL(process.env.E2E_AUTH_SERVICE_URL || 'http://localhost:3008').origin;
 const API_ORIGIN = new URL(process.env.E2E_API_SERVICE_URL || 'http://localhost:3001').origin;
 
+// The stub is a public origin framing localhost, which Chrome's local network access check blocks. Umami in
+// production frames a public app, so the check does not apply there.
+test.use({ launchOptions: { args: ['--disable-features=LocalNetworkAccessChecks'] } });
+
 const SCREENS = [
     { path: '/', heading: 'Stock', content: 'Sample pendant 1' },
     { path: '/designs', heading: 'Designs', content: 'Sample pendant 1' },
