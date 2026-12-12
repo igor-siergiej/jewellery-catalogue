@@ -11,7 +11,7 @@ import { AlertStoreActions } from '../../context/Alert/types';
 import { useDesignFormSupport } from '../../hooks/useDesignFormSupport';
 import { EVENTS, track } from '../../utils/analytics';
 import { errorMessageOf } from '../../utils/analytics/describe';
-import { diffFields } from '../../utils/analytics/diff';
+import { diffDesignForm } from '../../utils/analytics/designFormDiff';
 import { errorContext, logger } from '../../utils/logger';
 import { DesignForm } from '../DesignForm';
 import { ResponsiveDialog } from '../ResponsiveDialog';
@@ -41,17 +41,10 @@ const toFormValues = (design: Design): FormDesign => ({
     catalogueOnly: design.catalogueOnly ?? false,
 });
 
-/** Both sides go through the form schema so a saved design and a submitted form compare like with like. */
-const normalise = (values: FormDesign): FormDesign => {
-    const parsed = formDesignSchema.safeParse(values);
-
-    return parsed.success ? parsed.data : values;
-};
-
 /** The analytics event for a saved edit. Tracking must never turn a saved design into a failed one. */
 const trackDesignUpdated = (design: Design, submitted: FormDesign, startedAt: number): void => {
     try {
-        const { changedFields, changes } = diffFields(normalise(toFormValues(design)), normalise(submitted));
+        const { changedFields, changes } = diffDesignForm(toFormValues(design), submitted);
         track(EVENTS.designUpdated, {
             designId: design.id,
             designName: submitted.name,
