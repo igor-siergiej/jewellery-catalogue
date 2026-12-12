@@ -1,3 +1,10 @@
+# [1.88.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.87.0...v1.88.0) (2026-12-12)
+
+
+### Features
+
+* **web:** tag analytics sessions with an actor so agent/test traffic reads as claude ([#199](https://github.com/igor-siergiej/jewellery-catalogue/issues/199)) ([7595b09](https://github.com/igor-siergiej/jewellery-catalogue/commit/7595b09844d1cdbbf5cffc5cc20060be1fe24a25))
+
 # [1.87.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.86.0...v1.87.0) (2026-12-12)
 
 
