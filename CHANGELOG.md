@@ -1,3 +1,10 @@
+# [1.87.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.86.0...v1.87.0) (2026-12-12)
+
+
+### Features
+
+* **web:** typed analytics events with full content and an event for every user action ([#193](https://github.com/igor-siergiej/jewellery-catalogue/issues/193)) ([00594cf](https://github.com/igor-siergiej/jewellery-catalogue/commit/00594cf2eba3f490cce90f569621128d9ed4afef))
+
 # [1.86.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.85.1...v1.86.0) (2026-12-12)
 
 
