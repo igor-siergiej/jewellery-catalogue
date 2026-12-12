@@ -1,3 +1,4 @@
+import { getActor } from './actor';
 import { routePattern } from './urlPattern';
 
 interface NetworkInformation {
@@ -26,6 +27,7 @@ const isStandalone = (): boolean =>
 
 /** What is true of the page and device at this moment; merged into every event. */
 export const buildSuperProperties = (): Record<string, unknown> => ({
+    actor: getActor(),
     route: routePattern(window.location.pathname),
     pathname: window.location.pathname,
     search: window.location.search,
