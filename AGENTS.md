@@ -123,5 +123,5 @@ https://jewellery-catalogue.imapps.uk.
 
 ## Planned work
 
-The Kanban board `jewellery-catalogue.board.md` in the notes `kanban/` directory, worked with
-`kanban-cli`.
+Tasks are jott cards under the `jewellery-catalogue` project (`jott task list --project
+jewellery-catalogue --json`). The factory runner works cards in `todo` using `jott-config.json`.
