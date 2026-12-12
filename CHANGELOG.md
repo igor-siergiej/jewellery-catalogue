@@ -1,3 +1,10 @@
+# [1.89.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.88.0...v1.89.0) (2026-12-12)
+
+
+### Features
+
+* **web:** heatmap preview shows the real screen from fixtures ([#200](https://github.com/igor-siergiej/jewellery-catalogue/issues/200)) ([91c7d3e](https://github.com/igor-siergiej/jewellery-catalogue/commit/91c7d3e22dfb9475e69f5f039669c779eb4e07c5))
+
 # [1.88.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.87.0...v1.88.0) (2026-12-12)
 
 
