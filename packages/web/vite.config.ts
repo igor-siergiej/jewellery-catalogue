@@ -14,6 +14,19 @@ export default defineConfig(({ mode }) => {
     return {
         plugins: [
             react(),
+            {
+                // scripts/dev-stack: serve the runtime config for a public (tailnet) URL without editing public/config.json.
+                name: 'dev-runtime-config',
+                apply: 'serve',
+                configureServer(server) {
+                    if (!process.env.DEV_AUTH_URL) return;
+
+                    server.middlewares.use('/config.json', (_req, res) => {
+                        res.setHeader('Content-Type', 'application/json');
+                        res.end(JSON.stringify({ AUTH_URL: process.env.DEV_AUTH_URL }));
+                    });
+                },
+            },
             VitePWA({
                 strategies: 'injectManifest',
                 srcDir: 'src',
@@ -56,6 +69,8 @@ export default defineConfig(({ mode }) => {
         },
         server: {
             port: 3000,
+            // DEV_ALLOWED_HOSTS (comma-separated) lets the dev server answer on a tailnet hostname.
+            allowedHosts: process.env.DEV_ALLOWED_HOSTS?.split(',').filter(Boolean),
             // Pre-transform every page so the first e2e visit to a route doesn't wait on a cold transform.
             warmup: { clientFiles: ['./src/index.tsx', './src/pages/*/index.tsx'] },
             proxy: {
