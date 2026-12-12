@@ -70,11 +70,38 @@ On startup the API connects to Mongo and the bucket, creates indexes, purges
 done tasks older than 30 days (then daily), and runs Etsy order sync (then every
 15 min). Any startup failure exits the process.
 
+## Mock stack with production data
+
+`bun dev:stack` starts mock auth (:3008), etsy-mock (:3010), the API and the web app together. Every login
+lands on one fixed user (`--user-id`, default the mock auth server's own), so a seeded catalogue shows up
+as that user. It needs the local Mongo and object store and the root `.env`.
+
+To use a real user's catalogue (designs, materials, goals, tasks, settings, sales, images and the Etsy
+shop's id/name, with the same Etsy listing and receipt ids in the mock):
+
+```bash
+# on the host that runs the production mongodb + rustfs containers (foundry); credentials come from the vault
+MONGO_ADMIN_USER=... MONGO_ADMIN_PASSWORD=... RUSTFS_ACCESS_KEY=... RUSTFS_SECRET_KEY=... \
+  bun dev:pull --username=<Kivo username>      # writes .dev-data/<name>/ (mode 700/600, gitignored)
+bun dev:stack --data=.dev-data/<name>          # starts everything, then seeds it
+bun dev:seed .dev-data/<name> --user-id=<id>   # re-seed a running stack
+```
+
+The snapshot stays on disk under `.dev-data/` and never enters git. Etsy OAuth tokens are never read, so
+connect through **Settings → Connect Etsy**; on the mock's consent page pick the seeded account and Allow.
+Seeding replaces that user's documents and any with the same ids, and refuses a non-localhost Mongo or
+bucket. The mock keeps its state in memory: after restarting it, run `dev:seed` again and reconnect.
+
+To open it from another tailnet device, set `DEV_PUBLIC_URL` (web) and `DEV_PUBLIC_MOCK_URL` (mock consent
+page), e.g. `https://<host>.ts.net:8448` and `:8447`, and run the two `tailscale serve` lines `dev:stack`
+prints. It rewrites the redirect/web URLs, the dev server's allowed host and `/config.json` for you.
+
 ## Scripts (root `package.json`)
 
 | Script | What |
 |---|---|
 | `start`, `start:with-mock`, `start:with-etsy-mock`, `start:web`, `start:web:with-mock`, `start:api`, `start:etsy-mock` | dev servers (above) |
+| `dev:stack`, `dev:pull`, `dev:seed` | mock stack with optional production snapshot ([above](#mock-stack-with-production-data)) |
 | `link-etsy-listings` | interactive bulk-link of designs to Etsy listings, `--dry-run` supported ([etsy.md](etsy.md#one-off-bulk-link-existing-designs)) |
 | `lint` / `lint:fix` / `format` | Vite+ (`vp check`, `vp fmt`: Oxlint + Oxfmt) |
 | `audit` | `fallow-audit` (dead code; also runs on pre-push and in PR CI) |

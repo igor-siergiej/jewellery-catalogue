@@ -103,15 +103,8 @@ bun packages/etsy-mock/scripts/import-listings.ts <listings.csv> [--state=active
 bun packages/etsy-mock/scripts/import-receipts.ts <sold-orders.csv> [--shop-name=…|--shop-id=…] [--mock-url=…]
 ```
 
-To mirror one user's whole catalogue and Etsy shop locally (designs, materials, goals,
-tasks, settings, sales; the mock gets the same listing and receipt ids so links and sales
-line up), seed from a relaxed-EJSON export of those collections. Etsy tokens are not copied;
-connect through Settings, and on the mock's consent page pick the seeded account and Allow:
-
-```bash
-bun packages/api/scripts/seed-from-export.ts <export.json> --user-id=<local userId>
-MOCK_USER_ID=<local userId> node packages/web/mock-auth-server.js   # log in as that user
-```
+To work against a real shop's catalogue locally, pull it once and seed the mock stack from it; see
+[development.md](development.md#mock-stack-with-production-data).
 
 Playwright e2e does not use the mock: the Etsy specs stub `/api/etsy/*` and
 `/api/designs/*/etsy-*` with `page.route`.
