@@ -1,3 +1,10 @@
+# [1.86.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.85.1...v1.86.0) (2026-12-12)
+
+
+### Features
+
+* **web:** highlight low-stock materials on the Materials page ([#196](https://github.com/igor-siergiej/jewellery-catalogue/issues/196)) ([c55dfc0](https://github.com/igor-siergiej/jewellery-catalogue/commit/c55dfc088fe36ad16c39e1d7d3f7fdf16d3ed1aa))
+
 ## [1.85.1](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.85.0...v1.85.1) (2026-12-12)
 
 

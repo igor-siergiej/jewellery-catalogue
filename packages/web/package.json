@@ -1,6 +1,6 @@
 {
   "name": "@jewellery-catalogue/web",
-  "version": "1.85.1",
+  "version": "1.86.0",
   "scripts": {
     "start:dev": "vp dev --port 3000",
     "start:mock-auth": "node mock-auth-server.js",
