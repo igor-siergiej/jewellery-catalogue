@@ -1,3 +1,10 @@
+## [1.89.2](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.89.1...v1.89.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @hookform/resolvers to ^7.0.16 ([#202](https://github.com/igor-siergiej/jewellery-catalogue/issues/202)) ([40678df](https://github.com/igor-siergiej/jewellery-catalogue/commit/40678df5dcc104f618155941afc30d0bc95d7a85))
+
 ## [1.89.1](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.89.0...v1.89.1) (2026-12-12)
 
 
