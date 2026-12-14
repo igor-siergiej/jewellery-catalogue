@@ -1,3 +1,10 @@
+## [1.89.3](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.89.2...v1.89.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* **api:** run container as non-root; supply-chain hardening ([#207](https://github.com/igor-siergiej/jewellery-catalogue/issues/207)) ([17cf453](https://github.com/igor-siergiej/jewellery-catalogue/commit/17cf453973406ec4342a639957447aa1c4324ea1))
+
 ## [1.89.2](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.89.1...v1.89.2) (2026-12-14)
 
 
