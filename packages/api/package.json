@@ -1,6 +1,6 @@
 {
   "name": "@jewellery-catalogue/api",
-  "version": "1.89.3",
+  "version": "1.89.4",
   "type": "module",
   "scripts": {
     "start": "bun --watch src/index.ts",

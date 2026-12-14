@@ -1,3 +1,10 @@
+## [1.89.4](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.89.3...v1.89.4) (2026-12-14)
+
+
+### Bug Fixes
+
+* **web:** serve with nginx-unprivileged so the container runs as non-root ([#208](https://github.com/igor-siergiej/jewellery-catalogue/issues/208)) ([8f3d536](https://github.com/igor-siergiej/jewellery-catalogue/commit/8f3d5364404b412d80c5587c61ded62be9111fc3))
+
 ## [1.89.3](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.89.2...v1.89.3) (2026-12-14)
 
 
