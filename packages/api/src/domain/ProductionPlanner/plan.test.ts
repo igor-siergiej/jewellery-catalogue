@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 
 import { type Design, type Material, MaterialType } from '@jewellery-catalogue/types';
 
-import { buildShoppingList, summariseProducible } from './plan';
+import { summariseProducible } from './plan';
 
 const wire = (overrides: Record<string, unknown> = {}) =>
     ({
@@ -138,97 +138,5 @@ describe('summariseProducible', () => {
             { variantId: 'v-jade', name: 'Jade', canMake: 4 },
         ]);
         expect(summary.canMake).toBe(10);
-    });
-});
-
-describe('buildShoppingList', () => {
-    it('totals requirements across targets and buys whole packs to cover the shortfall', () => {
-        const designs = new Map([['ring', makeDesign()]]);
-
-        const list = buildShoppingList([{ designId: 'ring', quantity: 10 }], designs, byId(wire(), bead()));
-
-        // wire: need 3m, have 1m, short 2m -> 1 pack of 5m (£8); beads: need 40, have 20, short 20 -> 1 pack (£3)
-        expect(list.lines).toEqual([
-            {
-                materialId: 'bead',
-                name: 'Opal Bead',
-                brand: 'Acme',
-                purchaseUrl: 'https://shop/bead',
-                unit: 'pcs',
-                required: 40,
-                inStock: 20,
-                shortfall: 20,
-                packSize: 50,
-                packsToBuy: 1,
-                pricePerPack: 3,
-                estimatedCost: 3,
-            },
-            {
-                materialId: 'wire',
-                name: 'Silver Wire',
-                brand: 'Acme',
-                purchaseUrl: 'https://shop/wire',
-                unit: 'm',
-                required: 3,
-                inStock: 1,
-                shortfall: 2,
-                packSize: 5,
-                packsToBuy: 1,
-                pricePerPack: 8,
-                estimatedCost: 8,
-            },
-        ]);
-        expect(list.totalCost).toBe(11);
-    });
-
-    it('lists materials already in stock with nothing to buy, after the shortfalls', () => {
-        const designs = new Map([['ring', makeDesign()]]);
-
-        const list = buildShoppingList(
-            [{ designId: 'ring', quantity: 2 }],
-            designs,
-            byId(wire({ totalLength: 0.1 }), bead())
-        );
-
-        expect(list.lines.map((l) => [l.materialId, l.packsToBuy])).toEqual([
-            ['wire', 1],
-            ['bead', 0],
-        ]);
-        expect(list.totalCost).toBe(8);
-    });
-
-    it('needs several packs when the shortfall exceeds one', () => {
-        const designs = new Map([['ring', makeDesign({ materials: [requiredBead(30)] })]]);
-
-        const list = buildShoppingList([{ designId: 'ring', quantity: 4 }], designs, byId(bead()));
-
-        // need 120, have 20, short 100 -> exactly 2 packs of 50
-        expect(list.lines[0]).toMatchObject({ shortfall: 100, packsToBuy: 2, estimatedCost: 6 });
-    });
-
-    it('falls back to the design snapshot for a deleted material, assuming no stock', () => {
-        const designs = new Map([['ring', makeDesign({ materials: [requiredBead(10)] })]]);
-
-        const list = buildShoppingList([{ designId: 'ring', quantity: 1 }], designs, byId());
-
-        expect(list.lines[0]).toMatchObject({ name: 'Opal Bead', inStock: 0, shortfall: 10, packsToBuy: 1 });
-    });
-
-    it('includes variant option materials for a variant target', () => {
-        const design = makeDesign({
-            materials: [],
-            variationGroups: [
-                { id: 'g', name: 'Stone', required: 1, options: [{ id: 'o', material: requiredBead(5) }] },
-            ],
-            variants: [{ id: 'v', optionIds: ['o'], name: 'Opal', totalQuantity: 0, totalMaterialCosts: 1, price: 1 }],
-        });
-
-        const list = buildShoppingList(
-            [{ designId: 'ring', variantId: 'v', quantity: 2 }],
-            new Map([['ring', design]]),
-            byId(bead())
-        );
-
-        expect(list.lines[0]).toMatchObject({ materialId: 'bead', required: 10, shortfall: 0 });
     });
 });

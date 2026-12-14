@@ -158,14 +158,13 @@ How dialogs are left (`dialog_closed.how`): `escape` for the Escape key, `outsid
 | `variation_group_removed` | groupName, optionCount, groupCount | `components/VariationGroupBuilder/index.tsx` |
 | `variation_option_added` | groupName, materialName, optionCount | `components/VariationGroupBuilder/index.tsx` |
 | `variation_option_removed` | groupName, materialName, optionCount | `components/VariationGroupBuilder/index.tsx` |
-| `shopping_list_built` | count, designNames, items, totalQuantity, materialCount, materialNames, toBuyCount, toBuyNames, totalCost, durationMs | `pages/ShoppingList/index.tsx` |
-| `shopping_list_build_failed` | count, designNames, items, durationMs, errorMessage | `pages/ShoppingList/index.tsx` |
-| `shopping_list_item_added` | designId, designName, rowCount | `pages/ShoppingList/index.tsx` |
-| `shopping_list_item_removed` | designId, designName, variantName, quantity, rowCount | `pages/ShoppingList/index.tsx` |
-| `shopping_list_item_changed` | designId, designName, field (design/variant/quantity), from: string \| number, to: string \| number | `pages/ShoppingList/index.tsx` |
-| `shopping_list_copied` | lineCount, toBuyCount, totalCost | `pages/ShoppingList/index.tsx` |
-| `shopping_list_csv_downloaded` | lineCount, toBuyCount, totalCost | `pages/ShoppingList/index.tsx` |
-| `shopping_list_material_link_clicked` | materialId, materialName, purchaseUrl, packsToBuy | `pages/ShoppingList/index.tsx` |
+| `shopping_list_material_added` | materialId, materialName, source (running_low/shopping_list) | `components/StockSidePanel/index.tsx`, `pages/ShoppingList/index.tsx` |
+| `shopping_list_material_removed` | materialId, materialName, source (running_low/shopping_list) | `components/StockSidePanel/index.tsx`, `pages/ShoppingList/index.tsx` |
+| `shopping_list_packs_changed` | materialId, materialName, from, to | `pages/ShoppingList/index.tsx` |
+| `shopping_list_running_low_added` | count, names | `pages/ShoppingList/index.tsx` |
+| `shopping_list_copied` | lineCount, totalCost | `pages/ShoppingList/index.tsx` |
+| `shopping_list_csv_downloaded` | lineCount, totalCost | `pages/ShoppingList/index.tsx` |
+| `shopping_list_material_link_clicked` | materialId, materialName, purchaseUrl, packs | `pages/ShoppingList/index.tsx` |
 
 ### Board, settings, Etsy connection, sales
 
@@ -230,7 +229,7 @@ How dialogs are left (`dialog_closed.how`): `escape` for the Escape key, `outsid
 | Design to Etsy | `design_created` -> `design_viewed` -> `dialog_opened` (`dialog` = Send to Etsy) -> `etsy_push_started` -> `etsy_push_completed` |
 | AI listing copy | `etsy_listing_generation_started` -> `etsy_listing_generation_completed` -> `etsy_listing_generation_resolved` -> `etsy_push_completed` |
 | Import from Etsy | `etsy_listing_link_started` -> `etsy_listing_imported` |
-| Restock | `low_stock_materials_shown` -> `shopping_list_built` -> `shopping_list_material_link_clicked` -> `material_stock_changed` |
+| Restock | `low_stock_materials_shown` -> `shopping_list_material_added` -> `shopping_list_material_link_clicked` -> `material_stock_changed` |
 | Produce | `design_viewed` -> `dialog_opened` (`dialog` = Manage inventory) -> `design_produced` |
 | Connect Etsy | `etsy_connect_started` -> `etsy_connect_completed` |
 | Sign up | `register_completed` -> `design_created` |
@@ -269,7 +268,7 @@ Code: `packages/web/src/heatmapPreview/`.
 | File | What |
 |---|---|
 | `isHeatmapPreview.ts` | True when `window.top.location` cannot be read, which is the case in a cross-origin frame. |
-| `installPreviewApi.ts` | Installed first thing in `index.tsx` when `isHeatmapPreview`. A `window.fetch` shim that answers the auth refresh with `{ accessToken }` (an unsigned token that decodes to a placeholder user, so `ProtectedRoute` lets every page through), serves each read-only `GET /api/*` from `fixtures.ts`, answers `POST /api/logs` with 204 and `POST /api/shopping-list` (a read that only computes) from a fixture, and returns 404 for everything else under `/api/` (writes, Etsy OAuth, AI calls, exports). Requests to other origins and paths outside `/api/` (`/config.json`, assets) pass through unchanged. |
+| `installPreviewApi.ts` | Installed first thing in `index.tsx` when `isHeatmapPreview`. A `window.fetch` shim that answers the auth refresh with `{ accessToken }` (an unsigned token that decodes to a placeholder user, so `ProtectedRoute` lets every page through), serves each read-only `GET /api/*` from `fixtures.ts`, answers `POST /api/logs` with 204, and returns 404 for everything else under `/api/` (writes, Etsy OAuth, AI calls, exports). Requests to other origins and paths outside `/api/` (`/config.json`, assets) pass through unchanged. |
 | `fixtures.ts` | Placeholder data typed with `@jewellery-catalogue/types`: a dozen designs ("Sample pendant 1") with varied status, stock, price and Etsy link, fifteen materials with one low on stock, board tasks and goals, a sales report, Etsy listings and one unmatched sale. Any id under `/api/designs/<id>` or `/api/materials/<id>` resolves to a fixture under that id, so every recorded route renders. Images are an SVG placeholder: `<img>` tags bypass `fetch`, so `getImageSrc` returns it inline in the preview. |
 
 The preview never records: `trackerConfig()` in `utils/analytics/index.ts` returns null when `isHeatmapPreview`, so the tracker and recorder are not loaded in the frame.

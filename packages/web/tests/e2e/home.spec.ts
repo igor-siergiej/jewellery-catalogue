@@ -127,7 +127,7 @@ test.describe.serial('Home stock ledger', () => {
         await page.goto('/home');
 
         const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Running low' }) });
-        await expect(panel.getByText('Critical Bead')).toBeVisible();
+        await expect(panel.getByRole('checkbox', { name: 'Critical Bead' })).toBeVisible();
         await expect(panel.getByText('Fine Bead')).toHaveCount(0);
         await panel.getByRole('link', { name: 'Shopping list' }).click();
         await expect(page).toHaveURL('/shopping-list');

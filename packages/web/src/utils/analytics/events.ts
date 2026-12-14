@@ -311,29 +311,13 @@ export interface EventPayloads {
     variation_group_removed: { groupName: string; optionCount: number; groupCount: number };
     variation_option_added: { groupName: string; materialName: string; optionCount: number };
     variation_option_removed: { groupName: string; materialName: string; optionCount: number };
-    shopping_list_built: {
-        count: number;
-        designNames: string;
-        items: string;
-        totalQuantity: number;
-        materialCount: number;
-        materialNames: string;
-        toBuyCount: number;
-        toBuyNames: string;
-        totalCost: number;
-        durationMs: number;
-    };
-    shopping_list_build_failed: { count: number; designNames: string; items: string; durationMs: number } & Failure;
-    shopping_list_item_added: DesignRef & { rowCount: number };
-    shopping_list_item_removed: DesignRef & { variantName?: string; quantity: number; rowCount: number };
-    shopping_list_item_changed: DesignRef & {
-        field: 'design' | 'variant' | 'quantity';
-        from: string | number;
-        to: string | number;
-    };
-    shopping_list_copied: { lineCount: number; toBuyCount: number; totalCost: number };
-    shopping_list_csv_downloaded: { lineCount: number; toBuyCount: number; totalCost: number };
-    shopping_list_material_link_clicked: MaterialRef & { purchaseUrl: string; packsToBuy: number };
+    shopping_list_material_added: MaterialRef & { source: 'running_low' | 'shopping_list' };
+    shopping_list_material_removed: MaterialRef & { source: 'running_low' | 'shopping_list' };
+    shopping_list_packs_changed: MaterialRef & { from: number; to: number };
+    shopping_list_running_low_added: { count: number; names: string };
+    shopping_list_copied: { lineCount: number; totalCost: number };
+    shopping_list_csv_downloaded: { lineCount: number; totalCost: number };
+    shopping_list_material_link_clicked: MaterialRef & { purchaseUrl: string; packs: number };
     // --- Board, settings, Etsy connection, sales ---
     /** Generic: a filter on any list or board changed. `from` / `to` are the old and new values as text. */
     list_filter_changed: { scope: string; filter: string; from: string; to: string; results?: number };
@@ -568,11 +552,10 @@ export const EVENTS = {
     variationGroupRemoved: 'variation_group_removed',
     variationOptionAdded: 'variation_option_added',
     variationOptionRemoved: 'variation_option_removed',
-    shoppingListBuilt: 'shopping_list_built',
-    shoppingListBuildFailed: 'shopping_list_build_failed',
-    shoppingListItemAdded: 'shopping_list_item_added',
-    shoppingListItemRemoved: 'shopping_list_item_removed',
-    shoppingListItemChanged: 'shopping_list_item_changed',
+    shoppingListMaterialAdded: 'shopping_list_material_added',
+    shoppingListMaterialRemoved: 'shopping_list_material_removed',
+    shoppingListPacksChanged: 'shopping_list_packs_changed',
+    shoppingListRunningLowAdded: 'shopping_list_running_low_added',
     shoppingListCopied: 'shopping_list_copied',
     shoppingListCsvDownloaded: 'shopping_list_csv_downloaded',
     shoppingListMaterialLinkClicked: 'shopping_list_material_link_clicked',
