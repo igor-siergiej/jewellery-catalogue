@@ -1,3 +1,10 @@
+# [1.90.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.89.4...v1.90.0) (2026-12-15)
+
+
+### Features
+
+* **web:** material-based shopping list with Running low checkboxes ([#209](https://github.com/igor-siergiej/jewellery-catalogue/issues/209)) ([ac53f43](https://github.com/igor-siergiej/jewellery-catalogue/commit/ac53f43548f389faac5027f15f5b820cc4b577b9))
+
 ## [1.89.4](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.89.3...v1.89.4) (2026-12-14)
 
 
