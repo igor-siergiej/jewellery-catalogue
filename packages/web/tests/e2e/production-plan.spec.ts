@@ -12,7 +12,7 @@ function findDesignCard(page: Page, designName: string) {
     return page.getByRole('article', { name: designName, exact: true });
 }
 
-test.describe.serial('What can I make? and the shopping list', () => {
+test.describe.serial('What can I make?', () => {
     test.beforeEach(async () => {
         await apiCleanup(TOKEN);
     });
@@ -21,7 +21,7 @@ test.describe.serial('What can I make? and the shopping list', () => {
         await apiCleanup(TOKEN);
     });
 
-    test('shows how many can be made, and what to buy for a target', async ({ authenticatedPage: page }) => {
+    test('shows how many can be made', async ({ authenticatedPage: page }) => {
         // 50 beads in stock, 20 per piece: can make 2.
         const bead = await apiCreateBead(TOKEN, { name: 'Plan Bead', quantity: 50, packs: 1, pricePerPack: 5 });
 
@@ -35,19 +35,5 @@ test.describe.serial('What can I make? and the shopping list', () => {
 
         await page.goto(`/designs/${design.id}`);
         await expect(page.getByTestId('can-make')).toHaveText('Can make 2');
-
-        await page.goto('/designs');
-        await page.getByRole('link', { name: 'Shopping list', exact: true }).click();
-        await expect(page).toHaveURL(/\/shopping-list$/);
-
-        await page.getByRole('button', { name: 'Add item', exact: true }).click();
-        await page.getByRole('combobox', { name: 'Design', exact: true }).selectOption({ label: 'Plan Bracelet' });
-        await page.getByRole('spinbutton', { name: 'Quantity', exact: true }).fill('5');
-        await page.getByRole('button', { name: 'Build list', exact: true }).click();
-
-        // Need 100, have 50: one 50-bead pack at £5.
-        const result = page.getByTestId('shopping-list-result');
-        await expect(result.getByText('Estimated cost £5.00')).toBeVisible();
-        await expect(result.getByRole('row', { name: /Plan Bead/ })).toContainText('1 × 50 pcs');
     });
 });

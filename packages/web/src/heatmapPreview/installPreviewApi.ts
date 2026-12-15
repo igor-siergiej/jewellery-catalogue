@@ -21,7 +21,6 @@ import {
     previewMaterials,
     previewProducible,
     previewSalesReport,
-    previewShoppingList,
     previewTasks,
     previewUnmatchedSales,
     previewUserSettings,
@@ -87,12 +86,8 @@ const getResponse = (pathname: string): Response => {
     return material ? json(previewMaterial(decodeURIComponent(material[1]))) : notAvailable();
 };
 
-// Building a shopping list is a read: a POST that only computes from the catalogue.
-const postResponse = (pathname: string): Response => {
-    if (pathname === '/api/logs') return new Response(null, { status: 204 });
-
-    return pathname === '/api/shopping-list' ? json(previewShoppingList) : notAvailable();
-};
+const postResponse = (pathname: string): Response =>
+    pathname === '/api/logs' ? new Response(null, { status: 204 }) : notAvailable();
 
 const requestOf = (input: RequestInfo | URL, init: RequestInit | undefined, origin: string) => {
     const url = new URL(input instanceof Request ? input.url : String(input), origin);

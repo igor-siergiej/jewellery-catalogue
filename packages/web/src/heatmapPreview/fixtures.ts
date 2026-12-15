@@ -19,7 +19,6 @@ import {
     type RequiredMaterial,
     type Sale,
     type SalesReport,
-    type ShoppingList,
     type Task,
     type UserSettings,
     type Wire,
@@ -565,38 +564,4 @@ export const previewSalesReport: SalesReport = {
     },
     unmatched: { unitsSold: 1, revenue: 21 },
     designs: reportRows,
-};
-
-export const previewShoppingList: ShoppingList = {
-    lines: [
-        {
-            materialId: previewMaterials[3].id,
-            name: previewMaterials[3].name,
-            brand: 'Sample Supplies',
-            purchaseUrl: 'https://example.com/sample-supplier',
-            unit: 'm',
-            required: 1,
-            inStock: 5,
-            shortfall: 0,
-            packSize: 5,
-            packsToBuy: 0,
-            pricePerPack: 6.5,
-            estimatedCost: 0,
-        },
-        {
-            materialId: previewMaterials[4].id,
-            name: previewMaterials[4].name,
-            brand: 'Sample Supplies',
-            purchaseUrl: 'https://example.com/sample-supplier',
-            unit: 'pcs',
-            required: 120,
-            inStock: 100,
-            shortfall: 20,
-            packSize: 20,
-            packsToBuy: 1,
-            pricePerPack: 3,
-            estimatedCost: 3,
-        },
-    ],
-    totalCost: 3,
 };

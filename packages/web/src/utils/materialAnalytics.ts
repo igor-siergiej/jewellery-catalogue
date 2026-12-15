@@ -27,7 +27,7 @@ export const stockOf = (material: Material): number =>
         : material.totalLength;
 
 /** Length (wire, chain) or pieces (beads, ear hooks) in one pack. */
-const packSizeOf = (material: Material): number =>
+export const packSizeOf = (material: Material): number =>
     material.type === MaterialType.BEAD || material.type === MaterialType.EAR_HOOK
         ? material.quantityPerPack
         : material.lengthPerPack;

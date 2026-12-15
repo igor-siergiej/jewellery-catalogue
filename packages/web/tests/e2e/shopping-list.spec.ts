@@ -1,7 +1,5 @@
 import { readFile } from 'node:fs/promises';
 
-import type { Page } from '@playwright/test';
-
 import { expect, test } from './fixtures';
 import { MOCK_TOKEN_SHOPPING_LIST } from './mocks/auth';
 import { apiCreateBead, apiCreateDesign } from './utils/api-helpers';
@@ -10,138 +8,110 @@ const TOKEN = MOCK_TOKEN_SHOPPING_LIST;
 
 test.use({ authToken: TOKEN });
 
-async function seedTwoDesignsSharingABead() {
-    // One 50-bead pack at £5 in stock
-    const bead = await apiCreateBead(TOKEN, {
+// One 50-bead pack at £5 in stock.
+const seedBead = (overrides: Parameters<typeof apiCreateBead>[1] = {}) =>
+    apiCreateBead(TOKEN, {
         name: 'Shared Bead',
         brand: 'BeadCo',
         purchaseUrl: 'http://example.com/shared-bead',
         quantity: 50,
         packs: 1,
         pricePerPack: 5,
+        ...overrides,
     });
-
-    await apiCreateDesign(TOKEN, { name: 'Big Bracelet', materials: [{ ...bead, requiredQuantity: 20 }] });
-    await apiCreateDesign(TOKEN, { name: 'Small Ring', materials: [{ ...bead, requiredQuantity: 10 }] });
-}
-
-async function addTarget(page: Page, design: string, quantity: number) {
-    await page.getByRole('button', { name: 'Add item', exact: true }).click();
-    const row = page.getByTestId('shopping-target').last();
-    await row.getByRole('combobox', { name: 'Design' }).selectOption({ label: design });
-    await row.getByRole('spinbutton', { name: 'Quantity' }).fill(String(quantity));
-}
 
 test.describe.serial('Shopping list', () => {
-    test('nothing to build until an item with a quantity is added', async ({ authenticatedPage: page }) => {
-        await seedTwoDesignsSharingABead();
+    test('is empty until a material is added', async ({ authenticatedPage: page }) => {
+        await seedBead();
         await page.goto('/shopping-list');
 
-        const build = page.getByRole('button', { name: 'Build list', exact: true });
-        await expect(build).toBeDisabled();
-        await addTarget(page, 'Small Ring', 0);
-        await expect(build).toBeDisabled();
-        await page.getByTestId('shopping-target').getByRole('spinbutton', { name: 'Quantity' }).fill('1');
-        await expect(build).toBeEnabled();
+        await expect(page.getByText('Nothing on the list yet')).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Add material', exact: true })).toBeDisabled();
     });
 
-    test('combines what several designs need and removing an item rebuilds it', async ({ authenticatedPage: page }) => {
-        await seedTwoDesignsSharingABead();
+    test('lists the materials added, costs the packs and removes them', async ({ authenticatedPage: page }) => {
+        await seedBead();
         await page.goto('/shopping-list');
 
-        // 2 × 20 + 3 × 10 = 70 needed, 50 in stock: short 20, so one more pack
-        await addTarget(page, 'Big Bracelet', 2);
-        await addTarget(page, 'Small Ring', 3);
-        await page.getByRole('button', { name: 'Build list', exact: true }).click();
+        await page.getByRole('combobox', { name: 'Material', exact: true }).selectOption({ label: 'Shared Bead' });
+        await page.getByRole('button', { name: 'Add material', exact: true }).click();
 
         const result = page.getByTestId('shopping-list-result');
-        await expect(result.getByText('Estimated cost £5.00')).toBeVisible();
-        await expect(result.getByText('Materials you need to buy are listed first.')).toBeVisible();
         const line = result.getByRole('row', { name: /Shared Bead/ });
-        await expect(line.getByRole('cell')).toHaveText([
-            'Shared Bead',
-            '70 pcs',
-            '50 pcs',
-            '20 pcs',
-            '1 × 50 pcs',
-            '£5.00',
-        ]);
+        await expect(result.getByText('Estimated cost £5.00')).toBeVisible();
+        await expect(line.getByRole('cell').nth(1)).toHaveText('50 pcs');
+        await expect(line.getByRole('cell').nth(2)).toHaveText('50 pcs');
         await expect(line.getByRole('link', { name: 'Shared Bead' })).toHaveAttribute(
             'href',
             'http://example.com/shared-bead'
         );
+        // Already on the list, so it can't be picked again.
+        await expect(page.getByRole('combobox', { name: 'Material', exact: true })).toBeDisabled();
 
-        await page.getByTestId('shopping-target').last().getByRole('button', { name: 'Remove' }).click();
-        await expect(page.getByTestId('shopping-target')).toHaveCount(1);
-        await page.getByRole('button', { name: 'Build list', exact: true }).click();
-        await expect(result.getByText('You already have everything you need.')).toBeVisible();
-        await expect(result.getByText('Estimated cost £0.00')).toBeVisible();
+        await line.getByRole('spinbutton', { name: 'Packs of Shared Bead' }).fill('3');
+        await expect(result.getByText('Estimated cost £15.00')).toBeVisible();
+
+        // The list is kept across a reload.
+        await page.reload();
+        await expect(result.getByRole('spinbutton', { name: 'Packs of Shared Bead' })).toHaveValue('3');
+
+        await result.getByRole('button', { name: 'Remove Shared Bead' }).click();
+        await expect(page.getByText('Nothing on the list yet')).toBeVisible();
     });
 
-    test('the variant picked decides which materials are needed', async ({ authenticatedPage: page }) => {
-        const amethyst = await apiCreateBead(TOKEN, { name: 'Amethyst Bead', quantity: 10, packs: 1 });
-        const quartz = await apiCreateBead(TOKEN, { name: 'Quartz Bead', quantity: 10, packs: 1 });
-        await apiCreateDesign(TOKEN, {
-            name: 'Gem Drops',
-            variationGroups: [
-                {
-                    id: 'vg-1',
-                    name: 'Gemstone',
-                    required: 2,
-                    options: [
-                        { id: 'opt-1', material: { ...amethyst, requiredQuantity: 2 } },
-                        { id: 'opt-2', material: { ...quartz, requiredQuantity: 2 } },
-                    ],
-                },
-            ],
-            variants: [
-                {
-                    id: 'v-1',
-                    optionIds: ['opt-1'],
-                    name: 'Amethyst',
-                    totalQuantity: 0,
-                    totalMaterialCosts: 0,
-                    price: 1,
-                },
-                {
-                    id: 'v-2',
-                    optionIds: ['opt-2'],
-                    name: 'Quartz',
-                    totalQuantity: 0,
-                    totalMaterialCosts: 0,
-                    price: 1,
-                },
-            ],
-        });
+    test('materials ticked under Running low on the stock page land on the list', async ({
+        authenticatedPage: page,
+    }) => {
+        await apiCreateDesign(TOKEN, { name: 'Shopping Design' });
+        await seedBead({ name: 'Critical Bead', lowStockThreshold: 3 });
+        await seedBead({ name: 'Fine Bead', packs: 5, quantity: 250, lowStockThreshold: 3 });
+        await page.goto('/home');
+
+        const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Running low' }) });
+        await expect(panel.getByRole('checkbox', { name: 'Fine Bead' })).toHaveCount(0);
+        await panel.getByRole('checkbox', { name: 'Critical Bead' }).check();
+        await expect(panel.getByRole('link', { name: 'Shopping list (1)' })).toBeVisible();
+
+        await panel.getByRole('link', { name: 'Shopping list (1)' }).click();
+        await expect(page).toHaveURL('/shopping-list');
+        await expect(
+            page.getByTestId('shopping-list-result').getByRole('row', { name: /Critical Bead/ })
+        ).toBeVisible();
+
+        await page.goBack();
+        await panel.getByRole('checkbox', { name: 'Critical Bead' }).uncheck();
+        await panel.getByRole('link', { name: 'Shopping list' }).click();
+        await expect(page.getByText('Nothing on the list yet')).toBeVisible();
+    });
+
+    test('adds every material that is running low in one go', async ({ authenticatedPage: page }) => {
+        await seedBead({ name: 'Low Bead One', lowStockThreshold: 3 });
+        await seedBead({ name: 'Low Bead Two', lowStockThreshold: 3 });
+        await seedBead({ name: 'Fine Bead', packs: 5, quantity: 250, lowStockThreshold: 3 });
         await page.goto('/shopping-list');
 
-        await addTarget(page, 'Gem Drops', 1);
-        const target = page.getByTestId('shopping-target');
-        await expect(target.getByRole('combobox', { name: 'Variant' })).toHaveValue('v-1');
-        await page.getByRole('button', { name: 'Build list', exact: true }).click();
-        const result = page.getByTestId('shopping-list-result');
-        await expect(result.getByRole('row', { name: /Amethyst Bead/ })).toBeVisible();
-        await expect(result.getByRole('row', { name: /Quartz Bead/ })).toHaveCount(0);
+        await page.getByRole('button', { name: 'Add all running low (2)' }).click();
 
-        await target.getByRole('combobox', { name: 'Variant' }).selectOption({ label: 'Quartz' });
-        await page.getByRole('button', { name: 'Build list', exact: true }).click();
-        await expect(result.getByRole('row', { name: /Quartz Bead/ })).toBeVisible();
-        await expect(result.getByRole('row', { name: /Amethyst Bead/ })).toHaveCount(0);
+        const result = page.getByTestId('shopping-list-result');
+        await expect(result.getByRole('row', { name: /Low Bead One/ })).toBeVisible();
+        await expect(result.getByRole('row', { name: /Low Bead Two/ })).toBeVisible();
+        await expect(result.getByRole('row', { name: /Fine Bead/ })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: /Add all running low/ })).toHaveCount(0);
     });
 
     test('the list can be copied and downloaded', async ({ authenticatedPage: page, context }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-        await seedTwoDesignsSharingABead();
+        await seedBead();
         await page.goto('/shopping-list');
-        await addTarget(page, 'Big Bracelet', 5);
-        await page.getByRole('button', { name: 'Build list', exact: true }).click();
+        await page.getByRole('combobox', { name: 'Material', exact: true }).selectOption({ label: 'Shared Bead' });
+        await page.getByRole('button', { name: 'Add material', exact: true }).click();
 
-        // 100 needed, 50 in stock: one more pack
         const result = page.getByTestId('shopping-list-result');
+        await result.getByRole('spinbutton', { name: 'Packs of Shared Bead' }).fill('2');
         await result.getByRole('button', { name: 'Copy' }).click();
         await expect(result.getByRole('button', { name: 'Copied' })).toBeVisible();
         expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-            'Shared Bead (BeadCo): 1 pack(s) of 50 pcs, £5.00 - http://example.com/shared-bead\nTotal: £5.00'
+            'Shared Bead (BeadCo): 2 pack(s) of 50 pcs, £10.00 - http://example.com/shared-bead\nTotal: £10.00'
         );
 
         const downloadPromise = page.waitForEvent('download');
@@ -151,21 +121,8 @@ test.describe.serial('Shopping list', () => {
         const csv = await readFile((await download.path()) as string, 'utf8');
         const [header, row] = csv.split('\n');
         expect(header).toBe(
-            '"Material","Brand","Unit","Required","In stock","Shortfall","Pack size","Packs to buy","Price per pack","Estimated cost","Purchase URL"'
+            '"Material","Brand","Unit","In stock","Pack size","Packs to buy","Price per pack","Cost","Purchase URL"'
         );
-        expect(row).toBe(
-            '"Shared Bead","BeadCo","pcs","100","50","50","50","1","5","5","http://example.com/shared-bead"'
-        );
-    });
-
-    test('a failed build shows an error', async ({ authenticatedPage: page }) => {
-        await seedTwoDesignsSharingABead();
-        await page.route('**/api/shopping-list', (route) => route.fulfill({ status: 500, json: {} }));
-        await page.goto('/shopping-list');
-        await addTarget(page, 'Small Ring', 1);
-        await page.getByRole('button', { name: 'Build list', exact: true }).click();
-
-        await expect(page.getByText("Couldn't build the list.")).toBeVisible();
-        await expect(page.getByTestId('shopping-list-result')).toHaveCount(0);
+        expect(row).toBe('"Shared Bead","BeadCo","pcs","50","50","2","5","10","http://example.com/shared-bead"');
     });
 });
