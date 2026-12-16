@@ -1,3 +1,10 @@
+# [1.92.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.91.0...v1.92.0) (2026-12-16)
+
+
+### Features
+
+* **materials:** every material gets a low-stock alert ([#211](https://github.com/igor-siergiej/jewellery-catalogue/issues/211)) ([47d318c](https://github.com/igor-siergiej/jewellery-catalogue/commit/47d318ce27b767629bee477ca5f24daaefe2830e))
+
 # [1.91.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.90.0...v1.91.0) (2026-12-16)
 
 
