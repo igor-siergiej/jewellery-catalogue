@@ -29,9 +29,9 @@ export function DesignForm({ form, mode, materials, disabled }: DesignFormProps)
         <Form {...form}>
             <fieldset disabled={disabled} className="min-w-0">
                 <BasicsSection form={form} mode={mode} />
+                <PhotosSection form={form} />
                 <MaterialsSection form={form} materials={materials} hasVariationGroups={hasVariationGroups} />
                 <PriceSection form={form} />
-                <PhotosSection form={form} />
                 <MoreOptions form={form} materials={materials} />
             </fieldset>
         </Form>
