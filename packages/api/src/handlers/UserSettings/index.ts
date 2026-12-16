@@ -20,6 +20,7 @@ export const updateUserSettings = async (c: Ctx) => {
         etsyDescriptionTemplate,
         etsyTaxonomyMap,
         etsyShippingProfileId,
+        makeToOrder,
     } = (await c.req.json()) as {
         hourlyWage?: number;
         profitMargin?: number;
@@ -28,6 +29,7 @@ export const updateUserSettings = async (c: Ctx) => {
         etsyDescriptionTemplate?: string;
         etsyTaxonomyMap?: Record<string, number>;
         etsyShippingProfileId?: number | null;
+        makeToOrder?: boolean;
     };
 
     if (
@@ -53,6 +55,7 @@ export const updateUserSettings = async (c: Ctx) => {
             etsyDescriptionTemplate,
             etsyTaxonomyMap,
             etsyShippingProfileId: etsyShippingProfileId ?? null,
+            makeToOrder,
         })
     );
 };

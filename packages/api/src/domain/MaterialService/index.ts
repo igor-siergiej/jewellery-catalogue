@@ -1,5 +1,6 @@
 import type { Logger } from '@imapps/api-utils';
 import {
+    DEFAULT_LOW_STOCK_THRESHOLD,
     type DesignVariant,
     type FormMaterial,
     FormMaterialSchemas,
@@ -60,11 +61,39 @@ export class MaterialService {
         // Validate and convert material
         const material = this.validateAndConvertMaterial(materialData, userId);
 
+        material.lowStockThreshold ??= DEFAULT_LOW_STOCK_THRESHOLD;
+
         await this.materialRepo.insert(material);
 
         this.logger?.info('material.created', { event: 'material.created', entityId: material.id, userId });
 
         return material;
+    }
+
+    /** Gives every material that has no low-stock alert the default one, and returns how many it changed. */
+    // fallow-ignore-next-line unused-class-member
+    async setDefaultLowStockAlerts(userId: string): Promise<{ updated: number }> {
+        if (!userId) {
+            throw Object.assign(new Error('User ID is required'), { status: 400 });
+        }
+
+        const materials = await this.materialRepo.getByUserId(userId);
+        const withoutAlert = materials.filter((m) => m.lowStockThreshold == null);
+
+        for (const material of withoutAlert) {
+            await this.materialRepo.update(material.id, {
+                ...material,
+                lowStockThreshold: DEFAULT_LOW_STOCK_THRESHOLD,
+            });
+        }
+
+        this.logger?.info('materials.low_stock_defaults_set', {
+            event: 'materials.low_stock_defaults_set',
+            userId,
+            updated: withoutAlert.length,
+        });
+
+        return { updated: withoutAlert.length };
     }
 
     // fallow-ignore-next-line unused-class-member

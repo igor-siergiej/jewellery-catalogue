@@ -1,4 +1,5 @@
 export const MATERIALS_ENDPOINT = '/api/materials';
+export const DEFAULT_LOW_STOCK_ALERTS_ENDPOINT = `${MATERIALS_ENDPOINT}/default-low-stock-alerts`;
 export const TASKS_ENDPOINT = '/api/tasks';
 export const GOALS_ENDPOINT = '/api/goals';
 export const DESIGNS_ENDPOINT = '/api/designs';

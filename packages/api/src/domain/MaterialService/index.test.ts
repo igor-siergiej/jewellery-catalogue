@@ -284,4 +284,62 @@ describe('MaterialService', () => {
             expect(material).toMatchObject({ totalQuantity: 20, pricePerPiece: 0.25 });
         });
     });
+
+    describe('low-stock alert default', () => {
+        const formBead = {
+            type: MaterialType.BEAD,
+            name: 'Glass beads',
+            brand: 'Beadalon',
+            purchaseUrl: 'https://example.com',
+            pricePerPack: 3,
+            packs: 2,
+            diameter: 4,
+            colour: 'Blue',
+            quantity: 50,
+        } as const;
+
+        beforeEach(() => {
+            mockMaterialRepo.insert.mockResolvedValue(undefined);
+            mockMaterialRepo.update.mockResolvedValue(undefined);
+            mockIdGenerator.generate.mockReturnValue('new-id');
+        });
+
+        it('gives a new material a threshold of 1 pack when none is given', async () => {
+            const material = await service.addMaterial({ ...formBead }, 'user-1');
+
+            expect(material.lowStockThreshold).toBe(1);
+            expect(mockMaterialRepo.insert).toHaveBeenCalledWith(expect.objectContaining({ lowStockThreshold: 1 }));
+        });
+
+        it('keeps the threshold the seller chose, including 0 for no alert', async () => {
+            const chosen = await service.addMaterial({ ...formBead, lowStockThreshold: 2.5 }, 'user-1');
+            const none = await service.addMaterial({ ...formBead, lowStockThreshold: 0 }, 'user-1');
+
+            expect(chosen.lowStockThreshold).toBe(2.5);
+            expect(none.lowStockThreshold).toBe(0);
+        });
+
+        it('sets 1 pack on only the materials without an alert and reports how many', async () => {
+            const withAlert = { ...wireMaterial, id: 'has-alert', lowStockThreshold: 3 };
+            const zeroAlert = { ...wireMaterial, id: 'zero-alert', lowStockThreshold: 0 };
+            const noAlert = { ...wireMaterial, id: 'no-alert' };
+            const nullAlert = { ...wireMaterial, id: 'null-alert', lowStockThreshold: null };
+
+            mockMaterialRepo.getByUserId.mockResolvedValue([withAlert, zeroAlert, noAlert, nullAlert]);
+
+            const result = await service.setDefaultLowStockAlerts('user-1');
+
+            expect(result).toEqual({ updated: 2 });
+            expect(mockMaterialRepo.update).toHaveBeenCalledTimes(2);
+            expect(mockMaterialRepo.update).toHaveBeenCalledWith('no-alert', { ...noAlert, lowStockThreshold: 1 });
+            expect(mockMaterialRepo.update).toHaveBeenCalledWith('null-alert', { ...nullAlert, lowStockThreshold: 1 });
+        });
+
+        it('changes nothing when every material already has an alert', async () => {
+            mockMaterialRepo.getByUserId.mockResolvedValue([{ ...wireMaterial, lowStockThreshold: 3 }]);
+
+            expect(await service.setDefaultLowStockAlerts('user-1')).toEqual({ updated: 0 });
+            expect(mockMaterialRepo.update).not.toHaveBeenCalled();
+        });
+    });
 });

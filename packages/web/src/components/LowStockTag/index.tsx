@@ -13,3 +13,8 @@ export function LowStockTag() {
         </span>
     );
 }
+
+/** Muted note on a material with no threshold, which can never show as running low. */
+export function NoAlertNote() {
+    return <span className="shrink-0 whitespace-nowrap text-xs font-normal text-muted-foreground">No alert set</span>;
+}

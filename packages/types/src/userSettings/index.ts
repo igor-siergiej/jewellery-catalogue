@@ -9,6 +9,7 @@ export const userSettingsSchema = z.object({
     etsyDescriptionTemplate: z.string(),
     etsyTaxonomyMap: z.record(z.string(), z.number()),
     etsyShippingProfileId: z.number().nullable(),
+    makeToOrder: z.boolean().optional(),
 });
 
 export type UserSettings = z.infer<typeof userSettingsSchema>;

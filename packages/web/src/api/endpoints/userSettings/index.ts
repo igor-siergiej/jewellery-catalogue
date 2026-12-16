@@ -29,6 +29,7 @@ export const makeUpdateUserSettingsRequest = (
         etsyDescriptionTemplate: string;
         etsyTaxonomyMap: Record<string, number>;
         etsyShippingProfileId: number | null;
+        makeToOrder?: boolean;
     },
     getAccessToken: () => string,
     onTokenRefresh: (newToken: string) => void,

@@ -12,13 +12,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 import { getDraftsQuery, makeDeleteDraftRequest } from '../../api/endpoints/drafts';
 import { getMaterialsQuery } from '../../api/endpoints/getMaterials';
+import makeSetDefaultLowStockAlertsRequest from '../../api/endpoints/setDefaultLowStockAlerts';
 import { ListPageHeader } from '../../components/ListPageHeader';
 import MaterialsTable from '../../components/MaterialsTable';
+import { MissingAlertsBanner } from '../../components/MissingAlertsBanner';
 import { StateView } from '../../components/StateView';
 import { ADD_MATERIAL_PAGE } from '../../constants/routes';
+import { useAlert } from '../../context/Alert';
+import { AlertStoreActions } from '../../context/Alert/types';
 import { EVENTS, track } from '../../utils/analytics';
-import { namesOf } from '../../utils/analytics/describe';
-import { getLowStockMaterials } from '../../utils/lowStock';
+import { errorMessageOf, namesOf } from '../../utils/analytics/describe';
+import { getLowStockMaterials, getMaterialsWithoutAlert } from '../../utils/lowStock';
 
 const DraftsTable: React.FC<{ drafts: Array<Draft>; onDeleted: () => void }> = ({ drafts, onDeleted }) => {
     const { accessToken, login, logout } = useAuth();
@@ -101,6 +105,8 @@ const DraftsTable: React.FC<{ drafts: Array<Draft>; onDeleted: () => void }> = (
 const Materials = () => {
     const { accessToken, login, logout } = useAuth();
     const queryClient = useQueryClient();
+    const { dispatch } = useAlert();
+    const [isSettingAlerts, setIsSettingAlerts] = useState(false);
 
     const { data, isError, refetch } = useQuery({
         ...getMaterialsQuery(() => accessToken, login, logout),
@@ -134,6 +140,30 @@ const Materials = () => {
         queryClient.invalidateQueries({ queryKey: ['drafts', 'material'] });
     };
 
+    const handleSetDefaultAlerts = async (count: number) => {
+        setIsSettingAlerts(true);
+
+        try {
+            const { updated } = await makeSetDefaultLowStockAlertsRequest(() => accessToken, login, logout);
+
+            track(EVENTS.defaultLowStockAlertsSet, { count, updated });
+            await refetch();
+        } catch (e) {
+            track(EVENTS.defaultLowStockAlertsFailed, { count, errorMessage: errorMessageOf(e) });
+            dispatch({
+                type: AlertStoreActions.SHOW_ALERT,
+                payload: {
+                    title: "Couldn't set the alerts. Try again.",
+                    message: `Details: ${e instanceof Error ? e.message : 'Unknown error'}`,
+                    severity: 'error',
+                    variant: 'standard',
+                },
+            });
+        } finally {
+            setIsSettingAlerts(false);
+        }
+    };
+
     if (isError) {
         return (
             <div className="p-4 md:p-6">
@@ -150,9 +180,16 @@ const Materials = () => {
         );
     }
 
+    const withoutAlert = getMaterialsWithoutAlert(data);
+
     return (
         <div className="space-y-4 p-4 md:p-6">
             <ListPageHeader title="Materials" addLabel="Add material" addRoute={ADD_MATERIAL_PAGE.route} />
+            <MissingAlertsBanner
+                count={withoutAlert.length}
+                isSetting={isSettingAlerts}
+                onSet={() => handleSetDefaultAlerts(withoutAlert.length)}
+            />
             {drafts && drafts.length > 0 && <DraftsTable drafts={drafts} onDeleted={handleDraftDeleted} />}
             <MaterialsTable materials={data} onMaterialUpdated={() => refetch()} />
         </div>

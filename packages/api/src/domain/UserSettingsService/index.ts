@@ -40,6 +40,7 @@ export class UserSettingsService {
             etsyDescriptionTemplate: DEFAULT_ETSY_DESCRIPTION_TEMPLATE,
             etsyTaxonomyMap: {},
             etsyShippingProfileId: null,
+            makeToOrder: false,
         };
         return { ...defaults, ...stored };
     }
@@ -54,9 +55,13 @@ export class UserSettingsService {
             etsyDescriptionTemplate: string;
             etsyTaxonomyMap: Record<string, number>;
             etsyShippingProfileId: number | null;
+            makeToOrder?: boolean;
         }
     ): Promise<UserSettings> {
-        const settings: UserSettings = { userId, ...updates };
+        // The Settings form does not send makeToOrder, so a save without it keeps the stored choice.
+        const { makeToOrder: requested, ...rest } = updates;
+        const makeToOrder = requested ?? (await this.settingsRepo.getByUserId(userId))?.makeToOrder;
+        const settings: UserSettings = { userId, ...rest, ...(makeToOrder === undefined ? {} : { makeToOrder }) };
         await this.settingsRepo.upsert(settings);
         return settings;
     }

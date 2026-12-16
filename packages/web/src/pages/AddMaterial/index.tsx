@@ -1,6 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAuth } from '@imapps/web-utils';
-import { type FormMaterial, formMaterialSchema, MaterialType } from '@jewellery-catalogue/types';
+import {
+    DEFAULT_LOW_STOCK_THRESHOLD,
+    type FormMaterial,
+    formMaterialSchema,
+    MaterialType,
+} from '@jewellery-catalogue/types';
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -23,6 +28,7 @@ const DEFAULT_VALUES: Partial<FormMaterial> = {
     purchaseUrl: '',
     materialCode: '',
     type: MaterialType.WIRE,
+    lowStockThreshold: DEFAULT_LOW_STOCK_THRESHOLD,
 };
 
 const AddMaterial = () => {

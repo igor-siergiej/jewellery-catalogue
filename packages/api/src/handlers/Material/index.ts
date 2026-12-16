@@ -34,6 +34,9 @@ export const updateMaterial = async (c: Ctx) => {
     return c.json(result);
 };
 
+export const setDefaultLowStockAlerts = async (c: Ctx) =>
+    c.json(await getMaterialService().setDefaultLowStockAlerts(c.get('userId')));
+
 export const recalculateMaterialPrices = async (c: Ctx) => {
     const result = await getUserSettingsService().recalculatePricesForMaterial(c.req.param('id'), c.get('userId'));
     return c.json(result);

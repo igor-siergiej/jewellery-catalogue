@@ -12,6 +12,7 @@ import { MATERIAL_TYPE_LABELS, METAL_TYPE_LABELS, WIRE_TYPE_LABELS } from '@/lib
 
 import { CREATE_FIELDS, EDIT_FIELDS, fieldName, type MaterialFieldSpec } from './fields';
 import { NumberField } from './NumberField';
+import { StockAlertField } from './StockAlertField';
 import { useStockSummary } from './StockSummary';
 
 const TYPE_OPTIONS = (Object.keys(MaterialType) as MaterialType[]).map((value) => ({
@@ -311,17 +312,11 @@ export function MaterialForm<T extends FieldValues>({
                 )}
             </FormSection>
 
-            <FormSection title="Stock alert" description="Optional. Shows the material under Running low.">
-                <NumberField
-                    control={form.control}
-                    name={fieldName<T>('lowStockThreshold')}
-                    label="Low stock threshold"
-                    step="any"
-                    min="0"
-                    placeholder="e.g., 1.5"
-                    description="Alert when stock drops below this many packs"
-                    className="max-w-[10rem]"
-                />
+            <FormSection
+                title="Stock alert"
+                description="Shows the material under Running low once less than this is left. Set 0 for no alert."
+            >
+                <StockAlertField form={form} material={editing ? material : undefined} />
             </FormSection>
         </Form>
     );

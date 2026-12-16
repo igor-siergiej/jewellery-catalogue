@@ -160,4 +160,39 @@ describe('UserSettingsService', () => {
             expect(mockSettingsRepo.upsert).toHaveBeenCalledWith(result);
         });
     });
+
+    describe('make-to-order', () => {
+        const form = {
+            hourlyWage: 12,
+            profitMargin: 20,
+            markupMultiplier: 2,
+            hourlyRate: 8,
+            etsyDescriptionTemplate: 't',
+            etsyTaxonomyMap: {},
+            etsyShippingProfileId: null,
+        };
+
+        it('is off until the seller turns it on', async () => {
+            mockSettingsRepo.getByUserId.mockResolvedValue(null);
+
+            expect((await service.get('user-1')).makeToOrder).toBe(false);
+        });
+
+        it('keeps the stored choice when the settings form saves without it', async () => {
+            mockSettingsRepo.getByUserId.mockResolvedValue({ userId: 'user-1', makeToOrder: true });
+
+            const result = await service.upsert('user-1', form);
+
+            expect(result.makeToOrder).toBe(true);
+            expect(mockSettingsRepo.upsert).toHaveBeenCalledWith(expect.objectContaining({ makeToOrder: true }));
+        });
+
+        it('stores the choice when it is sent', async () => {
+            mockSettingsRepo.getByUserId.mockResolvedValue({ userId: 'user-1', makeToOrder: true });
+
+            const result = await service.upsert('user-1', { ...form, makeToOrder: false });
+
+            expect(result.makeToOrder).toBe(false);
+        });
+    });
 });
