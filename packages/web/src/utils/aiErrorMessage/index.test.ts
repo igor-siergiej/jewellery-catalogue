@@ -8,7 +8,9 @@ describe('aiErrorMessage', () => {
     });
 
     it('explains missing setup on 503', () => {
-        expect(aiErrorMessage(new Error('Response was not ok 503: Service Unavailable'), 'x')).toContain('FAL_KEY');
+        expect(aiErrorMessage(new Error('Response was not ok 503: Service Unavailable'), 'x')).toContain(
+            'OPENROUTER_API_KEY'
+        );
     });
 
     it('falls back for anything else', () => {

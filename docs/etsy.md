@@ -72,7 +72,7 @@ Once connected, Settings also stores (per user, `userSettings` collection):
 | **Link listing to design** | Listings page, `POST /api/etsy/reconcile/link` | — | Attaches an active, unlinked listing to an existing unlinked design. No fields are overwritten apart from the `etsy` link and image URLs. |
 | **Order sync** | API timer, every 15 min (and on startup) | Etsy → app | Reads shop receipts since the last watermark, records each transaction in `sales`, and decrements stock on the linked design/variant (never below 0, idempotent per transaction). The first run after connecting only sets the watermark — earlier sales are not imported. Sales for listings with no linked design appear under **Unmatched Etsy sales**. |
 | **Goal sync** | goal with an Etsy source, `POST /api/goals/:id/etsy-sync` | Etsy → app | Refreshes the goal's current value from the shop. |
-| **Generate with AI** | push dialog, `POST /api/designs/:id/etsy-listing/generate` | fal.ai → app | Drafts title, description and 13 tags from the design's materials and up to 3 photos. Needs `FAL_KEY`; push works without it. |
+| **Generate with AI** | push dialog, `POST /api/designs/:id/etsy-listing/generate` | OpenRouter → app | Drafts title, description and 13 tags from the design's materials and up to 3 photos. Needs `OPENROUTER_API_KEY`; push works without it. |
 | **Refresh listing copy** | Listings page, `POST /api/etsy/listings/:listingId/copy/propose`, then `PUT /api/etsy/listings/:listingId/copy` | app → Etsy | Proposes regenerated copy for a live, linked listing; Etsy is only written when you apply it for that one listing. |
 
 AI routes (generate, propose, price suggestion) share a per-user rate limit:

@@ -43,8 +43,8 @@ Parsed by `packages/api/src/config/index.ts`:
 | `ETSY_REDIRECT_URI` | yes | OAuth callback, `<api origin>/api/etsy/oauth/callback` |
 | `WEB_APP_URL` | yes | web origin the OAuth callback redirects back to |
 | `ETSY_MOCK_URL` | no | local only: route all Etsy calls to `packages/etsy-mock` |
-| `FAL_KEY` | no | enables AI listing copy and price suggestions |
-| `FAL_MODEL` | no | fal OpenRouter model, default `google/gemini-2.5-flash` |
+| `OPENROUTER_API_KEY` | no | enables AI listing copy and price suggestions |
+| `LLM_MODEL` | no | OpenRouter model id, default `google/gemini-3.5-flash-lite` |
 | `AI_LIMIT_PER_HOUR` | no | per-user AI request cap, default 20 |
 | `AI_LIMIT_PER_DAY` | no | per-user AI request cap, default 100 |
 

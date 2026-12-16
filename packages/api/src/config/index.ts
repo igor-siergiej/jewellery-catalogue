@@ -16,8 +16,8 @@ const schema = {
     etsyRedirectUri: { parser: parsers.string, from: 'ETSY_REDIRECT_URI' },
     etsyMockUrl: { parser: parsers.string, from: 'ETSY_MOCK_URL', optional: true },
     webAppUrl: { parser: parsers.string, from: 'WEB_APP_URL' },
-    falKey: { parser: parsers.string, from: 'FAL_KEY', optional: true },
-    falModel: { parser: parsers.string, from: 'FAL_MODEL', optional: true },
+    openRouterApiKey: { parser: parsers.string, from: 'OPENROUTER_API_KEY', optional: true },
+    llmModel: { parser: parsers.string, from: 'LLM_MODEL', optional: true },
     aiLimitPerHour: { parser: parsers.number, from: 'AI_LIMIT_PER_HOUR', optional: true },
     aiLimitPerDay: { parser: parsers.number, from: 'AI_LIMIT_PER_DAY', optional: true },
 } as const;

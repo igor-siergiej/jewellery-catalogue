@@ -22,7 +22,6 @@ import { SalesReportService } from '../domain/SalesReportService';
 import { TaskService } from '../domain/TaskService';
 import { UserSettingsService } from '../domain/UserSettingsService';
 import { BucketStore } from '../infrastructure/BucketStore';
-import { FalVisionClient } from '../infrastructure/FalVisionClient';
 import { InMemoryImageStore } from '../infrastructure/InMemoryImageStore';
 import { MongoAiUsageRepository } from '../infrastructure/MongoAiUsageRepository';
 import { MongoDesignRepository } from '../infrastructure/MongoDesignRepository';
@@ -33,6 +32,7 @@ import { MongoMaterialRepository } from '../infrastructure/MongoMaterialReposito
 import { MongoSaleRepository } from '../infrastructure/MongoSaleRepository';
 import { MongoTaskRepository } from '../infrastructure/MongoTaskRepository';
 import { MongoUserSettingsRepository } from '../infrastructure/MongoUserSettingsRepository';
+import { OpenRouterVisionClient } from '../infrastructure/OpenRouterVisionClient';
 import { SharpImageResizer } from '../infrastructure/SharpImageResizer';
 import { UuidGenerator } from '../infrastructure/UuidGenerator';
 import { type Dependencies, DependencyToken } from './types';
@@ -251,10 +251,11 @@ export const registerDepdendencies = () => {
     dependencyContainer.registerFactory(
         DependencyToken.VisionLlm,
         () =>
-            new FalVisionClient(
-                config.get('falKey') ?? '',
+            new OpenRouterVisionClient(
+                config.get('openRouterApiKey') ?? '',
                 dependencyContainer.resolve(DependencyToken.Logger),
-                config.get('falModel') || undefined
+                config.get('llmModel') || undefined,
+                config.get('webAppUrl')
             )
     );
 

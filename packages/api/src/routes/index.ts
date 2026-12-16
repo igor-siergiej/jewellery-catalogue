@@ -41,7 +41,7 @@ import { getProducible } from '../handlers/ProductionPlan';
 import { getSalesReport } from '../handlers/Sales';
 import { addTask, deleteTask, getTasks, updateTask } from '../handlers/Task';
 import { getUserSettings, recalculatePrices, updateUserSettings } from '../handlers/UserSettings';
-import { DEFAULT_FAL_MODEL } from '../infrastructure/FalVisionClient';
+import { DEFAULT_LLM_MODEL } from '../infrastructure/OpenRouterVisionClient';
 import { createAiUsageMiddleware } from '../middleware/aiUsage';
 import { authenticate, authenticateImageRequest } from '../middleware/auth';
 
@@ -57,7 +57,7 @@ const aiUsage = createAiUsageMiddleware({
         perHour: config.get('aiLimitPerHour') ?? DEFAULT_AI_LIMIT_PER_HOUR,
         perDay: config.get('aiLimitPerDay') ?? DEFAULT_AI_LIMIT_PER_DAY,
     }),
-    model: () => config.get('falModel') || DEFAULT_FAL_MODEL,
+    model: () => config.get('llmModel') || DEFAULT_LLM_MODEL,
 });
 
 const receiveLogs = createReceiveLogs({ logger: () => dependencyContainer.resolve(DependencyToken.Logger) });
