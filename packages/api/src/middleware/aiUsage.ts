@@ -15,7 +15,7 @@ export interface AiUsageLimits {
 
 type AuthedContext = Context<{ Variables: { userId: string } }>;
 
-// One limiter for every route that spends FAL_KEY credit: put it after `authenticate` on any new AI route.
+// One limiter for every route that spends OpenRouter credit: put it after `authenticate` on any new AI route.
 export const createAiUsageMiddleware = (deps: {
     repo: () => AiUsageRepository;
     logger: () => Logger;

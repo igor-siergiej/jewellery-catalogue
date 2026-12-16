@@ -42,12 +42,12 @@ UI work: read [DESIGN.md](DESIGN.md) first.
   (`AUTH_URL/verify`) and sets `userId` on the context. Every repository query is scoped by
   `userId`.
 - `handlers/<Resource>` are the HTTP edge. `domain/` holds the services and repository
-  interfaces, and `infrastructure/` the Mongo, bucket and fal.ai implementations.
+  interfaces, and `infrastructure/` the Mongo, bucket and OpenRouter implementations.
   `dependencies/` wires the container (`DependencyToken`).
 - **Domain services:** Design, Material, Draft, Goal, Task, UserSettings, Image. The Etsy
   cluster is `EtsyConnectionService` (OAuth, `EtsyOAuthStateStore`), `EtsyClient`,
   `EtsyPushService`, `EtsyReconcileService`, `EtsyStatusService` and `EtsyListingCopyService`
-  (AI title/description/tags via `FalVisionClient`). Only `Etsy*` code talks to Etsy.
+  (AI title/description/tags via `OpenRouterVisionClient`). Only `Etsy*` code talks to Etsy.
 - Done tasks are purged 30 days after completion by a daily interval in `index.ts`.
 - **Logging.** The API logs JSON lines to stdout with the `@imapps/api-utils` `Logger`; on
   foundry promtail ships container stdout to Loki (Grafana at grafana.imapps.uk, 30-day
@@ -64,8 +64,8 @@ UI work: read [DESIGN.md](DESIGN.md) first.
 
 `PORT`, `AUTH_URL`, `CONNECTION_URI`, `DATABASE_NAME`, `BUCKET_NAME`, `BUCKET_ACCESS_KEY`,
 `BUCKET_SECRET_KEY`, `BUCKET_ENDPOINT`, `ETSY_API_KEY`, `ETSY_SHARED_SECRET`,
-`ETSY_REDIRECT_URI` and `WEB_APP_URL` are required. `FAL_KEY` and `FAL_MODEL` are optional:
-without `FAL_KEY` the "Generate with AI" action reports that it isn't configured.
+`ETSY_REDIRECT_URI` and `WEB_APP_URL` are required. `OPENROUTER_API_KEY` and `LLM_MODEL` are optional:
+without `OPENROUTER_API_KEY` the "Generate with AI" action reports that it isn't configured.
 `ETSY_MOCK_URL` is optional and local-only: when set, `EtsyClient` talks to the mock
 (`bun start:etsy-mock`, port 3010) instead of Etsy. `ETSY_API_KEY`/`ETSY_SHARED_SECRET` can
 then be any non-empty values.

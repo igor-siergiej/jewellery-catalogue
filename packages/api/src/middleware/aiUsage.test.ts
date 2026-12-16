@@ -79,7 +79,7 @@ describe('AI usage middleware', () => {
 
     it('records a failed call as unsuccessful, with its status', async () => {
         handler.mockImplementation(async () => {
-            throw new APIError('fal.ai error 500', 502);
+            throw new APIError('OpenRouter error 500', 502);
         });
 
         const res = await buildApp().request('/ai', { method: 'POST' });

@@ -52,9 +52,9 @@ Etsy API). Diagram: [docs/diagrams/architecture.excalidraw](docs/diagrams/archit
   minutes and draws down stock). What syncs in which direction:
   [docs/etsy.md](docs/etsy.md).
 - **AI listing copy** — `EtsyListingCopyService` drafts the Etsy title,
-  description and 13 tags from a design's materials and photos via fal.ai
-  (`FAL_KEY`, optional `FAL_MODEL`, default `google/gemini-2.5-flash`). Without
-  `FAL_KEY` the "Generate with AI" button reports it isn't configured; pushing
+  description and 13 tags from a design's materials and photos via OpenRouter
+  (`OPENROUTER_API_KEY`, optional `LLM_MODEL`, default `google/gemini-3.5-flash-lite`). Without
+  `OPENROUTER_API_KEY` the "Generate with AI" button reports it isn't configured; pushing
   still works.
 - **data** — MongoDB (native driver). Design and draft images are stored in an
   S3-compatible object store (RustFS); listings imported from Etsy keep their

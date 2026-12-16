@@ -10,7 +10,7 @@ import type { VisionLlm } from './types';
 
 // fallow-ignore-next-line unused-export
 export const MAX_LISTING_PHOTOS = 3;
-// Photos are base64-inlined into one JSON request; cap the total raw bytes to stay inside fal limits.
+// Photos are base64-inlined into one JSON request; cap the total raw bytes to keep the request small.
 // fallow-ignore-next-line unused-export
 export const MAX_LISTING_PHOTO_BYTES = 4 * 1024 * 1024;
 
@@ -44,7 +44,7 @@ export class EtsyListingCopyService {
         });
     }
 
-    // The bucket is private, so fal cannot fetch our URLs; photos go inline as data URIs.
+    // The bucket is private, so the model provider cannot fetch our URLs; photos go inline as data URIs.
     private async loadPhotos(imageIds: string[]): Promise<string[]> {
         const urls: string[] = [];
         let totalBytes = 0;
