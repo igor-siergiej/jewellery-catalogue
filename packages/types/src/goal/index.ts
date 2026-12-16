@@ -13,6 +13,8 @@ export const goalSchema = z.object({
     source: goalSourceEnum,
     targetDate: z.coerce.date().optional(),
     favourite: z.boolean().optional(),
+    /** Set by the API when the current value first reaches the target; cleared if it falls below again. */
+    achievedAt: z.coerce.date().optional(),
     createdAt: z.coerce.date(),
     updatedAt: z.coerce.date(),
 });
@@ -28,5 +30,7 @@ export const formGoalSchema = z.object({
 });
 export type FormGoal = z.infer<typeof formGoalSchema>;
 
-export const updateGoalSchema = goalSchema.partial().omit({ id: true, userId: true, createdAt: true });
+export const updateGoalSchema = goalSchema
+    .partial()
+    .omit({ id: true, userId: true, createdAt: true, achievedAt: true });
 export type UpdateGoal = z.infer<typeof updateGoalSchema>;

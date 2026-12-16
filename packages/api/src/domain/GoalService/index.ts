@@ -13,6 +13,12 @@ import type { EtsyConnectionRepository } from '../EtsyConnectionRepository';
 import type { GoalRepository } from '../GoalRepository';
 import type { IdGenerator } from '../IdGenerator';
 
+const isAchieved = (goal: Goal): boolean => goal.currentValue >= goal.targetValue;
+
+/** The date the goal was reached: kept once set, stamped `now` when first reached, cleared when no longer reached. */
+const achievedAtFor = (goal: Goal, now: Date): Date | undefined =>
+    isAchieved(goal) ? (goal.achievedAt ?? now) : undefined;
+
 export class GoalService {
     constructor(
         private readonly goalRepo: GoalRepository,
@@ -27,7 +33,11 @@ export class GoalService {
         if (!userId) {
             throw Object.assign(new Error('User ID is required'), { status: 400 });
         }
-        return this.goalRepo.getByUserId(userId);
+
+        const goals = await this.goalRepo.getByUserId(userId);
+
+        // Achieved goals go after active ones; each group keeps the repository's order.
+        return [...goals.filter((g) => !isAchieved(g)), ...goals.filter(isAchieved)];
     }
 
     // fallow-ignore-next-line unused-class-member
@@ -60,6 +70,7 @@ export class GoalService {
             createdAt: now,
             updatedAt: now,
         };
+        goal.achievedAt = achievedAtFor(goal, now);
 
         await this.goalRepo.insert(goal);
 
@@ -85,7 +96,9 @@ export class GoalService {
             throw Object.assign(new Error('Goal not found'), { status: 404 });
         }
 
-        const updated: Goal = { ...existing, ...result.data, updatedAt: new Date() };
+        const now = new Date();
+        const updated: Goal = { ...existing, ...result.data, updatedAt: now };
+        updated.achievedAt = achievedAtFor(updated, now);
 
         await this.goalRepo.update(id, updated);
 
@@ -111,7 +124,9 @@ export class GoalService {
         }
 
         const currentValue = await this.fetchEtsyValue(existing.source, userId);
-        const updated: Goal = { ...existing, currentValue, updatedAt: new Date() };
+        const now = new Date();
+        const updated: Goal = { ...existing, currentValue, updatedAt: now };
+        updated.achievedAt = achievedAtFor(updated, now);
 
         await this.goalRepo.update(id, updated);
 

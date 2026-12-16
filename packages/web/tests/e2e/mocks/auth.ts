@@ -129,3 +129,4 @@ export const MOCK_TOKEN_DESIGN_TOKENS = makeMockToken('68c6f0f5b97c946129015180'
 
 export const MOCK_TOKEN_A11Y = makeMockToken('68c6f0f5b97c946129015190'); // a11y.spec
 export const MOCK_TOKEN_KEYBOARD = makeMockToken('68c6f0f5b97c946129015191'); // keyboard.spec
+export const MOCK_TOKEN_GOAL_ACHIEVED = makeMockToken('68c6f0f5b97c946129015195'); // board-goal-achieved.spec
