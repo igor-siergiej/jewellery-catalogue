@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 import { MaterialType, METAL_TYPE, WIRE_TYPE } from '../material/enum';
 
+/** Packs left below which a material shows as running low, unless the seller sets another number. */
+export const DEFAULT_LOW_STOCK_THRESHOLD = 1;
+
 export type FormMaterial = z.infer<typeof formMaterialSchema>;
 
 export type FormWire = z.infer<typeof formWireSchema>;

@@ -1,5 +1,7 @@
 import { type Design, type DesignVariant, type Material, MaterialType } from '@jewellery-catalogue/types';
 
+import { pluralise } from '@/lib/utils';
+
 function getCurrentPacks(material: Material): number {
     switch (material.type) {
         case MaterialType.WIRE:
@@ -37,4 +39,30 @@ export function isLowStockDesign(design: Design): boolean {
 
 export function getLowStockMaterials(materials: Material[]): Material[] {
     return materials.filter(isLowStockMaterial);
+}
+
+/** A material with no alert never shows as running low. A threshold of 0 is a choice, not a missing alert. */
+export function hasNoAlert(material: Material): boolean {
+    return material.lowStockThreshold == null;
+}
+
+export function getMaterialsWithoutAlert(materials: Material[]): Material[] {
+    return materials.filter(hasNoAlert);
+}
+
+/** What a threshold means in the unit the seller counts the material in. */
+export function describeAlertThreshold(
+    threshold: number | null | undefined,
+    packSize: number | null | undefined,
+    unit: string
+): string {
+    if (threshold == null || Number.isNaN(threshold) || threshold <= 0) {
+        return 'No alert set: this material will never show as running low.';
+    }
+
+    const packs = pluralise(threshold, 'pack');
+
+    if (!packSize || packSize <= 0) return `Warn when less than ${packs} is left.`;
+
+    return `Warn when less than ${packs} (${Number((threshold * packSize).toFixed(2))} ${unit}) is left.`;
 }

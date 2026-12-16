@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 
 import { getDesignsQuery } from '@/api/endpoints/getDesigns';
 import { getMaterialsQuery } from '@/api/endpoints/getMaterials';
+import { MissingAlertsNotice } from '@/components/MissingAlertsNotice';
 import { SalesDashboard } from '@/components/SalesDashboard';
 import { StateView } from '@/components/StateView';
 import { StockLedger } from '@/components/StockLedger';
@@ -15,11 +16,12 @@ import { ADD_DESIGN_PAGE } from '@/constants/routes';
 import { useEtsyConnection } from '@/hooks/useEtsyConnection';
 import { useEtsyListings } from '@/hooks/useEtsyListings';
 import { useProducible } from '@/hooks/useProducible';
+import { useUserSettings } from '@/hooks/useUserSettings';
 import { isNotOnEtsyYet } from '@/lib/etsyStatus';
 import { buildStockRows, type StockRow } from '@/lib/stockLedger';
 import { pluralise } from '@/lib/utils';
 import { EVENTS, track } from '@/utils/analytics';
-import { getLowStockMaterials } from '@/utils/lowStock';
+import { getLowStockMaterials, getMaterialsWithoutAlert } from '@/utils/lowStock';
 
 const LISTINGS_STALE_MS = 5 * 60 * 1000;
 
@@ -66,6 +68,7 @@ const AddDesignButton = () => (
 const Home = () => {
     const { accessToken, login, logout } = useAuth();
     const producible = useProducible();
+    const { makeToOrder } = useUserSettings();
     const { connected: etsyConnected } = useEtsyConnection();
     const { listings, isError: listingsError } = useEtsyListings(etsyConnected, LISTINGS_STALE_MS);
 
@@ -118,6 +121,11 @@ const Home = () => {
                 </div>
                 {rows.length > 0 && <AddDesignButton />}
             </div>
+
+            <MissingAlertsNotice
+                makeToOrder={makeToOrder}
+                count={materials ? getMaterialsWithoutAlert(materials).length : 0}
+            />
 
             {rows.length === 0 ? (
                 <StateView

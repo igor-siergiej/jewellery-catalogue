@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import makeDeleteMaterialRequest from '@/api/endpoints/deleteMaterial';
 import { DeleteConfirmDialog } from '@/components/DeleteConfirmDialog';
-import { LowStockTag } from '@/components/LowStockTag';
+import { LowStockTag, NoAlertNote } from '@/components/LowStockTag';
 import { MaterialCards } from '@/components/MaterialsTable/MaterialCards';
 import MaterialUpdateForm from '@/components/MaterialUpdateForm';
 import { DesktopOnly } from '@/components/MobileCardList';
@@ -23,7 +23,7 @@ import {
 import { cn } from '@/lib/utils';
 import { EVENTS, track } from '@/utils/analytics';
 import { errorMessageOf } from '@/utils/analytics/describe';
-import { isLowStockMaterial } from '@/utils/lowStock';
+import { hasNoAlert, isLowStockMaterial } from '@/utils/lowStock';
 import { describeMaterial } from '@/utils/materialAnalytics';
 
 import { MaterialRowMenu } from './MaterialRowMenu';
@@ -188,10 +188,10 @@ export function MaterialsLedger({
                                                             title={text}
                                                             className="px-3 font-medium"
                                                         >
-                                                            {isLow ? (
+                                                            {isLow || hasNoAlert(material) ? (
                                                                 <span className="flex items-center gap-2">
                                                                     <span className="truncate">{text}</span>
-                                                                    <LowStockTag />
+                                                                    {isLow ? <LowStockTag /> : <NoAlertNote />}
                                                                 </span>
                                                             ) : (
                                                                 text

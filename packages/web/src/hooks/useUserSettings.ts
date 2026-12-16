@@ -28,6 +28,7 @@ export const useUserSettings = () => {
             etsyDescriptionTemplate: string;
             etsyTaxonomyMap: Record<string, number>;
             etsyShippingProfileId: number | null;
+            makeToOrder?: boolean;
         }) => makeUpdateUserSettingsRequest(updates, () => accessToken, login, logout),
         onSuccess: (updated) => {
             queryClient.setQueryData(QUERY_KEY, updated);
@@ -49,6 +50,7 @@ export const useUserSettings = () => {
         etsyDescriptionTemplate: data?.etsyDescriptionTemplate ?? '',
         etsyTaxonomyMap: data?.etsyTaxonomyMap ?? {},
         etsyShippingProfileId: data?.etsyShippingProfileId ?? null,
+        makeToOrder: data?.makeToOrder ?? false,
         // `isLoading` is false while the query is disabled awaiting the access token, which is when edits get lost.
         isLoading: isPending,
         updateSettings: updateMutation.mutateAsync,

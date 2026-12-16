@@ -1,11 +1,11 @@
 import type { Material } from '@jewellery-catalogue/types';
 
-import { LowStockTag } from '@/components/LowStockTag';
+import { LowStockTag, NoAlertNote } from '@/components/LowStockTag';
 import { MaterialRowMenu, type MaterialRowActions } from '@/components/MaterialsLedger/MaterialRowMenu';
 import { MobileCardList, MobileSortSelect } from '@/components/MobileCardList';
 import { cellText, type MaterialColumnKey } from '@/lib/materialColumns';
 import { cn } from '@/lib/utils';
-import { isLowStockMaterial } from '@/utils/lowStock';
+import { hasNoAlert, isLowStockMaterial } from '@/utils/lowStock';
 
 const DETAIL_COLUMNS: ReadonlySet<MaterialColumnKey> = new Set([
     'code',
@@ -76,7 +76,7 @@ export const MaterialCards = ({
                                         <p className="truncate font-medium" title={material.name}>
                                             {material.name}
                                         </p>
-                                        {isLow && <LowStockTag />}
+                                        {isLow ? <LowStockTag /> : hasNoAlert(material) && <NoAlertNote />}
                                     </div>
                                     <p className="truncate text-xs text-muted-foreground" title={subtitle}>
                                         {subtitle}

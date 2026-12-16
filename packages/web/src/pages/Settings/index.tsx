@@ -19,6 +19,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/components/ui/input-group';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -131,6 +132,7 @@ const Settings = () => {
         etsyDescriptionTemplate,
         etsyTaxonomyMap,
         etsyShippingProfileId,
+        makeToOrder,
         updateSettings,
         recalculate,
         isLoading: pricingLoading,
@@ -304,6 +306,30 @@ const Settings = () => {
 
             setPricingError(err instanceof Error ? err.message : 'Unknown error');
             setPricingStatus('error');
+        }
+    };
+
+    const [makeToOrderError, setMakeToOrderError] = useState('');
+
+    // Saves on its own with the stored values, so it never carries unsaved edits from the pricing form.
+    const handleMakeToOrderChange = async (checked: boolean) => {
+        setMakeToOrderError('');
+
+        try {
+            await updateSettings({
+                hourlyWage,
+                profitMargin,
+                markupMultiplier,
+                hourlyRate,
+                etsyDescriptionTemplate,
+                etsyTaxonomyMap,
+                etsyShippingProfileId,
+                makeToOrder: checked,
+            });
+            track(EVENTS.settingChanged, { key: 'makeToOrder', from: makeToOrder, to: checked });
+        } catch (err) {
+            track(EVENTS.settingsSaveFailed, { errorMessage: errorMessageOf(err) });
+            setMakeToOrderError(err instanceof Error ? err.message : 'Unknown error');
         }
     };
 
@@ -673,6 +699,28 @@ const Settings = () => {
                 </div>
             </form>
 
+            <FormSection title="Stock" description="How the Stock page treats the designs you sell.">
+                <div className="flex items-start gap-3">
+                    <Checkbox
+                        id="make-to-order"
+                        checked={makeToOrder}
+                        disabled={pricingLoading}
+                        onCheckedChange={(checked) => handleMakeToOrderChange(checked === true)}
+                        className="mt-0.5"
+                    />
+                    <div className="space-y-1">
+                        <Label htmlFor="make-to-order">I make everything to order</Label>
+                        <p className="text-sm text-muted-foreground">
+                            Stock then watches your materials, so every material needs a low-stock alert.
+                        </p>
+                        {makeToOrderError && (
+                            <p role="alert" className="text-sm text-destructive">
+                                {makeToOrderError}
+                            </p>
+                        )}
+                    </div>
+                </div>
+            </FormSection>
             <FormSection title="App">
                 <AppVersionCard />
             </FormSection>
