@@ -1,3 +1,10 @@
+# [1.91.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.90.0...v1.91.0) (2026-12-16)
+
+
+### Features
+
+* **api:** call OpenRouter directly for AI listing copy and price suggestions ([#210](https://github.com/igor-siergiej/jewellery-catalogue/issues/210)) ([ac82e5b](https://github.com/igor-siergiej/jewellery-catalogue/commit/ac82e5b8b7bba2900bf24432777e535550811da6))
+
 # [1.90.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.89.4...v1.90.0) (2026-12-15)
 
 
