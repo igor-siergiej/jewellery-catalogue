@@ -22,6 +22,7 @@ import { useAlert } from '../../context/Alert';
 import { AlertStoreActions } from '../../context/Alert/types';
 import { EVENTS, track } from '../../utils/analytics';
 import { errorMessageOf, namesOf } from '../../utils/analytics/describe';
+import { formatDateTime } from '../../utils/formatDate';
 import { getLowStockMaterials, getMaterialsWithoutAlert } from '../../utils/lowStock';
 
 const DraftsTable: React.FC<{ drafts: Array<Draft>; onDeleted: () => void }> = ({ drafts, onDeleted }) => {
@@ -63,7 +64,7 @@ const DraftsTable: React.FC<{ drafts: Array<Draft>; onDeleted: () => void }> = (
                                     {draft.name}
                                 </TableCell>
                                 <TableCell className="hidden px-3 text-sm text-muted-foreground md:table-cell">
-                                    {new Date(draft.updatedAt).toLocaleString()}
+                                    {formatDateTime(draft.updatedAt)}
                                 </TableCell>
                                 <TableCell className="px-3">
                                     <div className="flex items-center justify-end gap-2">

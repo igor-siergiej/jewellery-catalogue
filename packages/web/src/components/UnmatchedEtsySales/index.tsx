@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { VIEW_DESIGN_PAGE } from '../../constants/routes';
 import { EVENTS, track } from '../../utils/analytics';
+import { formatDate } from '../../utils/formatDate';
 
 interface UnmatchedEtsySalesProps {
     sales: Sale[];
@@ -53,8 +54,7 @@ export const UnmatchedEtsySales = ({ sales }: UnmatchedEtsySalesProps) => {
                                 {sale.title}
                             </p>
                             <p className="text-muted-foreground">
-                                {sale.quantity} × £{sale.price.toFixed(2)} ·{' '}
-                                {new Date(sale.soldAt).toLocaleDateString()}
+                                {sale.quantity} × £{sale.price.toFixed(2)} · {formatDate(sale.soldAt)}
                                 {sale.variationLabel ? ` · ${sale.variationLabel}` : ''}
                             </p>
                         </div>
