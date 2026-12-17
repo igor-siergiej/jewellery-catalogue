@@ -4,6 +4,7 @@ import { type DayButton, DayPicker, getDefaultClassNames } from 'react-day-picke
 
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { formatDate } from '@/utils/formatDate';
 
 function Calendar({
     className,
@@ -139,7 +140,7 @@ function CalendarDayButton({ className, day, modifiers, ...props }: React.Compon
             ref={ref}
             variant="ghost"
             size="icon"
-            data-day={day.date.toLocaleDateString()}
+            data-day={formatDate(day.date)}
             data-selected-single={
                 modifiers.selected && !modifiers.range_start && !modifiers.range_end && !modifiers.range_middle
             }
