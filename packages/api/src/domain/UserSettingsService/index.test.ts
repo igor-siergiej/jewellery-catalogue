@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, jest, mock } from 'bun:test';
 
-import type { Design } from '@jewellery-catalogue/types';
+import type { Design, UserSettings } from '@jewellery-catalogue/types';
 
 import type { DesignRepository } from '../DesignRepository';
 import type { UserSettingsRepository } from '../UserSettingsRepository';
@@ -268,5 +268,88 @@ describe('UserSettingsService', () => {
             expect(saved.variants![0]!.sellingPrice).toBe(8);
             expect('suggestedPrice' in saved.variants![0]!).toBe(false);
         });
+    });
+});
+
+describe('UserSettingsService — ignored Etsy listings', () => {
+    // A real in-memory repository, so the tests assert what a caller can read back rather than which calls were made.
+    const stored = new Map<string, UserSettings>();
+
+    const memoryRepo: UserSettingsRepository = {
+        getByUserId: async (userId) => stored.get(userId) ?? null,
+        upsert: async (settings) => void stored.set(settings.userId, settings),
+        addIgnoredEtsyListing: async (userId, listingId) => {
+            const current = stored.get(userId) ?? ({ userId } as UserSettings);
+            const ids = new Set(current.ignoredEtsyListingIds ?? []);
+            ids.add(listingId);
+            stored.set(userId, { ...current, ignoredEtsyListingIds: [...ids] });
+        },
+        removeIgnoredEtsyListing: async (userId, listingId) => {
+            const current = stored.get(userId);
+
+            if (!current) return;
+            stored.set(userId, {
+                ...current,
+                ignoredEtsyListingIds: (current.ignoredEtsyListingIds ?? []).filter((id) => id !== listingId),
+            });
+        },
+    };
+
+    const service = new UserSettingsService(memoryRepo, mockDesignRepo as unknown as DesignRepository);
+
+    const settingsForm = {
+        hourlyWage: 12,
+        profitMargin: 20,
+        etsyDescriptionTemplate: '{description}',
+        etsyTaxonomyMap: {},
+        etsyShippingProfileId: null,
+    };
+
+    beforeEach(() => stored.clear());
+
+    it('starts with nothing ignored', async () => {
+        expect((await service.get('user-1')).ignoredEtsyListingIds).toEqual([]);
+    });
+
+    it('remembers an ignored listing once, however many times it is ignored', async () => {
+        await service.ignoreEtsyListing('user-1', 101);
+        await service.ignoreEtsyListing('user-1', 101);
+        await service.ignoreEtsyListing('user-1', 202);
+
+        expect((await service.get('user-1')).ignoredEtsyListingIds).toEqual([101, 202]);
+    });
+
+    it('stops ignoring a listing that is unignored', async () => {
+        await service.ignoreEtsyListing('user-1', 101);
+        await service.ignoreEtsyListing('user-1', 202);
+
+        const settings = await service.unignoreEtsyListing('user-1', 101);
+
+        expect(settings.ignoredEtsyListingIds).toEqual([202]);
+        expect((await service.get('user-1')).ignoredEtsyListingIds).toEqual([202]);
+    });
+
+    it('keeps ignored listings per user', async () => {
+        await service.ignoreEtsyListing('user-1', 101);
+
+        expect((await service.get('user-2')).ignoredEtsyListingIds).toEqual([]);
+    });
+
+    it('keeps ignored listings when the settings form is saved', async () => {
+        await service.ignoreEtsyListing('user-1', 101);
+
+        await service.upsert('user-1', settingsForm);
+
+        expect((await service.get('user-1')).ignoredEtsyListingIds).toEqual([101]);
+    });
+
+    it('keeps the saved settings when a listing is ignored', async () => {
+        await service.upsert('user-1', settingsForm);
+
+        await service.ignoreEtsyListing('user-1', 101);
+
+        const settings = await service.get('user-1');
+        expect(settings.hourlyWage).toBe(12);
+        expect(settings.ignoredEtsyListingIds).toEqual([101]);
     });
 });

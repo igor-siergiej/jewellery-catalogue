@@ -43,4 +43,18 @@ export const updateUserSettings = async (c: Ctx) => {
     );
 };
 
+const parseListingId = (c: Ctx): number => {
+    const listingId = Number(c.req.param('listingId'));
+
+    if (!Number.isSafeInteger(listingId) || listingId <= 0) throw new APIError('listingId must be a listing id', 400);
+
+    return listingId;
+};
+
+export const ignoreEtsyListing = async (c: Ctx) =>
+    c.json(await getService().ignoreEtsyListing(c.get('userId'), parseListingId(c)));
+
+export const unignoreEtsyListing = async (c: Ctx) =>
+    c.json(await getService().unignoreEtsyListing(c.get('userId'), parseListingId(c)));
+
 export const recalculatePrices = async (c: Ctx) => c.json(await getService().recalculatePrices(c.get('userId')));

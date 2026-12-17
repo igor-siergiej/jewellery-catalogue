@@ -387,7 +387,8 @@ export interface EventPayloads {
     etsy_connect_failed: Failure & { stage: 'start' | 'redirect' };
     etsy_disconnected: { shopName?: string };
     etsy_disconnect_failed: { shopName?: string } & Failure;
-    unmatched_etsy_sales_shown: { count: number; titles: string; transactionIds: string };
+    needs_linking_shown: { listings: number; sales: number; titles: string };
+    etsy_listing_ignore_changed: { etsyListingId: number; listingTitle?: string; ignored: boolean };
     etsy_listing_link_started: { etsyListingId: number; listingTitle?: string };
     // --- Drafts, images, rich text, sections ---
     draft_saved: {
@@ -582,7 +583,8 @@ export const EVENTS = {
     etsyConnectFailed: 'etsy_connect_failed',
     etsyDisconnected: 'etsy_disconnected',
     etsyDisconnectFailed: 'etsy_disconnect_failed',
-    unmatchedEtsySalesShown: 'unmatched_etsy_sales_shown',
+    needsLinkingShown: 'needs_linking_shown',
+    etsyListingIgnoreChanged: 'etsy_listing_ignore_changed',
     etsyListingLinkStarted: 'etsy_listing_link_started',
     // --- Drafts, images, rich text, sections ---
     draftSaved: 'draft_saved',

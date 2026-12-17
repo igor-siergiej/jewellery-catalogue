@@ -73,9 +73,14 @@ const AddDesignButton = () => (
 const Home = () => {
     const { accessToken, login, logout } = useAuth();
     const producible = useProducible();
-    const { makeToOrder, isLoading: settingsLoading } = useUserSettings();
+    const { makeToOrder, ignoredEtsyListingIds, isLoading: settingsLoading } = useUserSettings();
     const { connected: etsyConnected } = useEtsyConnection();
-    const { listings, isError: listingsError, reconnectRequired } = useEtsyListings(etsyConnected, LISTINGS_STALE_MS);
+
+    const {
+        listings,
+        isSuccess: listingsLoaded,
+        reconnectRequired,
+    } = useEtsyListings(etsyConnected, LISTINGS_STALE_MS);
 
     const designsQuery = useQuery({
         ...getDesignsQuery(() => accessToken, login, logout),
@@ -151,7 +156,9 @@ const Home = () => {
     }
 
     const unlinkedListingsCount =
-        etsyConnected && !listingsError ? listings.filter((l) => l.linkedDesignId === null).length : null;
+        etsyConnected && listingsLoaded
+            ? listings.filter((l) => l.linkedDesignId === null && !ignoredEtsyListingIds.includes(l.listingId)).length
+            : null;
 
     return (
         <div className="space-y-6 p-4 md:p-6">

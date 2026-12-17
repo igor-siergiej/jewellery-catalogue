@@ -192,7 +192,8 @@ How dialogs are left (`dialog_closed.how`): `escape` for the Escape key, `outsid
 | `etsy_connect_failed` | errorMessage, stage (start/redirect) | `hooks/useEtsyConnection.ts`, `pages/Settings/index.tsx` |
 | `etsy_disconnected` | shopName | `hooks/useEtsyConnection.ts` |
 | `etsy_disconnect_failed` | shopName, errorMessage | `hooks/useEtsyConnection.ts` |
-| `unmatched_etsy_sales_shown` | count, titles, transactionIds | `components/UnmatchedEtsySales/index.tsx` |
+| `needs_linking_shown` | listings, sales, titles | `components/NeedsLinkingPanel/index.tsx` |
+| `etsy_listing_ignore_changed` | etsyListingId, listingTitle, ignored | `pages/Listings/index.tsx` |
 | `etsy_listing_link_started` | etsyListingId, listingTitle | `pages/Listings/index.tsx` |
 
 ### Drafts, images, rich text, sections

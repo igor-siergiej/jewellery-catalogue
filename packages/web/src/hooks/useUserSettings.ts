@@ -4,10 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     makeGetUserSettingsRequest,
     makeRecalculatePricesRequest,
+    makeSetEtsyListingIgnoredRequest,
     makeUpdateUserSettingsRequest,
 } from '../api/endpoints/userSettings';
 
 const QUERY_KEY = ['user-settings'];
+const NONE_IGNORED: number[] = [];
 
 export const useUserSettings = () => {
     const { accessToken, login, logout } = useAuth();
@@ -33,6 +35,14 @@ export const useUserSettings = () => {
         },
     });
 
+    const ignoreMutation = useMutation({
+        mutationFn: ({ listingId, ignored }: { listingId: number; ignored: boolean }) =>
+            makeSetEtsyListingIgnoredRequest(listingId, ignored, () => accessToken, login, logout),
+        onSuccess: (updated) => {
+            queryClient.setQueryData(QUERY_KEY, updated);
+        },
+    });
+
     const recalculateMutation = useMutation({
         mutationFn: () => makeRecalculatePricesRequest(() => accessToken, login, logout),
         onSuccess: () => {
@@ -47,6 +57,9 @@ export const useUserSettings = () => {
         etsyTaxonomyMap: data?.etsyTaxonomyMap ?? {},
         etsyShippingProfileId: data?.etsyShippingProfileId ?? null,
         makeToOrder: data?.makeToOrder ?? false,
+        ignoredEtsyListingIds: data?.ignoredEtsyListingIds ?? NONE_IGNORED,
+        setEtsyListingIgnored: ignoreMutation.mutateAsync,
+        isSettingIgnored: ignoreMutation.isPending,
         // `isLoading` is false while the query is disabled awaiting the access token, which is when edits get lost.
         isLoading: isPending,
         updateSettings: updateMutation.mutateAsync,
