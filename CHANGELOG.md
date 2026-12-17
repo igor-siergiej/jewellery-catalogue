@@ -1,3 +1,10 @@
+## [1.95.1](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.95.0...v1.95.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **api:** decode HTML entities in imported Etsy text and fix stored designs and sales ([#215](https://github.com/igor-siergiej/jewellery-catalogue/issues/215)) ([f596dc4](https://github.com/igor-siergiej/jewellery-catalogue/commit/f596dc4f3a65e35e992abcccc502a4496a7794da))
+
 # [1.95.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.94.0...v1.95.0) (2026-12-17)
 
 
