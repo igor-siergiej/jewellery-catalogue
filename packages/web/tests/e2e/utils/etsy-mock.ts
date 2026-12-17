@@ -40,5 +40,6 @@ export async function mockShopListings(shopId: number): Promise<MockListingJson[
 export const setMockListingState = (listingId: number, state: string) =>
     control('POST', `/listings/${listingId}/state`, { state });
 
-// Access and refresh tokens stop working, as when Etsy revokes the app: the app has to reconnect.
-export const expireMockTokens = () => control('POST', '/tokens/expire');
+// One user's access and refresh tokens stop working, as when Etsy revokes the app: the app has to reconnect.
+// Scoped to a user because parallel specs share the mock.
+export const expireMockTokens = (userId: number) => control('POST', `/tokens/expire?userId=${userId}`);

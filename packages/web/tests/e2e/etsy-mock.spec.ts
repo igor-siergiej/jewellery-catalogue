@@ -93,7 +93,7 @@ test.describe.serial('Etsy integration against the mock', () => {
     });
 
     test('an expired connection asks to reconnect on the Etsy page', async ({ authenticatedPage: page }) => {
-        await expireMockTokens();
+        await expireMockTokens((await findMockShop(shopName)).userId);
 
         await page.goto('/listings');
 
@@ -110,7 +110,7 @@ test.describe.serial('Etsy integration against the mock', () => {
     }) => {
         // The side cards only render once there is a ledger to sit beside.
         await apiCreateDesign(TOKEN, { name: 'Reconnect Stock Design' });
-        await expireMockTokens();
+        await expireMockTokens((await findMockShop(shopName)).userId);
 
         await page.goto('/home');
 
