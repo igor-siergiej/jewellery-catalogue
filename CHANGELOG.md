@@ -1,3 +1,10 @@
+# [1.94.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.93.0...v1.94.0) (2026-12-17)
+
+
+### Features
+
+* **board:** show a goal as achieved once it reaches its target ([#213](https://github.com/igor-siergiej/jewellery-catalogue/issues/213)) ([52d1bd8](https://github.com/igor-siergiej/jewellery-catalogue/commit/52d1bd8a961ca8574c5bbedccf577558ad47399b))
+
 # [1.93.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.92.0...v1.93.0) (2026-12-17)
 
 
