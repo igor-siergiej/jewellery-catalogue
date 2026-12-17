@@ -8,8 +8,11 @@ import { decodeHtmlEntities } from '../../utils/html-entities';
 // Etsy failures are surfaced as 502 (not the upstream status) so they can't collide with
 // our own 401/403 semantics — the web client treats any "401" in an error message as its
 // own JWT expiring and tries to refresh/logout, which must not fire for Etsy-side auth issues.
-const etsyError = async (op: string, response: Response): Promise<APIError> =>
-    new APIError(`Etsy ${op} failed: ${response.status} ${await response.text()}`, 502);
+const etsyError = async (op: string, response: Response): Promise<APIError> => {
+    const message = `Etsy ${op} failed: ${response.status} ${await response.text()}`;
+
+    return response.status === 401 ? new EtsyUnauthorizedError(message) : new APIError(message, 502);
+};
 
 const SHOP_LISTINGS_PAGE_LIMIT = 100;
 
@@ -151,6 +154,14 @@ export interface EtsyReceipt {
 
 // Thrown when the token lacks a scope (e.g. transactions_r) so callers can ask the user to reconnect.
 export class EtsyForbiddenError extends Error {}
+
+// Etsy rejected the access token (expired or revoked). Still a 502 to our callers, but
+// EtsyConnectionService.withAccessToken recognises it and refreshes the token once.
+export class EtsyUnauthorizedError extends APIError {
+    constructor(message: string) {
+        super(message, 502);
+    }
+}
 
 const mapListingState = (state: string): EtsyListingState =>
     state === 'draft' || state === 'active' ? state : 'inactive';

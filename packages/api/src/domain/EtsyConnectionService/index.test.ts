@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
+import { APIError } from '@imapps/api-utils/hono';
 import type { EtsyConnection } from '@jewellery-catalogue/types';
 
 import type { EtsyClient } from '../EtsyClient';
+import { EtsyUnauthorizedError } from '../EtsyClient';
 import type { EtsyConnectionRepository } from '../EtsyConnectionRepository';
 import type { EtsyOAuthStateStore } from '../EtsyOAuthStateStore';
 import { EtsyConnectionService } from './index';
@@ -202,6 +204,49 @@ describe('EtsyConnectionService', () => {
             mockConnectionRepo.getByUserId.mockResolvedValue(null);
 
             await expect(service.getValidAccessToken('user-1')).rejects.toThrow();
+        });
+    });
+
+    describe('withAccessToken', () => {
+        it('refreshes once and retries when Etsy rejects the token', async () => {
+            mockConnectionRepo.getByUserId.mockResolvedValue(makeConnection({ accessToken: 'revoked' }));
+            mockEtsyClient.refreshAccessToken.mockResolvedValue({
+                accessToken: 'fresh',
+                refreshToken: 'fresh-refresh',
+                expiresIn: 3600,
+            });
+
+            const run = mock(async (token: string) => {
+                if (token === 'revoked') throw new EtsyUnauthorizedError('Etsy getShop failed: 401');
+
+                return `ok with ${token}`;
+            });
+
+            expect(await service.withAccessToken('user-1', run)).toBe('ok with fresh');
+            expect(run).toHaveBeenCalledTimes(2);
+        });
+
+        it('marks the connection broken and throws "reconnect required" when the refresh is refused', async () => {
+            mockConnectionRepo.getByUserId.mockResolvedValue(makeConnection());
+            mockEtsyClient.refreshAccessToken.mockRejectedValue(new Error('invalid_grant'));
+
+            await expect(
+                service.withAccessToken('user-1', async () => {
+                    throw new EtsyUnauthorizedError('Etsy getShop failed: 401');
+                })
+            ).rejects.toMatchObject({ status: 409, message: expect.stringContaining('reconnect required') });
+            expect((mockConnectionRepo.upsert.mock.calls[0][0] as EtsyConnection).broken).toBe(true);
+        });
+
+        it('passes other Etsy failures through without refreshing', async () => {
+            mockConnectionRepo.getByUserId.mockResolvedValue(makeConnection());
+
+            await expect(
+                service.withAccessToken('user-1', async () => {
+                    throw new APIError('Etsy getShop failed: 503', 502);
+                })
+            ).rejects.toMatchObject({ status: 502 });
+            expect(mockEtsyClient.refreshAccessToken).not.toHaveBeenCalled();
         });
     });
 

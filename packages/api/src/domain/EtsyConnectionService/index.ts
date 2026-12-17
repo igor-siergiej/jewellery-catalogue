@@ -2,7 +2,7 @@ import { APIError } from '@imapps/api-utils/hono';
 import type { EtsyConnection, EtsyConnectionStatus } from '@jewellery-catalogue/types';
 
 import type { EtsyClient } from '../EtsyClient';
-import { generateCodeChallenge, generateCodeVerifier, generateState } from '../EtsyClient';
+import { EtsyUnauthorizedError, generateCodeChallenge, generateCodeVerifier, generateState } from '../EtsyClient';
 import type { EtsyConnectionRepository } from '../EtsyConnectionRepository';
 import type { EtsyOAuthStateStore } from '../EtsyOAuthStateStore';
 
@@ -88,6 +88,31 @@ export class EtsyConnectionService {
             return connection.accessToken;
         }
 
+        return this.refreshConnection(connection);
+    }
+
+    // Runs `run` with a valid access token. If Etsy still rejects the token (revoked, or expired
+    // before our own expiry says so), refreshes once and retries; a failed refresh marks the
+    // connection broken and throws the 409 "reconnect required".
+    async withAccessToken<T>(userId: string, run: (accessToken: string) => Promise<T>): Promise<T> {
+        const accessToken = await this.getValidAccessToken(userId);
+
+        try {
+            return await run(accessToken);
+        } catch (error) {
+            if (!(error instanceof EtsyUnauthorizedError)) throw error;
+
+            const connection = await this.connectionRepo.getByUserId(userId);
+
+            if (!connection) {
+                throw new APIError('Etsy is not connected', 400);
+            }
+
+            return run(await this.refreshConnection(connection));
+        }
+    }
+
+    private async refreshConnection(connection: EtsyConnection): Promise<string> {
         try {
             const tokens = await this.etsyClient.refreshAccessToken(connection.refreshToken);
 

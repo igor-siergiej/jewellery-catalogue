@@ -108,7 +108,10 @@ export const controlRoutes = (store: MockStore, publicUrl: string) => {
     });
 
     app.post('/tokens/expire', (c) => {
-        for (const t of store.tokens.values()) t.expiresAt = 0;
+        for (const t of store.tokens.values()) {
+            t.expiresAt = 0;
+            t.refreshExpired = true;
+        }
 
         return c.json({ ok: true });
     });

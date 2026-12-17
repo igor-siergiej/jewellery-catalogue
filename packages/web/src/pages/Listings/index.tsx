@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 
 import { getDesignsQuery } from '../../api/endpoints/getDesigns';
 import { CreateFromListingDialog } from '../../components/CreateFromListingDialog';
+import { EtsyReconnectPrompt } from '../../components/EtsyReconnectPrompt';
 import { LinkDesignDialog } from '../../components/LinkDesignDialog';
 import { ListingCopyRefresh } from '../../components/ListingCopyRefresh';
 import { ListingsLedger } from '../../components/ListingsLedger';
@@ -25,7 +26,7 @@ import { EVENTS, track } from '../../utils/analytics';
 const Listings = () => {
     const { accessToken, login, logout } = useAuth();
     const { connected: etsyConnected, isLoading: isConnectionLoading } = useEtsyConnection();
-    const { listings, isLoading, isError, refetch } = useEtsyListings(etsyConnected);
+    const { listings, isLoading, isError, reconnectRequired, refetch } = useEtsyListings(etsyConnected);
     const { sales: unmatchedSales } = useUnmatchedEtsySales(etsyConnected);
     const navigate = useNavigate();
     const { createFromListing, isCreating } = useEtsyReconcile();
@@ -97,6 +98,14 @@ const Listings = () => {
         return (
             <div className="p-4 md:p-6">
                 <StateView kind="loading" what="your Etsy listings" />
+            </div>
+        );
+    }
+
+    if (reconnectRequired) {
+        return (
+            <div className="p-4 md:p-6">
+                <EtsyReconnectPrompt />
             </div>
         );
     }

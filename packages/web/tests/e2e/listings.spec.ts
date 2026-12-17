@@ -126,6 +126,45 @@ test.describe('Etsy listings', () => {
     });
 });
 
+test.describe('Etsy listings that fail to load', () => {
+    const failListings = async (page: Page, status: number, error: string) => {
+        await page.route('**/api/etsy/connection', (route) =>
+            route.fulfill({ json: { connected: true, shopName: 'Bead Shop' } })
+        );
+        await page.route('**/api/etsy/listings', (route) => route.fulfill({ status, json: { error } }));
+    };
+
+    test('a connection that needs re-authorising shows Reconnect Etsy instead of Try again', async ({
+        authenticatedPage: page,
+    }) => {
+        await failListings(page, 409, 'Etsy connection is broken — reconnect required');
+        let started = false;
+        await page.route('**/api/etsy/oauth/start', (route) => {
+            started = true;
+
+            return route.fulfill({ json: { url: 'http://localhost:3000/settings' } });
+        });
+
+        await page.goto('/listings');
+
+        await expect(page.getByText('reconnect required')).toBeVisible();
+        await expect(page.getByText("Couldn't load your Etsy listings")).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+        await page.getByRole('button', { name: 'Reconnect Etsy' }).click();
+        await expect.poll(() => started).toBe(true);
+    });
+
+    test('other failures keep the generic error with Try again', async ({ authenticatedPage: page }) => {
+        await failListings(page, 502, 'Etsy getShopListingsByState failed: 503');
+
+        await page.goto('/listings');
+
+        await expect(page.getByText("Couldn't load your Etsy listings")).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Reconnect Etsy' })).toHaveCount(0);
+    });
+});
+
 test.describe('Unmatched Etsy sales', () => {
     const SALE = {
         userId: 'u',

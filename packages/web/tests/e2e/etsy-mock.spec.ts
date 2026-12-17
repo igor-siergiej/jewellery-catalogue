@@ -1,7 +1,13 @@
 import { expect, test } from './fixtures';
 import { MOCK_TOKEN_ETSY_MOCK } from './mocks/auth';
 import { apiCreateBead, apiCreateDesign, apiSetUserSettings, apiUploadImage } from './utils/api-helpers';
-import { ETSY_MOCK_URL, findMockShop, mockShopListings, setMockListingState } from './utils/etsy-mock';
+import {
+    ETSY_MOCK_URL,
+    expireMockTokens,
+    findMockShop,
+    mockShopListings,
+    setMockListingState,
+} from './utils/etsy-mock';
 
 const API_URL = process.env.E2E_API_SERVICE_URL || 'http://localhost:3001';
 
@@ -84,5 +90,31 @@ test.describe.serial('Etsy integration against the mock', () => {
         await page.reload();
         await expect(etsyBlock.getByText('Listed', { exact: true })).toBeVisible();
         await expect(etsyBlock.getByRole('link', { name: 'View on Etsy' })).toBeVisible();
+    });
+
+    test('an expired connection asks to reconnect on the Etsy page', async ({ authenticatedPage: page }) => {
+        await expireMockTokens();
+
+        await page.goto('/listings');
+
+        await expect(page.getByText('reconnect required')).toBeVisible({ timeout: 15000 });
+        await expect(page.getByText("Couldn't load your Etsy listings")).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+
+        await page.getByRole('button', { name: 'Reconnect Etsy' }).click();
+        await expect(page.getByRole('heading', { name: 'Mock Etsy' })).toBeVisible();
+    });
+
+    test('an expired connection asks to reconnect on the Stock page side cards and sales panel', async ({
+        authenticatedPage: page,
+    }) => {
+        await expireMockTokens();
+
+        await page.goto('/home');
+
+        const prompts = page.getByRole('alert').filter({ hasText: 'reconnect required' });
+        await expect(prompts).toHaveCount(2, { timeout: 15000 });
+        await expect(page.getByRole('heading', { name: 'Unlinked Etsy listings' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Reconnect Etsy' })).toHaveCount(2);
     });
 });
