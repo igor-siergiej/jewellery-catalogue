@@ -282,6 +282,28 @@ describe('DesignService', () => {
                 expect.objectContaining({ sellingPrice: 15, suggestedPrice: 18.4 })
             );
         });
+
+        it('stores no suggested price key when none was given, so it is never saved as null', async () => {
+            mockDesignRepo.insert.mockResolvedValue(undefined);
+
+            await service.addDesign(
+                {
+                    name: 'Ring',
+                    description: '',
+                    timeRequired: '01:00',
+                    materials: '[]',
+                    totalMaterialCosts: 4,
+                    sellingPrice: 15,
+                } as never,
+                [],
+                [],
+                [],
+                [],
+                'user-1'
+            );
+
+            expect(mockDesignRepo.insert.mock.calls[0]![0]).not.toHaveProperty('suggestedPrice');
+        });
     });
 
     describe('addDesign — maker docs', () => {

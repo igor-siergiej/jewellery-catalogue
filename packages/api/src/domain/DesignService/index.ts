@@ -126,7 +126,8 @@ export class DesignService {
             timeRequired: designData.timeRequired,
             totalMaterialCosts: designData.totalMaterialCosts,
             sellingPrice: designData.sellingPrice,
-            suggestedPrice: designData.suggestedPrice,
+            // Left out when absent: Mongo would store an explicit undefined as null.
+            ...(designData.suggestedPrice !== undefined ? { suggestedPrice: designData.suggestedPrice } : {}),
             imageIds,
             diagramImageIds,
             makingNotes: designData.makingNotes ?? '',
