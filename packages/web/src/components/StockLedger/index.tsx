@@ -5,7 +5,7 @@ import { DesktopOnly, MobileCardList } from '@/components/MobileCardList';
 import { EtsyStatusTag } from '@/components/StatusTag';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { VIEW_DESIGN_PAGE } from '@/constants/routes';
-import type { StockRow, StockSeverity } from '@/lib/stockLedger';
+import { type StockRow, type StockSeverity, variantStockLine } from '@/lib/stockLedger';
 import { cn } from '@/lib/utils';
 
 const SEVERITY_TEXT: Record<StockSeverity, string> = {
@@ -21,7 +21,7 @@ const ProblemVariants = ({ row }: { row: StockRow }) => {
 
     return (
         <p className={cn('truncate text-xs', SEVERITY_TEXT[row.severity] || 'text-warning')}>
-            {row.problemVariants.map((v) => `${v.name} · ${v.inStock} left`).join(', ')}
+            {row.problemVariants.map(variantStockLine).join(', ')}
         </p>
     );
 };
