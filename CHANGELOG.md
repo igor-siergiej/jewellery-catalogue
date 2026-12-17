@@ -1,3 +1,10 @@
+# [1.97.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.96.0...v1.97.0) (2026-12-17)
+
+
+### Features
+
+* **stock:** count designs with 0 in stock as out and label variant lines ([#217](https://github.com/igor-siergiej/jewellery-catalogue/issues/217)) ([a7d9010](https://github.com/igor-siergiej/jewellery-catalogue/commit/a7d9010e804d05a71ee51ebcc05f108a536082cf))
+
 # [1.96.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.95.1...v1.96.0) (2026-12-17)
 
 
