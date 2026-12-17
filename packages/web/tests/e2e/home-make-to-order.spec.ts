@@ -21,7 +21,8 @@ test.describe.serial('Home when the seller makes pieces to order', () => {
         await page.goto('/settings');
         const toggle = page.getByRole('checkbox', { name: 'I make pieces to order' });
         await expect(toggle).not.toBeChecked();
-        await toggle.check();
+        // The switch saves to the server and only then shows as checked, so `check()` would see no change yet.
+        await toggle.click();
         await expect(toggle).toBeChecked();
 
         await page.goto('/home');
