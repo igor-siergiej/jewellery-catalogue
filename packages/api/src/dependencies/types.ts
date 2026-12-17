@@ -55,7 +55,13 @@ export type Collections = {
     [CollectionNames.Tasks]: Task;
     [CollectionNames.Sales]: Sale;
     [CollectionNames.AiUsage]: AiUsageRecord;
+    [CollectionNames.Migrations]: MigrationRecord;
 };
+
+export interface MigrationRecord {
+    id: string;
+    ranAt: Date;
+}
 
 export enum DependencyToken {
     Database = 'Database',
@@ -150,4 +156,5 @@ export enum CollectionNames {
     Tasks = 'tasks',
     Sales = 'sales',
     AiUsage = 'aiUsage',
+    Migrations = 'migrations',
 }
