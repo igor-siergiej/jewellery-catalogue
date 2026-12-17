@@ -261,15 +261,33 @@ describe('UserSettingsService', () => {
             );
         });
 
-        it('suggests from materials alone for a design with no making time, without touching its £6 selling price', async () => {
-            mockDesignRepo.getByUserId.mockResolvedValue([design({ timeRequired: '00:00', variants: undefined })]);
+        it('suggests no price for a design with no making time, and drops a stale suggestion, without touching its £6 selling price', async () => {
+            mockDesignRepo.getByUserId.mockResolvedValue([
+                design({
+                    timeRequired: '00:00',
+                    suggestedPrice: 2.3,
+                    variants: [
+                        {
+                            id: 'v1',
+                            optionIds: [],
+                            name: 'V',
+                            totalQuantity: 0,
+                            totalMaterialCosts: 2,
+                            sellingPrice: 8,
+                            suggestedPrice: 2.3,
+                        },
+                    ],
+                }),
+            ]);
 
             await service.recalculatePrices('user-1');
 
-            expect(mockDesignRepo.update).toHaveBeenCalledWith(
-                'design-1',
-                expect.objectContaining({ sellingPrice: 6, suggestedPrice: 2.3 })
-            );
+            const saved = mockDesignRepo.update.mock.calls[0]![1] as Design;
+
+            expect(saved.sellingPrice).toBe(6);
+            expect('suggestedPrice' in saved).toBe(false);
+            expect(saved.variants![0]!.sellingPrice).toBe(8);
+            expect('suggestedPrice' in saved.variants![0]!).toBe(false);
         });
     });
 });

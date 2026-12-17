@@ -78,7 +78,8 @@ describe('migrateSellingPrices', () => {
 
         await migrateSellingPrices(db);
 
-        expect(store[CollectionNames.Designs]![0]).toMatchObject({ sellingPrice: 6.5, suggestedPrice: 5 });
+        expect(store[CollectionNames.Designs]![0]).toMatchObject({ sellingPrice: 6.5 });
+        expect(store[CollectionNames.Designs]![0]).not.toHaveProperty('suggestedPrice');
     });
 
     it('moves each variant price to its selling price and suggests one from its own material cost', async () => {
@@ -111,12 +112,12 @@ describe('migrateSellingPrices', () => {
 
     it('uses the default £10 wage and 15% margin for an owner with no saved settings', async () => {
         const { db, store } = fakeDb({
-            designs: [{ _id: 'a', ...design({ userId: 'u2', totalMaterialCosts: 2, timeRequired: '00:00' }) }],
+            designs: [{ _id: 'a', ...design({ userId: 'u2', totalMaterialCosts: 2, timeRequired: '01:00' }) }],
         });
 
         await migrateSellingPrices(db);
 
-        expect(store[CollectionNames.Designs]![0]).toMatchObject({ suggestedPrice: 2.3 });
+        expect(store[CollectionNames.Designs]![0]).toMatchObject({ suggestedPrice: 13.8 });
     });
 
     it('a dry run reports the changes and writes nothing', async () => {

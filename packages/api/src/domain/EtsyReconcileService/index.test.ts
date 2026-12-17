@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
-import { type Design, type Material, MaterialType } from '@jewellery-catalogue/types';
+import { type Design, isTimeRequiredMissing, type Material, MaterialType } from '@jewellery-catalogue/types';
 
 import type { DesignRepository } from '../DesignRepository';
 import type { EtsyClient } from '../EtsyClient';
@@ -103,6 +103,9 @@ describe('EtsyReconcileService.createDesignFromListing', () => {
         expect(inserted.name).toBe('Silver Ring');
         expect(inserted.description).toBe('<p>A lovely ring.</p>');
         expect(inserted.sellingPrice).toBe(25);
+        // No making time yet: 00:00 reads as missing, so no suggested price is computed
+        expect(isTimeRequiredMissing(inserted.timeRequired)).toBe(true);
+        expect(inserted).not.toHaveProperty('suggestedPrice');
         expect(inserted.materials).toEqual([]);
         expect(inserted.imageIds).toEqual([]);
         expect(inserted.etsy).toEqual({

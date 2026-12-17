@@ -1,5 +1,5 @@
 import { useAuth } from '@imapps/web-utils';
-import type { Design } from '@jewellery-catalogue/types';
+import { type Design, isTimeRequiredMissing } from '@jewellery-catalogue/types';
 import { Heart, MoreHorizontal, PackageOpen, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -29,6 +29,7 @@ export interface DesignCardProps {
 
 export const DesignCard: React.FC<DesignCardProps> = ({ design, onDesignUpdated, canMake }) => {
     const { name, timeRequired, id, imageIds, totalQuantity, favourite, catalogueOnly } = design;
+    const timeMissing = isTimeRequiredMissing(timeRequired);
     const etsyImageUrl = design.etsy?.imageUrls?.[0];
     const [editDialogOpen, setEditDialogOpen] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -143,8 +144,20 @@ export const DesignCard: React.FC<DesignCardProps> = ({ design, onDesignUpdated,
                                 ? `${pluralise(design.variants.length, 'variant')} · ${totalQuantity} in stock`
                                 : `${totalQuantity} in stock`}
                         </span>{' '}
-                        · {describeDuration(timeRequired)}
+                        {!timeMissing && <>· {describeDuration(timeRequired)}</>}
                     </p>
+                    {timeMissing && (
+                        <p className="text-sm text-warning" data-testid="missing-time">
+                            Time to make is missing.{' '}
+                            <Link
+                                to={VIEW_DESIGN_PAGE.getRoute(id)}
+                                state={{ from: 'designs', edit: true }}
+                                className="relative z-10 underline underline-offset-2"
+                            >
+                                Add time to make
+                            </Link>
+                        </p>
+                    )}
                     {canMake && (
                         <p className="text-sm text-muted-foreground" data-testid="can-make">
                             {canMake}

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { applyDesignFilters, parseDesignFilters, toSearchParams } from './designFilters';
 
-const design = (over: Partial<Design>) => ({ id: 'x', name: 'x', designType: 'RING', ...over }) as Design;
+const design = (over: Partial<Design>) =>
+    ({ id: 'x', name: 'x', designType: 'RING', timeRequired: '01:00', ...over }) as Design;
 
 describe('parseDesignFilters', () => {
     it('reads the price filter', () => {
@@ -82,6 +83,7 @@ describe('applyDesignFilters', () => {
             design({ id: 'same', sellingPrice: 10, suggestedPrice: 10 }),
             design({ id: 'drift', sellingPrice: 6, suggestedPrice: 19.55 }),
             design({ id: 'none', sellingPrice: 6 }),
+            design({ id: 'no-time', sellingPrice: 6, suggestedPrice: 19.55, timeRequired: '00:00' }),
         ];
 
         expect(applyDesignFilters(priced, { type: 'all', etsy: 'all', priceDiffers: true }).map((d) => d.id)).toEqual([

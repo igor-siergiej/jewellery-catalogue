@@ -597,6 +597,44 @@ describe('DesignService', () => {
         });
     });
 
+    describe('editDesignProperties — making time', () => {
+        it('drops the suggested prices when the making time is cleared to 00:00, keeping the selling prices', async () => {
+            const existing: Design = {
+                id: 'design-1',
+                userId: 'user-1',
+                name: 'Existing',
+                description: 'desc',
+                timeRequired: '01:00',
+                materials: [],
+                imageIds: [],
+                diagramImageIds: [],
+                makingNotes: '',
+                sellingPrice: 20,
+                suggestedPrice: 22,
+                totalMaterialCosts: 10,
+                dateAdded: new Date(),
+                totalQuantity: 0,
+            };
+
+            mockDesignRepo.getByIdAndUserId.mockResolvedValue(existing);
+
+            const result = await service.editDesignProperties(
+                'design-1',
+                { timeRequired: '00:00' },
+                [],
+                [],
+                [],
+                [],
+                'user-1'
+            );
+
+            expect(result.timeRequired).toBe('00:00');
+            expect(result.sellingPrice).toBe(20);
+            expect(result).not.toHaveProperty('suggestedPrice');
+            expect(mockDesignRepo.update.mock.calls.at(-1)![1]).not.toHaveProperty('suggestedPrice');
+        });
+    });
+
     describe('editDesignProperties — selling price', () => {
         const unlinked: Design = {
             id: 'design-1',

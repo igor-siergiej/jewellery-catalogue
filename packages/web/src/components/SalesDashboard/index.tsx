@@ -32,6 +32,10 @@ const rangeStart = (key: RangeKey): number | null => {
 };
 
 const money = (value: number) => `${value < 0 ? '-' : ''}£${Math.abs(value).toFixed(2)}`;
+
+// A cost or profit that cannot be worked out: shown as unknown, never as £0.00.
+const UNKNOWN = 'Unknown';
+const moneyOrUnknown = (value: number | null) => (value === null ? UNKNOWN : money(value));
 const percent = (value: number | null) => (value === null ? '–' : `${value.toFixed(1)}%`);
 
 const Stat = ({ label, value }: { label: string; value: string }) => (
@@ -45,8 +49,8 @@ const designFacts = (row: SalesReportDesignRow) => [
     { label: 'Sold', value: row.unitsSold },
     { label: 'Revenue', value: money(row.revenue) },
     { label: 'Materials', value: money(row.materialCost) },
-    { label: 'Time', value: money(row.labourCost) },
-    { label: 'Profit', value: money(row.profit) },
+    { label: 'Time', value: moneyOrUnknown(row.labourCost) },
+    { label: 'Profit', value: moneyOrUnknown(row.profit) },
     { label: 'Margin', value: percent(row.marginPercent) },
 ];
 
@@ -106,6 +110,13 @@ export const SalesDashboard = ({ className }: { className?: string }) => {
                     <Stat label="Profit" value={`${money(totals.profit)} (${percent(totals.marginPercent)})`} />
                 </div>
 
+                {totals.designsMissingTime > 0 && (
+                    <p className="text-sm text-muted-foreground" data-testid="sales-missing-time">
+                        {pluralise(totals.designsMissingTime, 'design')} sold with no time to make, so their time cost
+                        and profit are unknown and left out of the profit total.
+                    </p>
+                )}
+
                 {unmatched.unitsSold > 0 && (
                     <p className="text-sm text-muted-foreground">
                         Plus {pluralise(unmatched.unitsSold, 'sale')} ({money(unmatched.revenue)}) not linked to a
@@ -158,8 +169,10 @@ export const SalesDashboard = ({ className }: { className?: string }) => {
                                             <TableCell className="text-right">{row.unitsSold}</TableCell>
                                             <TableCell className="text-right">{money(row.revenue)}</TableCell>
                                             <TableCell className="text-right">{money(row.materialCost)}</TableCell>
-                                            <TableCell className="text-right">{money(row.labourCost)}</TableCell>
-                                            <TableCell className="text-right">{money(row.profit)}</TableCell>
+                                            <TableCell className="text-right">
+                                                {moneyOrUnknown(row.labourCost)}
+                                            </TableCell>
+                                            <TableCell className="text-right">{moneyOrUnknown(row.profit)}</TableCell>
                                             <TableCell className="text-right">{percent(row.marginPercent)}</TableCell>
                                         </TableRow>
                                     ))}

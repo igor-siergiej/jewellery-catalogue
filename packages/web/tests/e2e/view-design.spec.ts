@@ -103,6 +103,26 @@ test.describe.serial('View design', () => {
         await expect(page.getByTestId('price-drift')).toHaveCount(0);
     });
 
+    test('shows a 00:00 making time as missing: no suggested price, no drift note, and a way to add the time', async ({
+        authenticatedPage: page,
+    }) => {
+        const design = await apiCreateDesign(TOKEN, {
+            name: 'No Time Ring',
+            timeRequired: '00:00',
+            sellingPrice: 6,
+            suggestedPrice: 19.55,
+        });
+        await page.goto(`/designs/${design.id}`);
+
+        await expect(page.locator('dl > div').filter({ hasText: 'Time to make' })).toContainText('missing');
+        await expect(page.getByTestId('selling-price')).toHaveText('£6.00');
+        await expect(page.getByTestId('suggested-price')).toHaveText('Needs time to make');
+        await expect(page.getByTestId('price-drift')).toHaveCount(0);
+
+        await page.getByRole('button', { name: 'Add time' }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+    });
+
     test('shows a variant design with per-variant prices and what can be made', async ({ authenticatedPage: page }) => {
         const amethyst = await apiCreateBead(TOKEN, { name: 'Amethyst Bead', quantity: 20, pricePerPack: 10 });
         const quartz = await apiCreateBead(TOKEN, { name: 'Quartz Bead', quantity: 4, pricePerPack: 4 });

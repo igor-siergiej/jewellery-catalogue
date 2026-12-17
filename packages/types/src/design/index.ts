@@ -57,3 +57,13 @@ export const designSchema = z.object({
 });
 
 export type Design = z.infer<typeof designSchema>;
+
+/**
+ * Whether a design's `timeRequired` ("HH:MM") says nothing about how long it takes. `00:00` is what an
+ * imported design is stored with, so it means "not filled in", never "takes no time".
+ */
+export const isTimeRequiredMissing = (timeRequired: string | undefined): boolean => {
+    const [hours, minutes] = (timeRequired ?? '').split(':').map((part) => Number.parseInt(part, 10));
+
+    return !((hours || 0) > 0 || (minutes || 0) > 0);
+};

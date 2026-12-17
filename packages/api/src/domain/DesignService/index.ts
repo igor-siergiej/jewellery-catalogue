@@ -13,6 +13,7 @@ import { MaterialType } from '@jewellery-catalogue/types';
 
 import { resolveVariantMaterials } from '../../utils/design-materials';
 import { requiredStockAmount, stockOnHand } from '../../utils/material-conversion';
+import { withoutSuggestionsWhenTimeMissing } from '../../utils/suggested-price';
 import type { DesignRepository } from '../DesignRepository';
 import type { IdGenerator } from '../IdGenerator';
 import type { ImageService } from '../ImageService';
@@ -118,7 +119,7 @@ export class DesignService {
             }
         }
 
-        const design: Design = {
+        const design: Design = withoutSuggestionsWhenTimeMissing({
             id: designId,
             userId: userId,
             name: designData.name,
@@ -139,7 +140,7 @@ export class DesignService {
             variants,
             designType: designData.designType,
             favourite: false,
-        };
+        });
 
         await this.designRepo.insert(design);
 
@@ -168,7 +169,12 @@ export class DesignService {
         }
 
         const { addQuantity, variantId, totalQuantity, sellingPrice, ...basicUpdates } = updates;
-        const updated = { ...existing, ...basicUpdates, sellingPrice: resolveSellingPrice(existing, sellingPrice) };
+
+        const updated = withoutSuggestionsWhenTimeMissing({
+            ...existing,
+            ...basicUpdates,
+            sellingPrice: resolveSellingPrice(existing, sellingPrice),
+        });
 
         await this.designRepo.update(id, updated);
 
@@ -261,7 +267,7 @@ export class DesignService {
             variants = mergeVariants(existing.variants ?? [], updates.variants, isPricedByEtsy(existing));
         }
 
-        const updated: Design = {
+        const updated = withoutSuggestionsWhenTimeMissing({
             ...existing,
             ...updates,
             sellingPrice: resolveSellingPrice(existing, updates.sellingPrice),
@@ -271,7 +277,7 @@ export class DesignService {
             makingNotes: updates.makingNotes ?? existing.makingNotes,
             variationGroups,
             variants,
-        };
+        });
 
         await this.designRepo.update(id, updated);
 
