@@ -25,7 +25,7 @@ import { getLowStockMaterials, getMaterialsWithoutAlert } from '@/utils/lowStock
 
 const LISTINGS_STALE_MS = 5 * 60 * 1000;
 
-const summarise = (rows: StockRow[]) => {
+const summarise = (rows: StockRow[], makeToOrder: boolean) => {
     const out = rows.filter((r) => r.severity === 'out').length;
     const low = rows.filter((r) => r.severity === 'low').length;
 
@@ -34,7 +34,9 @@ const summarise = (rows: StockRow[]) => {
         low > 0 && `${pluralise(low, 'design')} running low`,
     ].filter(Boolean);
 
-    return parts.length ? parts.join(', ') : 'Everything is in stock';
+    if (parts.length) return parts.join(', ');
+
+    return makeToOrder ? 'Nothing is running low' : 'Everything is in stock';
 };
 
 const names = (rows: StockRow[]) => rows.map((r) => r.design.name).join(', ');
@@ -83,7 +85,10 @@ const Home = () => {
     });
 
     const designs = designsQuery.data;
-    const rows = useMemo(() => (designs ? buildStockRows(designs, producible) : []), [designs, producible]);
+    const rows = useMemo(
+        () => (designs ? buildStockRows(designs, producible, makeToOrder) : []),
+        [designs, producible, makeToOrder]
+    );
     const overviewShown = useRef(false);
 
     // Wait for the producible figures so "can make" is real, then report once per visit.
@@ -117,7 +122,7 @@ const Home = () => {
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
                     <h1 className="font-display text-3xl font-semibold">Stock</h1>
-                    {rows.length > 0 && <p className="text-sm text-muted-foreground">{summarise(rows)}</p>}
+                    {rows.length > 0 && <p className="text-sm text-muted-foreground">{summarise(rows, makeToOrder)}</p>}
                 </div>
                 {rows.length > 0 && <AddDesignButton />}
             </div>

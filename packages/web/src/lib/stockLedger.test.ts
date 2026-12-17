@@ -1,7 +1,7 @@
 import type { Design, ProducibleSummary } from '@jewellery-catalogue/types';
 import { describe, expect, it } from 'vite-plus/test';
 
-import { buildStockRows } from './stockLedger';
+import { buildStockRows, variantStockLine } from './stockLedger';
 
 const design = (over: Record<string, unknown>) =>
     ({ id: over.name, name: 'D', totalQuantity: 0, variants: [], ...over }) as unknown as Design;
@@ -38,9 +38,47 @@ describe('buildStockRows', () => {
         ]);
     });
 
-    it('does not mark zero stock without any threshold as out', () => {
+    it('marks zero stock as out even without any threshold', () => {
         const [row] = buildStockRows([design({ name: 'a', totalQuantity: 0 })], none);
-        expect(row.severity).toBe('ok');
+        expect(row.severity).toBe('out');
+    });
+
+    it('counts every design with nothing in stock as out, and keeps running low on the alert threshold', () => {
+        const rows = buildStockRows(
+            [
+                design({ name: 'a', totalQuantity: 0 }),
+                design({ name: 'b', totalQuantity: 0, lowStockThreshold: 2 }),
+                design({ name: 'c', variants: [variant('Gold', 0), variant('Silver', 0)] }),
+                design({ name: 'd', totalQuantity: 1, lowStockThreshold: 2 }),
+                design({ name: 'e', totalQuantity: 1 }),
+            ],
+            none,
+            false
+        );
+
+        expect(rows.filter((r) => r.severity === 'out').map((r) => r.design.name)).toEqual(['a', 'b', 'c']);
+        expect(rows.filter((r) => r.severity === 'low').map((r) => r.design.name)).toEqual(['d']);
+    });
+
+    it('with make-to-order on, nothing is out of stock and no variant line is red', () => {
+        const rows = buildStockRows(
+            [
+                design({ name: 'a', totalQuantity: 0 }),
+                design({ name: 'b', totalQuantity: 0, lowStockThreshold: 2 }),
+                design({ name: 'c', variants: [variant('Gold', 0, 1), variant('Silver', 0, 1)] }),
+            ],
+            none,
+            true
+        );
+
+        expect(rows.map((r) => r.severity)).not.toContain('out');
+        expect(rows.find((r) => r.design.name === 'a')?.severity).toBe('ok');
+    });
+
+    it('names a variant line explicitly with the number made', () => {
+        expect(variantStockLine({ name: '1.25mm gilt plated copper wire', inStock: 0 })).toBe(
+            'Variant 1.25mm gilt plated copper wire · 0 made'
+        );
     });
 
     it('sums variants and lists only problem variants', () => {
@@ -73,7 +111,7 @@ describe('buildStockRows', () => {
 
         const [noThreshold] = buildStockRows([design({ name: 'b', variants: [variant('Gold', 0)] })], none);
         expect(noThreshold.problemVariants).toEqual([]);
-        expect(noThreshold.severity).toBe('ok');
+        expect(noThreshold.severity).toBe('out');
     });
 
     it('canMake is null without a summary or with a null summary, and never a problem on its own', () => {
