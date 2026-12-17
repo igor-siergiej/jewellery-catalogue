@@ -1,3 +1,10 @@
+# [1.102.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.101.0...v1.102.0) (2026-12-17)
+
+
+### Features
+
+* **settings:** one pricing model, hourly wage plus profit margin ([#222](https://github.com/igor-siergiej/jewellery-catalogue/issues/222)) ([fabfa55](https://github.com/igor-siergiej/jewellery-catalogue/commit/fabfa55f85b40c9e9239831f8c1682fd81f5acff))
+
 # [1.101.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.100.0...v1.101.0) (2026-12-17)
 
 
