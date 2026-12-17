@@ -1,3 +1,10 @@
+# [1.103.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.102.0...v1.103.0) (2026-12-17)
+
+
+### Features
+
+* **etsy:** show Reconnect Etsy when the Etsy connection has expired ([#223](https://github.com/igor-siergiej/jewellery-catalogue/issues/223)) ([a095c03](https://github.com/igor-siergiej/jewellery-catalogue/commit/a095c03388ac9c4b485e9b60fc4ff399b52994fc))
+
 # [1.102.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.101.0...v1.102.0) (2026-12-17)
 
 
