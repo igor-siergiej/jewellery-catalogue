@@ -209,6 +209,14 @@ export const linkEtsyListingToDesign = async (c: AuthedCtx) => {
     }
 };
 
+export const unlinkEtsyListingFromDesign = async (c: AuthedCtx) => {
+    const { designId } = (await c.req.json()) as { designId: string };
+
+    await getReconcileService().unlinkListingFromDesign(designId, c.get('userId'));
+
+    return c.json({ message: 'Listing unlinked from design' }, 200);
+};
+
 export const generateEtsyListingCopy = async (c: AuthedCtx) => {
     const service = dependencyContainer.resolve(DependencyToken.EtsyListingCopyService);
     const copy = await service.generate(c.req.param('id'), c.get('userId'));

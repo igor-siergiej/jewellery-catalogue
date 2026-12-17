@@ -2,7 +2,9 @@ import { z } from 'zod';
 
 // pending: matched to a design, stock not yet decremented.
 // applied: stock decremented. unmatched: no linked design/variant, so stock was left alone.
-export const saleStatusEnum = z.enum(['pending', 'applied', 'unmatched']);
+// attributed: was unmatched until its listing was linked to a design, which credits the sale to that design for
+// reporting only; stock was never touched, and unlinking the listing makes it unmatched again.
+export const saleStatusEnum = z.enum(['pending', 'applied', 'unmatched', 'attributed']);
 export type SaleStatus = z.infer<typeof saleStatusEnum>;
 
 export const saleSchema = z.object({

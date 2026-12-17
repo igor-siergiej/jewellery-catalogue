@@ -43,6 +43,28 @@ export class MongoSaleRepository implements SaleRepository {
             .toArray();
     }
 
+    async getUnmatchedByListingId(userId: string, listingId: number): Promise<Sale[]> {
+        return this.collection()
+            .find({ userId, listingId, status: 'unmatched' }, { projection: { _id: 0 } })
+            .toArray();
+    }
+
+    async attribute(transactionId: number, designId: string, variantId: string | null): Promise<void> {
+        await this.collection().updateOne(
+            { transactionId, status: 'unmatched' },
+            { $set: { designId, variantId, status: 'attributed' } }
+        );
+    }
+
+    async revertAttributed(userId: string, listingId: number): Promise<number> {
+        const result = await this.collection().updateMany(
+            { userId, listingId, status: 'attributed' },
+            { $set: { designId: null, variantId: null, status: 'unmatched' } }
+        );
+
+        return result.modifiedCount;
+    }
+
     async getByUserIdSoldBetween(userId: string, from: number | null, to: number | null): Promise<Sale[]> {
         const soldAt = {
             ...(from !== null ? { $gte: from } : {}),

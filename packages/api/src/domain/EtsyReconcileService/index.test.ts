@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, mock } from 'bun:test';
 
-import { type Design, isTimeRequiredMissing, type Material, MaterialType } from '@jewellery-catalogue/types';
+import { type Design, isTimeRequiredMissing, type Material, MaterialType, type Sale } from '@jewellery-catalogue/types';
 
 import type { DesignRepository } from '../DesignRepository';
 import type { EtsyClient } from '../EtsyClient';
 import type { EtsyConnectionService } from '../EtsyConnectionService';
 import type { IdGenerator } from '../IdGenerator';
 import type { MaterialRepository } from '../MaterialRepository';
+import type { SaleRepository } from '../SaleRepository';
 import { EtsyReconcileService } from './index';
 
 const mockDesignRepo = { getByUserId: mock(), getByIdAndUserId: mock(), insert: mock(), update: mock() };
@@ -14,6 +15,48 @@ const mockEtsyClient = { getShopListingsByState: mock(), getListingDetail: mock(
 const mockEtsyConnectionService = { getShopId: mock(), getValidAccessToken: mock() };
 const mockMaterialRepo = { getByUserId: mock() };
 const mockIdGenerator = { generate: mock() };
+
+// Same status rules as MongoSaleRepository, held in memory so the tests read sales back through the interface.
+class InMemorySaleRepository {
+    sales: Sale[] = [];
+
+    async getUnmatchedByListingId(userId: string, listingId: number): Promise<Sale[]> {
+        return this.sales.filter((s) => s.userId === userId && s.listingId === listingId && s.status === 'unmatched');
+    }
+
+    async attribute(transactionId: number, designId: string, variantId: string | null): Promise<void> {
+        const sale = this.sales.find((s) => s.transactionId === transactionId && s.status === 'unmatched');
+
+        if (sale) Object.assign(sale, { designId, variantId, status: 'attributed' });
+    }
+
+    async revertAttributed(userId: string, listingId: number): Promise<number> {
+        const reverted = this.sales.filter(
+            (s) => s.userId === userId && s.listingId === listingId && s.status === 'attributed'
+        );
+
+        for (const sale of reverted) Object.assign(sale, { designId: null, variantId: null, status: 'unmatched' });
+
+        return reverted.length;
+    }
+}
+
+const saleRepo = new InMemorySaleRepository();
+
+const makeSale = (overrides: Partial<Sale> = {}): Sale => ({
+    userId: 'user-1',
+    designId: null,
+    variantId: null,
+    listingId: 555,
+    receiptId: 1,
+    transactionId: 1,
+    title: 'Silver Ring',
+    quantity: 1,
+    price: 25,
+    soldAt: 1_700_000_000_000,
+    status: 'unmatched',
+    ...overrides,
+});
 
 function makeMaterial(overrides: Partial<Material> = {}): Material {
     return {
@@ -59,9 +102,14 @@ function makeService() {
         mockEtsyClient as unknown as EtsyClient,
         mockEtsyConnectionService as unknown as EtsyConnectionService,
         mockIdGenerator as unknown as IdGenerator,
-        mockMaterialRepo as unknown as MaterialRepository
+        mockMaterialRepo as unknown as MaterialRepository,
+        saleRepo as unknown as SaleRepository
     );
 }
+
+beforeEach(() => {
+    saleRepo.sales = [];
+});
 
 describe('EtsyReconcileService.createDesignFromListing', () => {
     beforeEach(() => {
@@ -352,5 +400,188 @@ describe('EtsyReconcileService.linkListingToDesign', () => {
             status: 409,
         });
         expect(mockDesignRepo.update).not.toHaveBeenCalled();
+    });
+});
+
+describe('attributing past sales when a listing is linked', () => {
+    const stoneDesign = (overrides: Partial<Design> = {}) =>
+        makeDesign({
+            id: 'design-9',
+            totalQuantity: 4,
+            variationGroups: [
+                {
+                    id: 'g-stone',
+                    name: 'Stone',
+                    etsyProperty: 'Gemstone',
+                    required: 1,
+                    options: [
+                        { id: 'o-opal', etsyValue: 'Opal', material: makeMaterial({ name: 'Opal' }) },
+                        { id: 'o-jade', etsyValue: 'Jade, green', material: makeMaterial({ name: 'Jade' }) },
+                    ],
+                },
+            ],
+            variants: [
+                {
+                    id: 'v-opal',
+                    optionIds: ['o-opal'],
+                    name: 'Opal',
+                    totalQuantity: 3,
+                    totalMaterialCosts: 5,
+                    sellingPrice: 25,
+                },
+                {
+                    id: 'v-jade',
+                    optionIds: ['o-jade'],
+                    name: 'Jade',
+                    totalQuantity: 1,
+                    totalMaterialCosts: 5,
+                    sellingPrice: 25,
+                },
+            ],
+            ...overrides,
+        });
+
+    beforeEach(() => {
+        for (const m of [
+            ...Object.values(mockDesignRepo),
+            ...Object.values(mockEtsyClient),
+            ...Object.values(mockEtsyConnectionService),
+            ...Object.values(mockMaterialRepo),
+            ...Object.values(mockIdGenerator),
+        ]) {
+            m.mockClear();
+        }
+
+        mockEtsyConnectionService.getShopId.mockResolvedValue(47408839);
+        mockEtsyConnectionService.getValidAccessToken.mockResolvedValue('access-token');
+        mockIdGenerator.generate.mockReturnValue('new-design-1');
+        mockDesignRepo.getByUserId.mockResolvedValue([]);
+        mockMaterialRepo.getByUserId.mockResolvedValue([]);
+        mockEtsyClient.getListingInventory.mockResolvedValue({ products: [] });
+        mockEtsyClient.getShopListingsByState.mockResolvedValue([
+            { listingId: 555, title: 'Silver Ring', price: 25, url: 'https://etsy.com/555' },
+        ]);
+        mockEtsyClient.getListingDetail.mockResolvedValue({
+            title: 'Silver Ring',
+            description: 'A lovely ring.',
+            price: 25,
+            imageUrls: [],
+        });
+    });
+
+    it("credits the listing's unmatched sales to the design and marks them matched", async () => {
+        mockDesignRepo.getByIdAndUserId.mockResolvedValue(makeDesign({ id: 'design-9' }));
+        saleRepo.sales = [makeSale({ transactionId: 1 }), makeSale({ transactionId: 2, listingId: 777 })];
+
+        await makeService().linkListingToDesign(555, 'design-9', 'user-1');
+
+        expect(saleRepo.sales[0]).toMatchObject({ designId: 'design-9', variantId: null, status: 'attributed' });
+        expect(saleRepo.sales[1]).toMatchObject({ designId: null, status: 'unmatched' });
+    });
+
+    it("sets the variant where the sale's Etsy property and value match, even when a value contains a comma", async () => {
+        mockDesignRepo.getByIdAndUserId.mockResolvedValue(stoneDesign());
+        saleRepo.sales = [
+            makeSale({ transactionId: 1, variationLabel: 'Gemstone: Opal' }),
+            makeSale({ transactionId: 2, variationLabel: 'Gemstone: Jade, green' }),
+            makeSale({ transactionId: 3, variationLabel: 'Gemstone: Amber' }),
+            makeSale({ transactionId: 4 }),
+        ];
+
+        await makeService().linkListingToDesign(555, 'design-9', 'user-1');
+
+        expect(saleRepo.sales.map((s) => [s.variantId, s.status])).toEqual([
+            ['v-opal', 'attributed'],
+            ['v-jade', 'attributed'],
+            [null, 'attributed'],
+            [null, 'attributed'],
+        ]);
+    });
+
+    it('does not change the design or variant stock for past sales', async () => {
+        mockDesignRepo.getByIdAndUserId.mockResolvedValue(stoneDesign());
+        saleRepo.sales = [makeSale({ transactionId: 1, quantity: 2, variationLabel: 'Gemstone: Opal' })];
+
+        await makeService().linkListingToDesign(555, 'design-9', 'user-1');
+
+        const [, updated] = mockDesignRepo.update.mock.calls[0]! as [string, Design];
+        expect(updated.totalQuantity).toBe(4);
+        expect(updated.variants?.map((v) => v.totalQuantity)).toEqual([3, 1]);
+    });
+
+    it('credits past sales to a design created from the listing', async () => {
+        saleRepo.sales = [makeSale({ transactionId: 1 })];
+
+        const { designId } = await makeService().createDesignFromListing(555, 'user-1');
+
+        expect(saleRepo.sales[0]).toMatchObject({ designId, status: 'attributed' });
+    });
+
+    it('leaves sales unmatched when linking is refused', async () => {
+        mockDesignRepo.getByIdAndUserId.mockResolvedValue(makeDesign({ id: 'design-9' }));
+        saleRepo.sales = [makeSale({ transactionId: 1, listingId: 999 })];
+
+        await expect(makeService().linkListingToDesign(999, 'design-9', 'user-1')).rejects.toMatchObject({
+            status: 400,
+        });
+
+        expect(saleRepo.sales[0]).toMatchObject({ designId: null, status: 'unmatched' });
+    });
+});
+
+describe('EtsyReconcileService.unlinkListingFromDesign', () => {
+    const linked = () =>
+        makeDesign({
+            id: 'design-9',
+            etsy: { listingId: 555, state: 'active', lastPushedAt: null, listingPrice: 25 },
+        });
+
+    beforeEach(() => {
+        mockDesignRepo.getByIdAndUserId.mockReset();
+        mockDesignRepo.update.mockReset();
+    });
+
+    it('removes the etsy link from the design', async () => {
+        mockDesignRepo.getByIdAndUserId.mockResolvedValue(linked());
+
+        await makeService().unlinkListingFromDesign('design-9', 'user-1');
+
+        const [id, updated] = mockDesignRepo.update.mock.calls[0]! as [string, Design];
+        expect(id).toBe('design-9');
+        expect(updated.etsy).toBeUndefined();
+    });
+
+    it('makes the sales that linking attributed unmatched again, and leaves order-synced sales on the design', async () => {
+        mockDesignRepo.getByIdAndUserId.mockResolvedValue(linked());
+        saleRepo.sales = [
+            makeSale({ transactionId: 1, designId: 'design-9', variantId: 'v-opal', status: 'attributed' }),
+            makeSale({ transactionId: 2, designId: 'design-9', status: 'applied' }),
+            makeSale({ transactionId: 3, designId: 'design-9', status: 'attributed', listingId: 777 }),
+        ];
+
+        await makeService().unlinkListingFromDesign('design-9', 'user-1');
+
+        expect(saleRepo.sales.map((s) => [s.designId, s.variantId, s.status])).toEqual([
+            [null, null, 'unmatched'],
+            ['design-9', null, 'applied'],
+            ['design-9', null, 'attributed'],
+        ]);
+    });
+
+    it('rejects with 409 when the design is not linked', async () => {
+        mockDesignRepo.getByIdAndUserId.mockResolvedValue(makeDesign({ id: 'design-9' }));
+
+        await expect(makeService().unlinkListingFromDesign('design-9', 'user-1')).rejects.toMatchObject({
+            status: 409,
+        });
+        expect(mockDesignRepo.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects with 404 when the design does not belong to the user', async () => {
+        mockDesignRepo.getByIdAndUserId.mockResolvedValue(null);
+
+        await expect(makeService().unlinkListingFromDesign('design-9', 'user-1')).rejects.toMatchObject({
+            status: 404,
+        });
     });
 });

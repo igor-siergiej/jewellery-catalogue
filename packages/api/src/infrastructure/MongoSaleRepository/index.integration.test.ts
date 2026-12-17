@@ -77,6 +77,78 @@ describe.if(RUN)('MongoSaleRepository (integration)', () => {
     });
 });
 
+describe.if(RUN)('MongoSaleRepository attribution (integration)', () => {
+    let ctx: TestContext;
+    let repo: MongoSaleRepository;
+
+    beforeAll(async () => {
+        ctx = await createTestContext();
+        repo = new MongoSaleRepository(ctx.mongoDb);
+    });
+
+    beforeEach(async () => {
+        await ctx.clearCollections();
+    });
+
+    afterAll(async () => {
+        await ctx.close();
+    });
+
+    const insert = async (transactionId: number, overrides: Partial<Sale> = {}) =>
+        repo.insertIfNew(makeSale({ transactionId, designId: null, status: 'unmatched', ...overrides }));
+
+    const all = async () =>
+        (await repo.getByUserIdSoldBetween('user-1', null, null))
+            .sort((a, b) => a.transactionId - b.transactionId)
+            .map((s) => [s.transactionId, s.designId, s.variantId, s.status]);
+
+    it("lists only the user's unmatched sales of the listing", async () => {
+        await insert(1);
+        await insert(2, { listingId: 99 });
+        await insert(3, { userId: 'other' });
+        await insert(4, { designId: 'design-1', status: 'applied' });
+
+        expect((await repo.getUnmatchedByListingId('user-1', 31)).map((s) => s.transactionId)).toEqual([1]);
+    });
+
+    it('attributes an unmatched sale and takes it out of the unmatched list', async () => {
+        await insert(1);
+        await insert(2);
+
+        await repo.attribute(1, 'design-1', 'variant-1');
+
+        expect(await all()).toEqual([
+            [1, 'design-1', 'variant-1', 'attributed'],
+            [2, null, null, 'unmatched'],
+        ]);
+        expect((await repo.getUnmatchedByUserId('user-1')).map((s) => s.transactionId)).toEqual([2]);
+    });
+
+    it('does not attribute a sale that order sync has already matched', async () => {
+        await insert(1, { designId: 'design-2', status: 'applied' });
+
+        await repo.attribute(1, 'design-1', null);
+
+        expect(await all()).toEqual([[1, 'design-2', null, 'applied']]);
+    });
+
+    it('reverts only attributed sales of the listing, for that user', async () => {
+        await insert(1, { designId: 'design-1', variantId: 'variant-1', status: 'attributed' });
+        await insert(2, { designId: 'design-1', status: 'applied' });
+        await insert(3, { designId: 'design-1', status: 'attributed', listingId: 99 });
+        await insert(4, { userId: 'other', designId: 'design-1', status: 'attributed' });
+
+        expect(await repo.revertAttributed('user-1', 31)).toBe(1);
+
+        expect(await all()).toEqual([
+            [1, null, null, 'unmatched'],
+            [2, 'design-1', null, 'applied'],
+            [3, 'design-1', null, 'attributed'],
+        ]);
+        expect(await repo.revertAttributed('user-1', 31)).toBe(0);
+    });
+});
+
 describe.if(RUN)('MongoSaleRepository reporting queries (integration)', () => {
     let ctx: TestContext;
     let repo: MongoSaleRepository;
