@@ -43,28 +43,21 @@ describe('UserSettingsService', () => {
             expect(result.profitMargin).toBe(15);
         });
 
-        it('returns markupMultiplier 2.5 and hourlyRate 0 defaults when no settings stored', async () => {
-            mockSettingsRepo.getByUserId.mockResolvedValue(null);
-
-            const result = await service.get('user-1');
-
-            expect(result.markupMultiplier).toBe(2.5);
-            expect(result.hourlyRate).toBe(0);
-        });
-
-        it('returns stored markupMultiplier and hourlyRate when present', async () => {
+        it('ignores the removed markupMultiplier and hourlyRate fields of an older stored document', async () => {
             mockSettingsRepo.getByUserId.mockResolvedValue({
                 userId: 'user-1',
-                hourlyWage: 10,
-                profitMargin: 15,
+                hourlyWage: 12,
+                profitMargin: 25,
                 markupMultiplier: 3,
                 hourlyRate: 5,
             });
 
             const result = await service.get('user-1');
 
-            expect(result.markupMultiplier).toBe(3);
-            expect(result.hourlyRate).toBe(5);
+            expect(result.hourlyWage).toBe(12);
+            expect(result.profitMargin).toBe(25);
+            expect(result).not.toHaveProperty('markupMultiplier');
+            expect(result).not.toHaveProperty('hourlyRate');
         });
     });
 
@@ -83,8 +76,6 @@ describe('UserSettingsService', () => {
                 userId: 'user-1',
                 hourlyWage: 10,
                 profitMargin: 15,
-                markupMultiplier: 2.5,
-                hourlyRate: 0,
                 etsyDescriptionTemplate: '{description}\n\nMaterials: {materials}',
                 etsyTaxonomyMap: { RING: 1234 },
             });
@@ -100,14 +91,12 @@ describe('UserSettingsService', () => {
                 userId: 'user-1',
                 hourlyWage: 10,
                 profitMargin: 15,
-                // no markupMultiplier/hourlyRate/etsyDescriptionTemplate/etsyTaxonomyMap — simulates a
+                // no etsyDescriptionTemplate/etsyTaxonomyMap — simulates a
                 // pre-sub-project-2 document that Mongo happily stored without the newer required fields
             } as any);
 
             const result = await service.get('user-1');
 
-            expect(result.markupMultiplier).toBe(2.5);
-            expect(result.hourlyRate).toBe(0);
             expect(result.etsyDescriptionTemplate).toBe('{description}');
             expect(result.etsyTaxonomyMap).toEqual({});
             expect(result.hourlyWage).toBe(10);
@@ -116,12 +105,10 @@ describe('UserSettingsService', () => {
     });
 
     describe('upsert — price suggestion fields', () => {
-        it('persists markupMultiplier and hourlyRate alongside the existing fields', async () => {
+        it('persists the hourly wage and profit margin alongside the existing fields', async () => {
             const result = await service.upsert('user-1', {
                 hourlyWage: 12,
                 profitMargin: 20,
-                markupMultiplier: 2,
-                hourlyRate: 8,
                 etsyDescriptionTemplate: 'test template',
                 etsyTaxonomyMap: { RING: 999 },
             });
@@ -130,8 +117,6 @@ describe('UserSettingsService', () => {
                 userId: 'user-1',
                 hourlyWage: 12,
                 profitMargin: 20,
-                markupMultiplier: 2,
-                hourlyRate: 8,
                 etsyDescriptionTemplate: 'test template',
                 etsyTaxonomyMap: { RING: 999 },
             });
@@ -144,8 +129,6 @@ describe('UserSettingsService', () => {
             const result = await service.upsert('user-1', {
                 hourlyWage: 12,
                 profitMargin: 20,
-                markupMultiplier: 2,
-                hourlyRate: 8,
                 etsyDescriptionTemplate: 'Handmade: {description}',
                 etsyTaxonomyMap: { EARRINGS: 5678 },
             });
@@ -154,8 +137,6 @@ describe('UserSettingsService', () => {
                 userId: 'user-1',
                 hourlyWage: 12,
                 profitMargin: 20,
-                markupMultiplier: 2,
-                hourlyRate: 8,
                 etsyDescriptionTemplate: 'Handmade: {description}',
                 etsyTaxonomyMap: { EARRINGS: 5678 },
             });
@@ -167,8 +148,6 @@ describe('UserSettingsService', () => {
         const form = {
             hourlyWage: 12,
             profitMargin: 20,
-            markupMultiplier: 2,
-            hourlyRate: 8,
             etsyDescriptionTemplate: 't',
             etsyTaxonomyMap: {},
             etsyShippingProfileId: null,

@@ -33,6 +33,16 @@ async function seed() {
 
 /** Fails on serious or critical WCAG 2 A/AA violations; everything else, plus best-practice rules, is only logged. */
 async function scan(page: Page, testInfo: TestInfo, label: string) {
+    // A dialog or drawer still fading in is scanned at a blended colour, which axe reports as a contrast failure.
+    await page.evaluate(() =>
+        Promise.all(
+            document
+                .getAnimations()
+                .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+                .map((a) => a.finished.catch(() => undefined))
+        )
+    );
+
     const axe = (tags: string[]) =>
         new AxeBuilder({ page })
             .withTags(tags)

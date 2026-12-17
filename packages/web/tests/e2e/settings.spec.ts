@@ -53,22 +53,16 @@ test.describe.serial('Settings', () => {
         await expect(page.getByLabel('Hourly wage')).toHaveValue('10');
         await page.getByLabel('Hourly wage').fill('18.5');
         await page.getByLabel('Profit margin').fill('35');
-        await page.getByLabel('Etsy price suggestion: markup multiplier').fill('2.5');
-        await page.getByLabel('Etsy price suggestion: hourly rate').fill('15');
         await page.getByRole('button', { name: 'Save', exact: true }).click();
         await expect(page.getByText('Saved.')).toBeVisible();
 
         await page.reload();
         await expect(page.getByLabel('Hourly wage')).toHaveValue('18.5');
         await expect(page.getByLabel('Profit margin')).toHaveValue('35');
-        await expect(page.getByLabel('Etsy price suggestion: markup multiplier')).toHaveValue('2.5');
-        await expect(page.getByLabel('Etsy price suggestion: hourly rate')).toHaveValue('15');
-        expect(await getSettings()).toMatchObject({
-            hourlyWage: 18.5,
-            profitMargin: 35,
-            markupMultiplier: 2.5,
-            hourlyRate: 15,
-        });
+        expect(await getSettings()).toMatchObject({ hourlyWage: 18.5, profitMargin: 35 });
+        // One pricing model: only the wage and margin are asked for.
+        await expect(page.getByLabel('Etsy price suggestion: markup multiplier')).toHaveCount(0);
+        await expect(page.getByLabel('Etsy price suggestion: hourly rate')).toHaveCount(0);
     });
 
     test('changing hourly wage then Save asks before repricing, and Save without updating keeps prices', async ({
@@ -131,12 +125,11 @@ test.describe.serial('Settings', () => {
         await apiCreateDesign(TOKEN, { name: 'Unasked Ring', sellingPrice: 1 });
         await page.goto('/settings');
 
-        await page.getByLabel('Etsy price suggestion: markup multiplier').fill('3');
         await page.getByRole('button', { name: 'Save', exact: true }).click();
 
         await expect(page.getByText('Saved.')).toBeVisible();
         await expect(page.getByRole('alertdialog')).toHaveCount(0);
-        expect(await getSettings()).toMatchObject({ markupMultiplier: 3 });
+        expect(await getSettings()).toMatchObject({ hourlyWage: 10, profitMargin: 10 });
     });
 
     test('Update all design prices recomputes suggestions without changing the form', async ({

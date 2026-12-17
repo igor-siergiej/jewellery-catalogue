@@ -456,8 +456,6 @@ export const previewUserSettings: UserSettings = {
     userId: PREVIEW_USER_ID,
     hourlyWage: 15,
     profitMargin: 30,
-    markupMultiplier: 2,
-    hourlyRate: 15,
     etsyDescriptionTemplate: 'Sample description template.',
     etsyTaxonomyMap: {},
     etsyShippingProfileId: 1001,

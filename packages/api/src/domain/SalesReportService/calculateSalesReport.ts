@@ -25,7 +25,7 @@ const marginPercent = (profit: number, revenue: number): number | null =>
 export const calculateSalesReport = (args: {
     sales: Sale[];
     designs: Design[];
-    hourlyRate: number;
+    hourlyWage: number;
 }): {
     totals: SalesReportTotals;
     unmatched: { unitsSold: number; revenue: number };
@@ -50,7 +50,7 @@ export const calculateSalesReport = (args: {
 
         const unitLabourCost = isTimeRequiredMissing(design.timeRequired)
             ? null
-            : hoursFromTimeRequired(design.timeRequired) * args.hourlyRate;
+            : hoursFromTimeRequired(design.timeRequired) * args.hourlyWage;
 
         const row = rows.get(design.id) ?? {
             designId: design.id,

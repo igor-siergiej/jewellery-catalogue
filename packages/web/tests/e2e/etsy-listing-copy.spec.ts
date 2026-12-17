@@ -26,8 +26,6 @@ async function mockEtsyReady(page: Page) {
                       userId: 'x',
                       hourlyWage: 10,
                       profitMargin: 10,
-                      markupMultiplier: 2,
-                      hourlyRate: 0,
                       etsyDescriptionTemplate: 'TEMPLATE: {description}',
                       etsyTaxonomyMap: { EARRINGS: 1234 },
                       etsyShippingProfileId: null,

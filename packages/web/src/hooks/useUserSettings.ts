@@ -23,8 +23,6 @@ export const useUserSettings = () => {
         mutationFn: (updates: {
             hourlyWage: number;
             profitMargin: number;
-            markupMultiplier: number;
-            hourlyRate: number;
             etsyDescriptionTemplate: string;
             etsyTaxonomyMap: Record<string, number>;
             etsyShippingProfileId: number | null;
@@ -45,8 +43,6 @@ export const useUserSettings = () => {
     return {
         hourlyWage: data?.hourlyWage ?? 10,
         profitMargin: data?.profitMargin ?? 15,
-        markupMultiplier: data?.markupMultiplier ?? 2.5,
-        hourlyRate: data?.hourlyRate ?? 0,
         etsyDescriptionTemplate: data?.etsyDescriptionTemplate ?? '',
         etsyTaxonomyMap: data?.etsyTaxonomyMap ?? {},
         etsyShippingProfileId: data?.etsyShippingProfileId ?? null,
