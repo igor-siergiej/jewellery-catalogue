@@ -1,3 +1,10 @@
+# [1.95.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.94.0...v1.95.0) (2026-12-17)
+
+
+### Features
+
+* **web:** format dates in UK style through one shared formatter ([#214](https://github.com/igor-siergiej/jewellery-catalogue/issues/214)) ([6976ba8](https://github.com/igor-siergiej/jewellery-catalogue/commit/6976ba82df6c5a6da46c2a00c13bbf55bcb9fdff))
+
 # [1.94.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.93.0...v1.94.0) (2026-12-17)
 
 
