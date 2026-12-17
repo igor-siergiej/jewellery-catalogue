@@ -1,3 +1,10 @@
+# [1.101.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.100.0...v1.101.0) (2026-12-17)
+
+
+### Features
+
+* **pricing:** treat a 00:00 making time as missing instead of zero ([#221](https://github.com/igor-siergiej/jewellery-catalogue/issues/221)) ([d47631f](https://github.com/igor-siergiej/jewellery-catalogue/commit/d47631f86b98d8449451901c20ae83fc32ad0f2f))
+
 # [1.100.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.99.0...v1.100.0) (2026-12-17)
 
 
