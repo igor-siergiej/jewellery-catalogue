@@ -19,14 +19,13 @@ The login success path was previously only exercised indirectly via the
 ## Data-write
 
 - **Materials** — `materials-crud.spec.ts`: create (AddMaterial form), delete,
-  edit a non-price field without triggering the price dialog; price-change flow
-  and skip-price-dialog behaviour.
+  edit a non-price field without a prompt.
 - **Designs & stock** — `design-inventory.spec.ts`, `design-stock-quantity.spec.ts`:
   produce a simple design, produce a variant with a pre-selected variant, set
   stock directly, low-stock dashboard filtering.
 - **Cost propagation** — `materials-designs.spec.ts`: a material cost change
-  propagates to `variant.totalMaterialCosts`; low-stock edit pre-selects the
-  right variant.
+  propagates to `variant.totalMaterialCosts` and moves the suggested price but
+  never the selling price; low-stock edit pre-selects the right variant.
 - **Etsy** — `listings.spec.ts` (search/filter), `design-etsy-image.spec.ts`
   (linked-listing image as design image), `design-edit-no-etsy-push.spec.ts`
   (editing / saving a description on an Etsy-linked design does not push to

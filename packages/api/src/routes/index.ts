@@ -42,7 +42,6 @@ import {
     deleteMaterial,
     getMaterial,
     getMaterials,
-    recalculateMaterialPrices,
     setDefaultLowStockAlerts,
     updateMaterial,
 } from '../handlers/Material';
@@ -133,7 +132,6 @@ export const createRoutes = (): Hono<Env> => {
     app.post('/api/materials/default-low-stock-alerts', authenticate, setDefaultLowStockAlerts);
     app.get('/api/materials/:id', authenticate, getMaterial);
     app.put('/api/materials/:id', authenticate, updateMaterial);
-    app.post('/api/materials/:id/recalculate-prices', authenticate, recalculateMaterialPrices);
     app.delete('/api/materials/:id', authenticate, deleteMaterial);
 
     app.get('/api/drafts', authenticate, getDrafts);

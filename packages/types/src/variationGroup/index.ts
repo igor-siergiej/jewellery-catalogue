@@ -24,7 +24,8 @@ export const designVariantSchema = z.object({
     name: z.string(),
     totalQuantity: z.number().default(0),
     totalMaterialCosts: z.number(),
-    price: z.number(),
+    sellingPrice: z.number(),
+    suggestedPrice: z.number().optional(),
     lowStockThreshold: z.number().int().nonnegative().optional(),
 });
 

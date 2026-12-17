@@ -39,7 +39,7 @@ const design = (overrides: Partial<Design> = {}): Design =>
         materials: [],
         imageIds: [],
         makingNotes: '',
-        price: 10,
+        sellingPrice: 10,
         description: '<p>Pretty</p>',
         totalMaterialCosts: 1,
         dateAdded: new Date(),

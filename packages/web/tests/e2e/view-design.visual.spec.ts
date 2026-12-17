@@ -21,7 +21,7 @@ async function seedSimpleDesign(token: string) {
         photo: 'celestial-rings',
         designType: 'NECKLACE',
         timeRequired: '00:30',
-        price: 32,
+        sellingPrice: 32,
         description: '<p>A delicate beaded necklace</p>',
         materials: [{ ...bead, requiredQuantity: 10 }],
         totalMaterialCosts: 5,
@@ -55,7 +55,7 @@ test.describe('View design page visual regression', () => {
         const design = await apiCreateDesign(authToken, {
             name: 'Visual Detail Necklace',
             photo: 'celestial-rings',
-            price: 32,
+            sellingPrice: 32,
             description: 'A delicate beaded necklace',
             materials: [{ ...bead, requiredQuantity: 10 }],
             totalMaterialCosts: 5,
@@ -94,7 +94,7 @@ test.describe('View design page visual regression', () => {
                     name: 'Visual Amethyst',
                     totalQuantity: 3,
                     totalMaterialCosts: 1,
-                    price: 9,
+                    sellingPrice: 9,
                 },
                 {
                     id: 'v-2',
@@ -102,7 +102,7 @@ test.describe('View design page visual regression', () => {
                     name: 'Visual Quartz',
                     totalQuantity: 0,
                     totalMaterialCosts: 0.4,
-                    price: 8,
+                    sellingPrice: 8,
                 },
             ],
         });

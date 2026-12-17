@@ -81,23 +81,26 @@ test.describe.serial('Settings', () => {
             timeRequired: '0:30',
             materials: [{ ...bead, requiredQuantity: 10 }],
             totalMaterialCosts: 0.5,
-            price: 1,
+            sellingPrice: 1,
         });
         await page.goto('/settings');
 
         await page.getByLabel('Hourly wage').fill('20');
         await page.getByRole('button', { name: 'Save', exact: true }).click();
-        const confirm = page.getByRole('alertdialog', { name: 'Update prices for 1 design?' });
+        const confirm = page.getByRole('alertdialog', { name: 'Update suggested prices for 1 design?' });
         await expect(confirm).toBeVisible();
         await confirm.getByRole('button', { name: 'Save without updating' }).click();
         await expect(page.getByText('Saved.')).toBeVisible();
 
         expect(await getSettings()).toMatchObject({ hourlyWage: 20 });
         const [design] = await apiGetDesigns(TOKEN);
-        expect(design.price).toBe(1);
+        expect(design).toMatchObject({ sellingPrice: 1 });
+        expect(design.suggestedPrice).toBeUndefined();
     });
 
-    test('Update prices in the confirm reprices every design', async ({ authenticatedPage: page }) => {
+    test("Update suggested prices in the confirm recomputes every design's suggestion and leaves selling prices", async ({
+        authenticatedPage: page,
+    }) => {
         await apiSetUserSettings(TOKEN, { hourlyWage: 10, profitMargin: 10 });
         const bead = await apiCreateBead(TOKEN, { name: 'Price Bead', quantity: 100, pricePerPack: 5 });
         await apiCreateDesign(TOKEN, {
@@ -105,7 +108,7 @@ test.describe.serial('Settings', () => {
             timeRequired: '0:30',
             materials: [{ ...bead, requiredQuantity: 10 }],
             totalMaterialCosts: 0.5,
-            price: 1,
+            sellingPrice: 1,
         });
         await page.goto('/settings');
 
@@ -113,19 +116,19 @@ test.describe.serial('Settings', () => {
         await page.getByLabel('Profit margin').fill('50');
         await page.getByRole('button', { name: 'Save', exact: true }).click();
         await page
-            .getByRole('alertdialog', { name: 'Update prices for 1 design?' })
-            .getByRole('button', { name: 'Update prices' })
+            .getByRole('alertdialog', { name: 'Update suggested prices for 1 design?' })
+            .getByRole('button', { name: 'Update suggested prices' })
             .click();
         await expect(page.getByText('Updated 1 of 1 design')).toBeVisible();
 
         // (£0.50 materials + 30 min × £20) × 1.5
         const [design] = await apiGetDesigns(TOKEN);
-        expect(design.price).toBe(15.75);
+        expect(design).toMatchObject({ sellingPrice: 1, suggestedPrice: 15.75 });
     });
 
     test('Save with no change to wage or margin saves without asking', async ({ authenticatedPage: page }) => {
         await apiSetUserSettings(TOKEN, { hourlyWage: 10, profitMargin: 10 });
-        await apiCreateDesign(TOKEN, { name: 'Unasked Ring', price: 1 });
+        await apiCreateDesign(TOKEN, { name: 'Unasked Ring', sellingPrice: 1 });
         await page.goto('/settings');
 
         await page.getByLabel('Etsy price suggestion: markup multiplier').fill('3');
@@ -136,7 +139,9 @@ test.describe.serial('Settings', () => {
         expect(await getSettings()).toMatchObject({ markupMultiplier: 3 });
     });
 
-    test('Update all design prices reprices without changing the form', async ({ authenticatedPage: page }) => {
+    test('Update all design prices recomputes suggestions without changing the form', async ({
+        authenticatedPage: page,
+    }) => {
         await apiSetUserSettings(TOKEN, { hourlyWage: 20, profitMargin: 50 });
         const bead = await apiCreateBead(TOKEN, { name: 'Standalone Bead', quantity: 100, pricePerPack: 5 });
         await apiCreateDesign(TOKEN, {
@@ -144,20 +149,20 @@ test.describe.serial('Settings', () => {
             timeRequired: '0:30',
             materials: [{ ...bead, requiredQuantity: 10 }],
             totalMaterialCosts: 0.5,
-            price: 1,
+            sellingPrice: 1,
         });
         await page.goto('/settings');
 
         await page.getByRole('button', { name: 'Update all design prices' }).click();
         await page
-            .getByRole('alertdialog', { name: 'Update prices for 1 design?' })
-            .getByRole('button', { name: 'Update prices' })
+            .getByRole('alertdialog', { name: 'Update suggested prices for 1 design?' })
+            .getByRole('button', { name: 'Update suggested prices' })
             .click();
         await expect(page.getByText('Updated 1 of 1 design')).toBeVisible();
 
         // (£0.50 materials + 30 min × £20) × 1.5
         const [design] = await apiGetDesigns(TOKEN);
-        expect(design.price).toBe(15.75);
+        expect(design).toMatchObject({ sellingPrice: 1, suggestedPrice: 15.75 });
     });
 
     test('Update all design prices is disabled with no designs', async ({ authenticatedPage: page }) => {

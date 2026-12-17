@@ -37,7 +37,7 @@ const makeDesign = (overrides: Partial<Design> = {}): Design => ({
     imageIds: [],
     diagramImageIds: [],
     makingNotes: '',
-    price: 25,
+    sellingPrice: 25,
     totalMaterialCosts: 10,
     dateAdded: new Date(),
     totalQuantity: 3,
@@ -58,8 +58,22 @@ const variantDesign = makeDesign({
         },
     ],
     variants: [
-        { id: 'v-opal', optionIds: ['o-opal'], name: 'Opal', totalQuantity: 2, totalMaterialCosts: 5, price: 25 },
-        { id: 'v-jade', optionIds: ['o-jade'], name: 'Jade', totalQuantity: 1, totalMaterialCosts: 5, price: 25 },
+        {
+            id: 'v-opal',
+            optionIds: ['o-opal'],
+            name: 'Opal',
+            totalQuantity: 2,
+            totalMaterialCosts: 5,
+            sellingPrice: 25,
+        },
+        {
+            id: 'v-jade',
+            optionIds: ['o-jade'],
+            name: 'Jade',
+            totalQuantity: 1,
+            totalMaterialCosts: 5,
+            sellingPrice: 25,
+        },
     ],
 });
 
@@ -145,7 +159,7 @@ describe('buildSale', () => {
                     name: 'Gilt',
                     totalQuantity: 2,
                     totalMaterialCosts: 1,
-                    price: 6,
+                    sellingPrice: 6,
                 },
                 {
                     id: 'v-silver',
@@ -153,7 +167,7 @@ describe('buildSale', () => {
                     name: 'Silver',
                     totalQuantity: 1,
                     totalMaterialCosts: 1,
-                    price: 6,
+                    sellingPrice: 6,
                 },
             ],
         });
@@ -182,7 +196,9 @@ describe('buildSale', () => {
                     options: [{ id: 'o', etsyValue: 'Gold', material: material('Gilt wire') }],
                 },
             ],
-            variants: [{ id: 'v', optionIds: ['o'], name: 'Gilt', totalQuantity: 1, totalMaterialCosts: 1, price: 6 }],
+            variants: [
+                { id: 'v', optionIds: ['o'], name: 'Gilt', totalQuantity: 1, totalMaterialCosts: 1, sellingPrice: 6 },
+            ],
         });
 
         const sale = build(makeTransaction({ variations: [{ name: 'Wire colour', value: 'Gilt wire' }] }), [design]);

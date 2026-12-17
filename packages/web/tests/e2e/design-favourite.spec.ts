@@ -14,7 +14,7 @@ function findDesignCard(page: Page, designName: string) {
 
 test.describe.serial('Design card favouriting', () => {
     test('toggling favourite persists across reload', async ({ authenticatedPage: page }) => {
-        const design = await apiCreateDesign(TOKEN, { name: 'Favourite Me Design', price: 12.0 });
+        const design = await apiCreateDesign(TOKEN, { name: 'Favourite Me Design', sellingPrice: 12.0 });
 
         try {
             await page.goto('/designs');
@@ -43,7 +43,7 @@ test.describe.serial('Design card favouriting', () => {
         const created = [];
 
         for (const name of names) {
-            created.push(await apiCreateDesign(TOKEN, { name, price: 7.5 }));
+            created.push(await apiCreateDesign(TOKEN, { name, sellingPrice: 7.5 }));
         }
 
         try {

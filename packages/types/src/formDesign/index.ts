@@ -18,7 +18,10 @@ export const formDesignSchema = z
             .optional()
             .default([]),
         makingNotes: z.string().optional().default(''),
-        price: z.number({ message: 'Please enter the price' }).nonnegative('Price must be 0 or greater'),
+        sellingPrice: z
+            .number({ message: 'Please enter the selling price' })
+            .nonnegative('Selling price must be 0 or greater'),
+        suggestedPrice: z.number().optional(),
         description: z.string(),
         totalMaterialCosts: z.number(),
         lowStockThreshold: z.number().int().nonnegative().optional(),

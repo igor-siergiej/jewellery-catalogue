@@ -16,7 +16,7 @@ const design = (id: string, overrides: Record<string, unknown> = {}) => ({
     id,
     name: `Design ${id}`,
     designType: 'RING',
-    price: 30,
+    sellingPrice: 30,
     totalMaterialCosts: 8,
     timeRequired: '01:30',
     ...overrides,
@@ -32,7 +32,7 @@ describe('PriceSuggestionService', () => {
         vision.isConfigured.mockImplementation(() => true);
         designRepo.getByUserId.mockResolvedValue([
             design('ring'),
-            design('other-ring', { price: 40 }),
+            design('other-ring', { sellingPrice: 40 }),
             design('necklace', { designType: 'NECKLACE' }),
         ]);
         saleRepo.getByUserIdSoldBetween.mockResolvedValue([

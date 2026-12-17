@@ -1,4 +1,4 @@
-import type { Material } from '@jewellery-catalogue/types';
+import type { DesignVariant, Material } from '@jewellery-catalogue/types';
 import { useEffect } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
@@ -8,12 +8,29 @@ import { getWageCosts } from '../../utils/getWageCost';
 import { computeVariants } from '../VariationGroupBuilder';
 import type { AddDesignFormData } from './types';
 
-/** Keeps totalMaterialCosts and price in step with materials, time, variations and the user's rates. */
-export function useDesignPricing(form: UseFormReturn<AddDesignFormData>, materials: Material[] | undefined) {
+const NO_VARIANTS: DesignVariant[] = [];
+
+interface DesignPricingOptions {
+    mode: 'create' | 'edit';
+    /** The linked Etsy listing sets the selling price, so the form never changes it. */
+    sellingPriceFromEtsy: boolean;
+}
+
+/**
+ * Keeps totalMaterialCosts and the suggested price in step with materials, time, variations and the user's
+ * rates. The selling price is the seller's: a new design starts at the suggestion until it is edited, a
+ * design with variations sells from its cheapest variant, and an existing design's is never recalculated.
+ */
+export function useDesignPricing(
+    form: UseFormReturn<AddDesignFormData>,
+    materials: Material[] | undefined,
+    { mode, sellingPriceFromEtsy }: DesignPricingOptions
+) {
     const { hourlyWage, profitMargin } = useUserSettings();
     const selectedMaterials = form.watch('materials');
     const currentTimeRequired = form.watch('timeRequired');
     const variationGroups = form.watch('variationGroups') ?? [];
+    const storedVariants = form.watch('variants') ?? NO_VARIANTS;
 
     useEffect(() => {
         if (!materials) return;
@@ -22,7 +39,7 @@ export function useDesignPricing(form: UseFormReturn<AddDesignFormData>, materia
         const rawWage = getWageCosts(currentTimeRequired) * hourlyWage;
         const timeSpentCost = Number.isFinite(rawWage) ? parseFloat(rawWage.toFixed(2)) : 0;
         const subtotal = materialsCost + timeSpentCost;
-        const finalPrice = parseFloat((subtotal * (1 + profitMargin / 100)).toFixed(2));
+        const formulaPrice = parseFloat((subtotal * (1 + profitMargin / 100)).toFixed(2));
 
         form.setValue('totalMaterialCosts', materialsCost);
 
@@ -32,13 +49,44 @@ export function useDesignPricing(form: UseFormReturn<AddDesignFormData>, materia
                 selectedMaterials,
                 hourlyWage,
                 profitMargin,
-                currentTimeRequired
+                currentTimeRequired,
+                storedVariants
             );
 
-            const minPrice = variants.length > 0 ? Math.min(...variants.map((v) => v.price)) : 0;
-            form.setValue('price', minPrice >= 0 ? minPrice : 0);
-        } else {
-            form.setValue('price', finalPrice >= 0 ? finalPrice : 0);
+            form.setValue(
+                'suggestedPrice',
+                variants.length > 0 ? Math.min(...variants.map((v) => v.suggestedPrice)) : 0
+            );
+
+            if (!sellingPriceFromEtsy) {
+                form.setValue(
+                    'sellingPrice',
+                    variants.length > 0 ? Math.min(...variants.map((v) => v.sellingPrice)) : 0
+                );
+            }
+
+            return;
         }
-    }, [selectedMaterials, currentTimeRequired, hourlyWage, profitMargin, materials, variationGroups, form.setValue]);
+
+        const previousSuggestion = form.getValues('suggestedPrice');
+        const selling = form.getValues('sellingPrice');
+        const suggested = formulaPrice >= 0 ? formulaPrice : 0;
+
+        form.setValue('suggestedPrice', suggested);
+
+        if (mode === 'create' && (selling === undefined || selling === previousSuggestion)) {
+            form.setValue('sellingPrice', suggested);
+        }
+    }, [
+        selectedMaterials,
+        currentTimeRequired,
+        hourlyWage,
+        profitMargin,
+        materials,
+        variationGroups,
+        storedVariants,
+        mode,
+        sellingPriceFromEtsy,
+        form.setValue,
+    ]);
 }

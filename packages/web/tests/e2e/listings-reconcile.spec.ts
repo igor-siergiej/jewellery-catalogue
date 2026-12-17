@@ -44,7 +44,7 @@ async function mockShop(page: Page, listings: Listing[]) {
         const target = listings.find((l) => l.listingId === listingId);
 
         if (!target) return route.fulfill({ status: 404, json: {} });
-        const design = await apiCreateDesign(TOKEN, { name, price: target.price });
+        const design = await apiCreateDesign(TOKEN, { name, sellingPrice: target.price });
         target.linkedDesignId = design.id;
 
         return route.fulfill({ json: { designId: design.id } });

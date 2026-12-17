@@ -34,7 +34,10 @@ export const designSchema = z.object({
     imageIds: z.array(z.string()),
     diagramImageIds: z.array(z.string()).default([]),
     makingNotes: z.string().default(''),
-    price: z.number(),
+    // What the design sells for: the linked Etsy listing's price, otherwise set by hand. Never written by a recalculation.
+    sellingPrice: z.number(),
+    // The formula price (materials + time at the hourly wage, plus the profit margin), recomputed freely.
+    suggestedPrice: z.number().optional(),
     description: z.string(),
     totalMaterialCosts: z.number(),
     dateAdded: z.date(),

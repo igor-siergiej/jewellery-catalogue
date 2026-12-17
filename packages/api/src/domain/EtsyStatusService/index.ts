@@ -31,12 +31,18 @@ export class EtsyStatusService {
         const accessToken = await this.etsyConnectionService.getValidAccessToken(userId);
         const status = await this.etsyClient.getListing(accessToken, design.etsy.listingId);
 
-        if (status.state === design.etsy.state && status.price === design.etsy.listingPrice) {
+        if (
+            status.state === design.etsy.state &&
+            status.price === design.etsy.listingPrice &&
+            status.price === design.sellingPrice
+        ) {
             return design;
         }
 
         const updated: Design = {
             ...design,
+            // A linked design sells for what its listing sells for.
+            sellingPrice: status.price,
             etsy: { ...design.etsy, state: status.state, listingPrice: status.price },
         };
 

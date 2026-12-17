@@ -15,7 +15,7 @@ test.describe('Editing a design never publishes to Etsy', () => {
 
         const design = await apiCreateDesign(TOKEN, {
             name: 'Etsy Linked Draft',
-            price: 12.0,
+            sellingPrice: 12.0,
             materials: [{ ...bead, requiredQuantity: 1 }],
             totalMaterialCosts: (bead as { pricePerBead: number }).pricePerBead,
         });

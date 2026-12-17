@@ -38,7 +38,7 @@ test.describe.serial('Data export from Settings', () => {
 
     test('downloads a designs CSV with one row per design', async ({ authenticatedPage: page }) => {
         await seed();
-        await apiCreateDesign(TOKEN, { name: 'Export Hoops', price: 12.5, designType: 'EARRINGS' });
+        await apiCreateDesign(TOKEN, { name: 'Export Hoops', sellingPrice: 12.5, designType: 'EARRINGS' });
         await apiCreateDesign(MOCK_TOKEN_DATA_EXPORT_OTHER, { name: 'Someone Else Design' });
         await page.goto('/settings');
 

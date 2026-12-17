@@ -34,6 +34,7 @@ import {
     METAL_TYPE_LABELS,
     WIRE_TYPE_LABELS,
 } from '../../lib/materialLabels';
+import { sellingPriceDiffers } from '../../lib/priceDrift';
 import { canMakeLabel } from '../../utils/canMakeLabel';
 import { formatMonthYear } from '../../utils/formatDate';
 
@@ -70,7 +71,7 @@ const ViewDesign = () => {
             designId: design.id,
             designName: design.name,
             designType: design.designType,
-            price: design.price,
+            price: design.sellingPrice,
             materialNames: namesOf(design.materials),
             etsyListingId: design.etsy?.listingId,
             source: searchQuery ? 'search' : (from ?? 'direct'),
@@ -83,7 +84,8 @@ const ViewDesign = () => {
         name,
         materials,
         totalMaterialCosts,
-        price,
+        sellingPrice,
+        suggestedPrice,
         dateAdded,
         totalQuantity,
         variants,
@@ -157,10 +159,7 @@ const ViewDesign = () => {
     const etsyStatus = getEtsyStatus(design);
     const etsyActions = getEtsyAction(design, etsyConnected);
 
-    const hasPriceMismatch =
-        (!variants || variants.length === 0) &&
-        etsy?.listingPrice !== undefined &&
-        Math.abs(etsy.listingPrice - price) >= 0.005;
+    const priceDiffers = sellingPriceDiffers(sellingPrice, suggestedPrice);
 
     const showEtsyBlock = etsyActions.length > 0 || etsyStatus !== 'none';
     const canSendToEtsy = etsyActions.includes('send');
@@ -200,7 +199,24 @@ const ViewDesign = () => {
                             )}
                             <h1 className="font-display text-4xl font-semibold leading-tight">{name}</h1>
                             {(!variants || variants.length === 0) && (
-                                <p className="text-3xl font-semibold">£{price.toFixed(2)}</p>
+                                <>
+                                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                        <p className="text-3xl font-semibold" data-testid="selling-price">
+                                            £{sellingPrice.toFixed(2)}
+                                        </p>
+                                        {suggestedPrice !== undefined && (
+                                            <p className="text-sm text-muted-foreground" data-testid="suggested-price">
+                                                Suggested £{suggestedPrice.toFixed(2)}
+                                            </p>
+                                        )}
+                                    </div>
+                                    {priceDiffers && suggestedPrice !== undefined && (
+                                        <p className="text-sm text-warning" role="status" data-testid="price-drift">
+                                            Selling price is £{Math.abs(suggestedPrice - sellingPrice).toFixed(2)}{' '}
+                                            {suggestedPrice > sellingPrice ? 'below' : 'above'} the suggestion
+                                        </p>
+                                    )}
+                                </>
                             )}
                             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                                 <span>{totalQuantity ?? 0} in stock</span>
@@ -236,12 +252,6 @@ const ViewDesign = () => {
                                                     <ExternalLink className="size-4" aria-hidden />
                                                 </a>
                                             </Button>
-                                        )}
-                                        {hasPriceMismatch && etsy?.listingPrice !== undefined && (
-                                            <p className="basis-full text-sm text-warning" role="status">
-                                                Priced £{price.toFixed(2)} here but £{etsy.listingPrice.toFixed(2)} on
-                                                Etsy
-                                            </p>
                                         )}
                                         {canSendToEtsy && etsy?.pushIncomplete && (
                                             <p className="basis-full text-sm text-muted-foreground">
@@ -318,7 +328,8 @@ const ViewDesign = () => {
                                         <TableRow className="hover:bg-transparent">
                                             <TableHead>Variant</TableHead>
                                             <TableHead data-numeric>Material cost</TableHead>
-                                            <TableHead data-numeric>Price</TableHead>
+                                            <TableHead data-numeric>Selling price</TableHead>
+                                            <TableHead data-numeric>Suggested</TableHead>
                                             <TableHead data-numeric>In stock</TableHead>
                                             <TableHead data-numeric>Can make</TableHead>
                                         </TableRow>
@@ -336,7 +347,22 @@ const ViewDesign = () => {
                                                 <TableCell data-numeric>
                                                     £{variant.totalMaterialCosts.toFixed(2)}
                                                 </TableCell>
-                                                <TableCell data-numeric>£{variant.price.toFixed(2)}</TableCell>
+                                                <TableCell data-numeric>£{variant.sellingPrice.toFixed(2)}</TableCell>
+                                                <TableCell
+                                                    data-numeric
+                                                    className={
+                                                        sellingPriceDiffers(
+                                                            variant.sellingPrice,
+                                                            variant.suggestedPrice
+                                                        )
+                                                            ? 'text-warning'
+                                                            : undefined
+                                                    }
+                                                >
+                                                    {variant.suggestedPrice === undefined
+                                                        ? '–'
+                                                        : `£${variant.suggestedPrice.toFixed(2)}`}
+                                                </TableCell>
                                                 <TableCell data-numeric>{variant.totalQuantity}</TableCell>
                                                 <TableCell data-numeric>
                                                     {variantCanMake.get(variant.id) ?? '–'}

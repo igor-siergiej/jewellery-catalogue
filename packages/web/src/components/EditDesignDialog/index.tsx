@@ -30,7 +30,8 @@ const toFormValues = (design: Design): FormDesign => ({
     materials: design.materials,
     description: design.description,
     totalMaterialCosts: design.totalMaterialCosts,
-    price: design.price,
+    sellingPrice: design.sellingPrice,
+    suggestedPrice: design.suggestedPrice,
     images: design.imageIds,
     diagramImages: design.diagramImageIds ?? [],
     makingNotes: design.makingNotes ?? '',
@@ -139,7 +140,12 @@ const EditDesignDialog: React.FC<EditDesignDialogProps> = ({ design, open, onOpe
         >
             {data ? (
                 <form id={formId} onSubmit={form.handleSubmit(onSubmit)} onKeyDown={handleFormKeyDown}>
-                    <DesignForm form={form} mode="edit" materials={data} />
+                    <DesignForm
+                        form={form}
+                        mode="edit"
+                        materials={data}
+                        sellingPriceFromEtsy={design.etsy?.listingPrice !== undefined}
+                    />
                 </form>
             ) : isError ? (
                 <StateView kind="error" what="materials" onRetry={() => refetch()} />

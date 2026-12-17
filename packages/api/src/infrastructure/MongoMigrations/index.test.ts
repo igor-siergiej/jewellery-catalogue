@@ -16,7 +16,7 @@ const design = (overrides: Partial<Design>): Design => ({
     imageIds: [],
     diagramImageIds: [],
     makingNotes: '',
-    price: 1,
+    sellingPrice: 1,
     totalMaterialCosts: 0,
     dateAdded: new Date(),
     totalQuantity: 0,

@@ -65,7 +65,7 @@ test.describe.serial('Add Design', () => {
         expect(design).toMatchObject({
             name: 'Spacer Studs',
             designType: 'EARRINGS',
-            price: 7.8,
+            sellingPrice: 7.8,
             totalMaterialCosts: 0.5,
             lowStockThreshold: 3,
             makingNotes: 'Wrap twice, then crimp.',
@@ -74,7 +74,9 @@ test.describe.serial('Add Design', () => {
         expect(design.materials).toEqual([expect.objectContaining({ name: 'Silver Spacer', requiredQuantity: 10 })]);
     });
 
-    test('overriding the final price is what gets saved', async ({ authenticatedPage: page }) => {
+    test('overriding the selling price is what gets saved, beside the suggested price', async ({
+        authenticatedPage: page,
+    }) => {
         await openAddDesign(page);
         await fillBasics(page, 'Override Price');
         await addSharedMaterial(page, 'Silver Spacer', 10);
@@ -84,7 +86,7 @@ test.describe.serial('Add Design', () => {
         await expect(page).toHaveURL(/\/designs$/);
 
         const [design] = await apiGetDesigns(TOKEN);
-        expect(design.price).toBe(15);
+        expect(design).toMatchObject({ sellingPrice: 15, suggestedPrice: 7.8 });
     });
 
     test('variation groups generate one variant per option, each including shared materials', async ({
@@ -114,10 +116,15 @@ test.describe.serial('Add Design', () => {
         // quartz £0.20 → £0.30 → (0.30 + 6) × 1.2 = £7.56
         const amethyst = variations.getByRole('row', { name: /Amethyst Bead/ });
         await expect(amethyst.getByRole('cell').nth(1)).toHaveText('£0.60');
-        await expect(amethyst.getByRole('cell').nth(2)).toHaveText('£7.92');
+        await expect(amethyst.getByRole('cell').nth(3)).toHaveText('£7.92');
+        await expect(variations.getByLabel('Selling price for Amethyst Bead')).toHaveValue('7.92');
         const quartz = variations.getByRole('row', { name: /Quartz Bead/ });
         await expect(quartz.getByRole('cell').nth(1)).toHaveText('£0.30');
-        await expect(quartz.getByRole('cell').nth(2)).toHaveText('£7.56');
+        await expect(quartz.getByRole('cell').nth(3)).toHaveText('£7.56');
+
+        // A variant's selling price is set by hand; the suggestion beside it does not move
+        await variations.getByLabel('Selling price for Quartz Bead').fill('8');
+        await expect(quartz.getByRole('cell').nth(3)).toHaveText('£7.56');
 
         await page.getByRole('button', { name: 'Create design' }).click();
         await expect(page).toHaveURL(/\/designs$/);
@@ -128,18 +135,20 @@ test.describe.serial('Add Design', () => {
         const variants = (design.variants ?? []).map((v) => ({
             name: v.name,
             totalMaterialCosts: v.totalMaterialCosts,
-            price: v.price,
+            sellingPrice: v.sellingPrice,
+            suggestedPrice: v.suggestedPrice,
         }));
 
         expect(variants).toEqual(
             expect.arrayContaining([
-                { name: 'Amethyst Bead', totalMaterialCosts: 0.6, price: 7.92 },
-                { name: 'Quartz Bead', totalMaterialCosts: 0.3, price: 7.56 },
+                { name: 'Amethyst Bead', totalMaterialCosts: 0.6, sellingPrice: 7.92, suggestedPrice: 7.92 },
+                { name: 'Quartz Bead', totalMaterialCosts: 0.3, sellingPrice: 8, suggestedPrice: 7.56 },
             ])
         );
         expect(variants).toHaveLength(2);
-        // Design price is the cheapest variant
-        expect(design.price).toBe(7.56);
+        // The design sells from its cheapest variant and suggests the cheapest suggestion
+        expect(design.sellingPrice).toBe(7.92);
+        expect(design.suggestedPrice).toBe(7.56);
     });
 
     test('uploaded images are sent with the design', async ({ authenticatedPage: page }) => {

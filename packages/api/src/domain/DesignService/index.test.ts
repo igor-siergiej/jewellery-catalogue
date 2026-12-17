@@ -72,7 +72,7 @@ describe('DesignService', () => {
                 description: 'Test description',
                 timeRequired: '45',
                 totalMaterialCosts: 20.0,
-                price: 35.0,
+                sellingPrice: 35.0,
                 imageIds: ['image-123'],
                 materials: [],
                 dateAdded: new Date('2025-01-01'),
@@ -98,7 +98,7 @@ describe('DesignService', () => {
                 timeRequired: '45',
                 userId: wrongUserId,
                 totalMaterialCosts: 20.0,
-                price: 35.0,
+                sellingPrice: 35.0,
                 imageIds: ['image-123'],
                 materials: [],
                 dateAdded: new Date('2025-01-01'),
@@ -144,7 +144,7 @@ describe('DesignService', () => {
             description: 'New design description',
             timeRequired: '6',
             totalMaterialCosts: 30.0,
-            price: 50.0,
+            sellingPrice: 50.0,
             materials: [],
         };
 
@@ -171,7 +171,7 @@ describe('DesignService', () => {
                     description: 'New design description',
                     timeRequired: '6',
                     totalMaterialCosts: 30.0,
-                    price: 50.0,
+                    sellingPrice: 50.0,
                     imageIds: ['image-id-123'],
                     materials: [],
                     dateAdded: expect.any(Date),
@@ -256,6 +256,34 @@ describe('DesignService', () => {
         });
     });
 
+    describe('addDesign — prices', () => {
+        it('stores the selling price and the suggested price it was created with', async () => {
+            mockDesignRepo.insert.mockResolvedValue(undefined);
+
+            const result = await service.addDesign(
+                {
+                    name: 'Ring',
+                    description: '',
+                    timeRequired: '01:00',
+                    materials: '[]',
+                    totalMaterialCosts: 4,
+                    sellingPrice: 15,
+                    suggestedPrice: 18.4,
+                } as never,
+                [],
+                [],
+                [],
+                [],
+                'user-1'
+            );
+
+            expect(result).toMatchObject({ sellingPrice: 15, suggestedPrice: 18.4 });
+            expect(mockDesignRepo.insert).toHaveBeenCalledWith(
+                expect.objectContaining({ sellingPrice: 15, suggestedPrice: 18.4 })
+            );
+        });
+    });
+
     describe('addDesign — maker docs', () => {
         it('uploads diagram images separately from product images and stores both id lists plus makingNotes', async () => {
             mockIdGenerator.generate
@@ -270,7 +298,7 @@ describe('DesignService', () => {
                 timeRequired: '01:00',
                 materials: JSON.stringify([]),
                 totalMaterialCosts: 10,
-                price: 20,
+                sellingPrice: 20,
                 image: undefined,
                 makingNotes: 'Solder the clasp before adding the chain.',
             } as any;
@@ -299,7 +327,7 @@ describe('DesignService', () => {
                 timeRequired: '01:00',
                 materials: JSON.stringify([]),
                 totalMaterialCosts: 10,
-                price: 20,
+                sellingPrice: 20,
                 image: undefined,
             } as any;
 
@@ -321,14 +349,14 @@ describe('DesignService', () => {
             description: 'Existing description',
             timeRequired: '30',
             totalMaterialCosts: 15.0,
-            price: 25.0,
+            sellingPrice: 25.0,
             imageIds: ['image-123'],
             materials: [],
             dateAdded: new Date('2025-01-01'),
         };
 
         it('should update design successfully', async () => {
-            const updates = { name: 'Updated Design', price: 30.0 };
+            const updates = { name: 'Updated Design', sellingPrice: 30.0 };
             const expectedUpdated = { ...existingDesign, ...updates };
 
             mockDesignRepo.getByIdAndUserId.mockResolvedValue(existingDesign);
@@ -408,7 +436,7 @@ describe('DesignService', () => {
             description: '',
             timeRequired: '30',
             totalMaterialCosts: 15.0,
-            price: 25.0,
+            sellingPrice: 25.0,
             imageIds: [],
             materials: [],
             dateAdded: new Date('2025-01-01'),
@@ -437,7 +465,7 @@ describe('DesignService', () => {
                         name: 'Red',
                         totalQuantity: 2,
                         totalMaterialCosts: 5,
-                        price: 10,
+                        sellingPrice: 10,
                     },
                     {
                         id: 'v-2',
@@ -445,7 +473,7 @@ describe('DesignService', () => {
                         name: 'Blue',
                         totalQuantity: 3,
                         totalMaterialCosts: 5,
-                        price: 10,
+                        sellingPrice: 10,
                     },
                 ],
             };
@@ -488,7 +516,7 @@ describe('DesignService', () => {
                 imageIds: ['product-1'],
                 diagramImageIds: ['old-diagram-1', 'old-diagram-2'],
                 makingNotes: 'Old notes',
-                price: 20,
+                sellingPrice: 20,
                 totalMaterialCosts: 10,
                 dateAdded: new Date(),
                 totalQuantity: 0,
@@ -524,7 +552,7 @@ describe('DesignService', () => {
                 imageIds: ['product-1'],
                 diagramImageIds: ['old-diagram-1'],
                 makingNotes: 'Keep me',
-                price: 20,
+                sellingPrice: 20,
                 totalMaterialCosts: 10,
                 dateAdded: new Date(),
                 totalQuantity: 0,
@@ -544,6 +572,79 @@ describe('DesignService', () => {
 
             expect(result.diagramImageIds).toEqual(['old-diagram-1']);
             expect(result.makingNotes).toBe('Keep me');
+        });
+    });
+
+    describe('editDesignProperties — selling price', () => {
+        const unlinked: Design = {
+            id: 'design-1',
+            userId: 'user-1',
+            name: 'Existing',
+            description: 'desc',
+            timeRequired: '01:00',
+            materials: [],
+            imageIds: [],
+            sellingPrice: 20,
+            suggestedPrice: 22,
+            totalMaterialCosts: 10,
+            dateAdded: new Date(),
+            totalQuantity: 0,
+        };
+
+        const linked: Design = {
+            ...unlinked,
+            sellingPrice: 6,
+            etsy: { listingId: 1, state: 'active', lastPushedAt: null, listingPrice: 6 },
+        };
+
+        const edit = (existing: Design, updates: Parameters<DesignService['editDesignProperties']>[1]) => {
+            mockDesignRepo.getByIdAndUserId.mockResolvedValue(existing);
+
+            return service.editDesignProperties('design-1', updates, [], [], [], [], 'user-1');
+        };
+
+        it('sets the selling price by hand on a design that is not linked, leaving the suggested price to the formula', async () => {
+            const result = await edit(unlinked, { sellingPrice: 25, suggestedPrice: 30 });
+
+            expect(result).toMatchObject({ sellingPrice: 25, suggestedPrice: 30 });
+        });
+
+        it('keeps the Etsy listing price as the selling price of a linked design', async () => {
+            const result = await edit(linked, { sellingPrice: 25, suggestedPrice: 30 });
+
+            expect(result).toMatchObject({ sellingPrice: 6, suggestedPrice: 30 });
+        });
+
+        it('keeps the selling price when an edit does not send one', async () => {
+            const result = await edit(unlinked, { name: 'Renamed' });
+
+            expect(result.sellingPrice).toBe(20);
+        });
+
+        it('keeps a variant selling price across an edit that recomputes its suggested price and stock', async () => {
+            const variant = { id: 'v1', optionIds: ['o1'], name: 'Gold', totalMaterialCosts: 2 };
+
+            const existing = {
+                ...linked,
+                variants: [{ ...variant, totalQuantity: 4, sellingPrice: 7 }],
+            };
+
+            const result = await edit(existing, {
+                variants: [{ ...variant, id: 'new-id', totalQuantity: 0, sellingPrice: 99, suggestedPrice: 17.5 }],
+            });
+
+            expect(result.variants).toEqual([
+                { ...variant, id: 'new-id', totalQuantity: 4, sellingPrice: 7, suggestedPrice: 17.5 },
+            ]);
+        });
+
+        it('takes a hand-set variant selling price on a design that is not linked', async () => {
+            const variant = { id: 'v1', optionIds: ['o1'], name: 'Gold', totalMaterialCosts: 2 };
+            const existing = { ...unlinked, variants: [{ ...variant, totalQuantity: 4, sellingPrice: 7 }] };
+
+            const result = await edit(existing, { variants: [{ ...variant, totalQuantity: 0, sellingPrice: 9 }] });
+
+            expect(result.variants![0]).toMatchObject({ sellingPrice: 9, totalQuantity: 4 });
         });
     });
 
@@ -595,7 +696,7 @@ describe('DesignService', () => {
             description: 'Will be deleted',
             timeRequired: '30',
             totalMaterialCosts: 15.0,
-            price: 25.0,
+            sellingPrice: 25.0,
             imageIds: ['image-123'],
             materials: [],
             dateAdded: new Date('2025-01-01'),
@@ -728,7 +829,7 @@ describe('DesignService', () => {
             description: 'desc',
             timeRequired: '30',
             totalMaterialCosts: 5,
-            price: 20,
+            sellingPrice: 20,
             imageIds: ['img-1'],
             materials: [material],
             dateAdded: new Date('2025-01-01'),
@@ -818,7 +919,7 @@ describe('DesignService', () => {
                     description: '',
                     timeRequired: '30',
                     totalMaterialCosts: 0,
-                    price: 0,
+                    sellingPrice: 0,
                     materials: [] as unknown as UploadDesign['materials'],
                     lowStockThreshold: 0,
                     designType: 'necklace' as const,

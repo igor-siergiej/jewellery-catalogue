@@ -1,27 +1,12 @@
-import type { UserSettings } from '@jewellery-catalogue/types';
+import type { Design, UserSettings } from '@jewellery-catalogue/types';
 
+import { DEFAULT_HOURLY_WAGE, DEFAULT_PROFIT_MARGIN, withSuggestedPrices } from '../../utils/suggested-price';
 import type { DesignRepository } from '../DesignRepository';
 import type { UserSettingsRepository } from '../UserSettingsRepository';
 
-const DEFAULT_HOURLY_WAGE = 10;
-const DEFAULT_PROFIT_MARGIN = 15;
 const DEFAULT_MARKUP_MULTIPLIER = 2.5;
 const DEFAULT_HOURLY_RATE = 0;
 const DEFAULT_ETSY_DESCRIPTION_TEMPLATE = '{description}';
-
-function parseTimeToHours(timeRequired: string): number {
-    const [hoursStr, minutesStr] = timeRequired.split(':');
-    const hours = parseInt(hoursStr, 10);
-    const minutes = parseInt(minutesStr, 10);
-    if (Number.isNaN(hours) || Number.isNaN(minutes)) return 0;
-    return hours + minutes / 60;
-}
-
-function calcPrice(materialsCost: number, timeRequired: string, hourlyWage: number, profitMargin: number): number {
-    const hours = parseTimeToHours(timeRequired);
-    const labour = hours * hourlyWage;
-    return parseFloat(((materialsCost + labour) * (1 + profitMargin / 100)).toFixed(2));
-}
 
 export class UserSettingsService {
     constructor(
@@ -66,59 +51,37 @@ export class UserSettingsService {
         return settings;
     }
 
+    // Only the suggested price is recomputed: a selling price is the seller's (or Etsy's) and is never written here.
     async recalculatePricesForMaterial(
         materialId: string,
         userId: string
     ): Promise<{ updated: number; total: number }> {
         const settings = await this.get(userId);
         const designs = await this.designRepo.findByMaterialId(materialId);
-        const userDesigns = designs.filter((d) => d.userId === userId);
-        const total = userDesigns.length;
-        let updated = 0;
 
-        for (const design of userDesigns) {
-            const price = calcPrice(
-                design.totalMaterialCosts,
-                design.timeRequired,
-                settings.hourlyWage,
-                settings.profitMargin
-            );
-
-            const variants = design.variants?.map((v) => ({
-                ...v,
-                price: calcPrice(v.totalMaterialCosts, design.timeRequired, settings.hourlyWage, settings.profitMargin),
-            }));
-
-            await this.designRepo.update(design.id, { ...design, price, variants });
-            updated++;
-        }
-
-        return { updated, total };
+        return this.recalculateSuggestedPrices(
+            designs.filter((d) => d.userId === userId),
+            settings
+        );
     }
 
     async recalculatePrices(userId: string): Promise<{ updated: number; total: number }> {
-        const settings = await this.get(userId);
-        const designs = await this.designRepo.getByUserId(userId);
-        const total = designs.length;
-        let updated = 0;
+        const [settings, designs] = await Promise.all([this.get(userId), this.designRepo.getByUserId(userId)]);
 
+        return this.recalculateSuggestedPrices(designs, settings);
+    }
+
+    private async recalculateSuggestedPrices(
+        designs: Design[],
+        settings: UserSettings
+    ): Promise<{ updated: number; total: number }> {
         for (const design of designs) {
-            const price = calcPrice(
-                design.totalMaterialCosts,
-                design.timeRequired,
-                settings.hourlyWage,
-                settings.profitMargin
+            await this.designRepo.update(
+                design.id,
+                withSuggestedPrices(design, settings.hourlyWage, settings.profitMargin)
             );
-
-            const variants = design.variants?.map((v) => ({
-                ...v,
-                price: calcPrice(v.totalMaterialCosts, design.timeRequired, settings.hourlyWage, settings.profitMargin),
-            }));
-
-            await this.designRepo.update(design.id, { ...design, price, variants });
-            updated++;
         }
 
-        return { updated, total };
+        return { updated: designs.length, total: designs.length };
     }
 }

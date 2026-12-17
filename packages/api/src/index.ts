@@ -12,6 +12,7 @@ import {
 } from './infrastructure/metrics';
 import { ensureAiUsageIndexes } from './infrastructure/MongoAiUsageRepository';
 import { runMigrations } from './infrastructure/MongoMigrations';
+import { migrateSellingPrices } from './infrastructure/MongoMigrations/sellingPrice';
 import { ensureSaleIndexes } from './infrastructure/MongoSaleRepository';
 import { createRoutes } from './routes';
 
@@ -76,6 +77,9 @@ export const onStartup = async () => {
 
         const migrated = await runMigrations(database);
         appLogger.info('Database migrations done', migrated);
+
+        const repriced = await migrateSellingPrices(database);
+        appLogger.info('Selling price migration done', { designs: repriced.length });
 
         const taskService = dependencyContainer.resolve(DependencyToken.TaskService);
 

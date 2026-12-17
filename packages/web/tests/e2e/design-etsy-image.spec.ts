@@ -26,7 +26,7 @@ function findDesignCard(page: Page, designName: string) {
 
 test.describe.serial('Design card Etsy image', () => {
     test('shows the linked listing image on a design linked to Etsy', async ({ authenticatedPage: page }) => {
-        const design = await apiCreateDesign(TOKEN, { name: 'Etsy Linked Design', price: 15.0 });
+        const design = await apiCreateDesign(TOKEN, { name: 'Etsy Linked Design', sellingPrice: 15.0 });
         await apiLinkDesignToEtsyListing(design.id, 'https://i.etsy.com/123-fullxfull.jpg');
 
         await page.goto('/designs');
@@ -42,7 +42,7 @@ test.describe.serial('Design card Etsy image', () => {
     });
 
     test('design with no linked Etsy listing shows no Etsy image badge', async ({ authenticatedPage: page }) => {
-        await apiCreateDesign(TOKEN, { name: 'Unlinked Design', price: 8.0 });
+        await apiCreateDesign(TOKEN, { name: 'Unlinked Design', sellingPrice: 8.0 });
 
         await page.goto('/designs');
         await page.waitForLoadState('networkidle');
@@ -55,7 +55,7 @@ test.describe.serial('Design card Etsy image', () => {
     test('design imported from a listing (no uploaded images) shows the listing image as its main image', async ({
         authenticatedPage: page,
     }) => {
-        const design = await apiCreateDesign(TOKEN, { name: 'Imported Design', price: 20.0 });
+        const design = await apiCreateDesign(TOKEN, { name: 'Imported Design', sellingPrice: 20.0 });
         await apiLinkDesignToEtsyListing(design.id, 'https://i.etsy.com/456-fullxfull.jpg');
 
         await page.goto('/designs');

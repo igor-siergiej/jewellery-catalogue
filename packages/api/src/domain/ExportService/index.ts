@@ -75,13 +75,25 @@ export class ExportService {
             const shared = [d.designType, d.etsy?.listingId, etsyUrl(d), d.etsy?.state, d.catalogueOnly ?? false];
 
             if (!d.variants || d.variants.length === 0) {
-                return [[d.name, '', d.price, d.totalMaterialCosts, d.totalQuantity, d.lowStockThreshold, ...shared]];
+                return [
+                    [
+                        d.name,
+                        '',
+                        d.sellingPrice,
+                        d.suggestedPrice,
+                        d.totalMaterialCosts,
+                        d.totalQuantity,
+                        d.lowStockThreshold,
+                        ...shared,
+                    ],
+                ];
             }
 
             return d.variants.map((v) => [
                 d.name,
                 v.name,
-                v.price,
+                v.sellingPrice,
+                v.suggestedPrice,
                 v.totalMaterialCosts,
                 v.totalQuantity,
                 v.lowStockThreshold ?? d.lowStockThreshold,
@@ -93,7 +105,8 @@ export class ExportService {
             [
                 'Design',
                 'Variant',
-                'Price',
+                'Selling price',
+                'Suggested price',
                 'Material cost',
                 'Stock',
                 'Low stock threshold',

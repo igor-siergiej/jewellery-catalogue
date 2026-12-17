@@ -8,7 +8,8 @@ export interface UploadDesign {
     timeRequired: string;
     image: PersistentFile;
     totalMaterialCosts: number;
-    price: number;
+    sellingPrice: number;
+    suggestedPrice?: number;
     lowStockThreshold?: number;
     variationGroups?: string;
     variants?: string;

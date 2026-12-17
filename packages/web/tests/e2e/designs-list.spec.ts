@@ -55,6 +55,27 @@ test.describe.serial('Designs list', () => {
         await expect(page.getByText('No matching designs')).toBeVisible();
     });
 
+    test('the price filter keeps only designs whose selling price differs from the suggestion', async ({
+        authenticatedPage: page,
+    }) => {
+        await apiCreateDesign(TOKEN, { name: 'Drifted Ring', sellingPrice: 6, suggestedPrice: 19.55 });
+        await apiCreateDesign(TOKEN, { name: 'On Suggestion Ring', sellingPrice: 10, suggestedPrice: 10 });
+        await apiCreateDesign(TOKEN, { name: 'Never Suggested Ring', sellingPrice: 8 });
+        await page.goto('/designs');
+
+        const filter = page.getByRole('button', { name: /Price differs from suggestion/ });
+        await expect(filter).toContainText('1');
+        await filter.click();
+
+        await expect(cardTitle(page, 'Drifted Ring')).toBeVisible();
+        await expect(cardTitle(page, 'On Suggestion Ring')).toHaveCount(0);
+        await expect(cardTitle(page, 'Never Suggested Ring')).toHaveCount(0);
+        await expect(page).toHaveURL(/price=differs/);
+
+        await filter.click();
+        await expect(cardTitle(page, 'On Suggestion Ring')).toBeVisible();
+    });
+
     test('cards show stock and how many can be made from material stock', async ({ authenticatedPage: page }) => {
         const bead = await apiCreateBead(TOKEN, { name: 'Card Bead', quantity: 25 });
         await apiCreateDesign(TOKEN, { name: 'Makeable', materials: [{ ...bead, requiredQuantity: 10 }] });

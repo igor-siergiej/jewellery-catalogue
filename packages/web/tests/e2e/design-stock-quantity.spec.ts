@@ -11,7 +11,7 @@ test.describe.serial('Design stock quantity', () => {
     test('directly setting stock updates the design without touching material stock', async ({
         authenticatedPage: page,
     }) => {
-        const design = await apiCreateDesign(TOKEN, { name: 'Direct Stock Design', price: 9.0 });
+        const design = await apiCreateDesign(TOKEN, { name: 'Direct Stock Design', sellingPrice: 9.0 });
 
         await page.goto('/designs');
         await page.waitForLoadState('networkidle');
@@ -32,7 +32,7 @@ test.describe.serial('Design stock quantity', () => {
     });
 
     test('syncing stock from a linked Etsy listing updates the design', async ({ authenticatedPage: page }) => {
-        const design = await apiCreateDesign(TOKEN, { name: 'Etsy Synced Stock Design', price: 9.0 });
+        const design = await apiCreateDesign(TOKEN, { name: 'Etsy Synced Stock Design', sellingPrice: 9.0 });
 
         const linkRes = await fetch(`${API_URL}/api/designs/${design.id}`, {
             method: 'PUT',
@@ -67,7 +67,7 @@ test.describe.serial('Design stock quantity', () => {
     });
 
     test('sync button is not shown for a design with no linked Etsy listing', async ({ authenticatedPage: page }) => {
-        await apiCreateDesign(TOKEN, { name: 'Unlinked Stock Design', price: 9.0 });
+        await apiCreateDesign(TOKEN, { name: 'Unlinked Stock Design', sellingPrice: 9.0 });
 
         await page.goto('/designs');
         await page.waitForLoadState('networkidle');

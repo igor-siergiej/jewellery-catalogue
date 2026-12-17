@@ -14,6 +14,7 @@
     "dev:pull": "bun packages/api/scripts/dev-data/pull.ts",
     "dev:seed": "dotenv -e .env -- bun packages/api/scripts/dev-data/seed.ts",
     "dev:stack": "bun scripts/dev-stack/index.ts",
+    "migrate-selling-prices": "dotenv -e .env -- bun scripts/migrate-selling-prices/index.ts",
     "link-etsy-listings": "dotenv -e .env -- bun scripts/link-etsy-listings/index.ts",
     "test": "bun run --filter @jewellery-catalogue/api test && bun run --filter @jewellery-catalogue/web test && bun run --filter @jewellery-catalogue/etsy-mock test",
     "lint": "vp check",

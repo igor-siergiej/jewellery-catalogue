@@ -11,7 +11,7 @@ const design = {
     id: 'ring',
     name: 'Ring',
     materials: [],
-    variants: [{ id: 'v-1', optionIds: [], name: 'A', totalQuantity: 0, totalMaterialCosts: 0, price: 0 }],
+    variants: [{ id: 'v-1', optionIds: [], name: 'A', totalQuantity: 0, totalMaterialCosts: 0, sellingPrice: 0 }],
 };
 
 describe('ProductionPlanner', () => {

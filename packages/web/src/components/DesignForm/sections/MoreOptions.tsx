@@ -23,10 +23,11 @@ const MORE_FIELDS = ['variationGroups', 'description', 'diagramImages', 'makingN
 interface MoreOptionsProps {
     form: UseFormReturn<AddDesignFormData>;
     materials: Material[];
+    sellingPriceFromEtsy: boolean;
 }
 
-export function MoreOptions({ form, materials }: MoreOptionsProps) {
-    const { hourlyWage, profitMargin, markupMultiplier, hourlyRate } = useUserSettings();
+export function MoreOptions({ form, materials, sellingPriceFromEtsy }: MoreOptionsProps) {
+    const { hourlyWage, profitMargin } = useUserSettings();
     const selectedMaterials = form.watch('materials');
     const currentTimeRequired = form.watch('timeRequired');
 
@@ -79,8 +80,11 @@ export function MoreOptions({ form, materials }: MoreOptionsProps) {
                                         hourlyWage={hourlyWage}
                                         profitMargin={profitMargin}
                                         timeRequired={currentTimeRequired}
-                                        markupMultiplier={markupMultiplier}
-                                        hourlyRate={hourlyRate}
+                                        variants={form.watch('variants') ?? []}
+                                        onVariantsChange={(variants) =>
+                                            form.setValue('variants', variants, { shouldDirty: true })
+                                        }
+                                        sellingPricesFromEtsy={sellingPriceFromEtsy}
                                     />
                                 </FormControl>
                                 <FormMessage />

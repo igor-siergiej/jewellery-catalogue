@@ -1,18 +1,26 @@
 import { expect, test } from './fixtures';
 import { MOCK_TOKEN } from './mocks/auth';
-import { apiCreateBead, apiCreateDesign, apiGetDesigns, apiProduceDesignVariant } from './utils/api-helpers';
+import {
+    apiCreateBead,
+    apiCreateDesign,
+    apiGetDesigns,
+    apiProduceDesignVariant,
+    apiSetUserSettings,
+} from './utils/api-helpers';
 import { chooseMaterialAction } from './utils/materials-ui';
 
 test.describe.serial('Material pricing and low stock variant flows', () => {
-    test('material price change asks to update prices for the designs that use it', async ({
+    test('a material price change moves the suggested price of the designs that use it, never the selling price', async ({
         authenticatedPage: page,
     }) => {
-        const bead = await apiCreateBead(MOCK_TOKEN, { name: 'Pricing Test Bead', pricePerPack: 5.0 });
+        // 10 beads at £0.05 = £0.50; £10/hour wage, 30 minutes, 15% margin
+        await apiSetUserSettings(MOCK_TOKEN, { hourlyWage: 10, profitMargin: 15 });
+        const bead = await apiCreateBead(MOCK_TOKEN, { name: 'Pricing Test Bead', pricePerPack: 5.0, quantity: 100 });
         await apiCreateDesign(MOCK_TOKEN, {
             name: 'Pricing Test Design',
             materials: [{ ...bead, requiredQuantity: 10 }],
-            totalMaterialCosts: 10 * (bead as any).pricePerBead,
-            price: 2.0,
+            totalMaterialCosts: 0.5,
+            sellingPrice: 2.0,
         });
 
         await page.goto('/materials');
@@ -24,40 +32,13 @@ test.describe.serial('Material pricing and low stock variant flows', () => {
         await page.locator('input[name="pricePerPack"]').fill('9.99');
         await page.getByRole('button', { name: 'Save changes' }).click();
 
-        await expect(page.getByRole('alertdialog', { name: 'Update prices for 1 design?' })).toBeVisible({
-            timeout: 10000,
-        });
+        await expect(page.getByText('Material saved')).toBeVisible({ timeout: 10000 });
+        await expect(page.getByRole('alertdialog')).toHaveCount(0);
 
-        await page.getByRole('button', { name: 'Update prices' }).click();
+        const design = (await apiGetDesigns(MOCK_TOKEN)).find((d) => d.name === 'Pricing Test Design');
 
-        await expect(page.getByText('Prices updated', { exact: true })).toBeVisible({ timeout: 10000 });
-    });
-
-    test('skipping price dialog does not trigger price update', async ({ authenticatedPage: page }) => {
-        const bead = await apiCreateBead(MOCK_TOKEN, { name: 'Skip Test Bead', pricePerPack: 5.0 });
-        await apiCreateDesign(MOCK_TOKEN, {
-            name: 'Skip Test Design',
-            materials: [{ ...bead, requiredQuantity: 10 }],
-            totalMaterialCosts: 10 * (bead as any).pricePerBead,
-            price: 2.0,
-        });
-
-        await page.goto('/materials');
-        await page.waitForLoadState('networkidle');
-
-        await chooseMaterialAction(page, 'Skip Test Bead', 'Edit');
-        await page.waitForSelector('input[name="pricePerPack"]', { timeout: 10000 });
-
-        await page.locator('input[name="pricePerPack"]').fill('9.99');
-        await page.getByRole('button', { name: 'Save changes' }).click();
-
-        await expect(page.getByRole('alertdialog', { name: /Update prices for 1 design/ })).toBeVisible({
-            timeout: 10000,
-        });
-        await page.getByRole('button', { name: 'Skip' }).click();
-
-        await expect(page.getByRole('alertdialog')).not.toBeVisible();
-        await expect(page.getByText('Prices updated', { exact: true })).not.toBeVisible();
+        // 10 beads at £0.0999 = £1.00; (£1.00 + £5.00 labour) × 1.15 = £6.90
+        expect(design).toMatchObject({ sellingPrice: 2, suggestedPrice: 6.9 });
     });
 
     test('material cost update propagates to variant totalMaterialCosts', async ({ authenticatedPage: page }) => {
@@ -75,7 +56,7 @@ test.describe.serial('Material pricing and low stock variant flows', () => {
             name: 'Variant Cost Design',
             materials: [],
             totalMaterialCosts: initialVariantCost,
-            price: 2.0,
+            sellingPrice: 2.0,
             lowStockThreshold: 2,
             variationGroups: [
                 {
@@ -95,7 +76,7 @@ test.describe.serial('Material pricing and low stock variant flows', () => {
                     name: 'Red',
                     totalQuantity: 0,
                     totalMaterialCosts: initialVariantCost,
-                    price: 2.0,
+                    sellingPrice: 2.0,
                     lowStockThreshold: 2,
                 },
                 {
@@ -104,7 +85,7 @@ test.describe.serial('Material pricing and low stock variant flows', () => {
                     name: 'Blue',
                     totalQuantity: 0,
                     totalMaterialCosts: initialVariantCost,
-                    price: 2.0,
+                    sellingPrice: 2.0,
                     lowStockThreshold: 2,
                 },
             ],
@@ -119,11 +100,7 @@ test.describe.serial('Material pricing and low stock variant flows', () => {
         await page.locator('input[name="pricePerPack"]').fill('20.00');
         await page.getByRole('button', { name: 'Save changes' }).click();
 
-        await expect(page.getByRole('alertdialog', { name: /Update prices for 1 design/ })).toBeVisible({
-            timeout: 10000,
-        });
-        await page.getByRole('button', { name: 'Update prices' }).click();
-        await expect(page.getByText('Prices updated', { exact: true })).toBeVisible({ timeout: 10000 });
+        await expect(page.getByText('Material saved')).toBeVisible({ timeout: 10000 });
 
         const designs = await apiGetDesigns(MOCK_TOKEN);
         const design = designs.find((d) => d.name === 'Variant Cost Design');
@@ -154,7 +131,7 @@ test.describe.serial('Material pricing and low stock variant flows', () => {
             name: 'Variant Select Design',
             materials: [],
             totalMaterialCosts: 0.5,
-            price: 2.0,
+            sellingPrice: 2.0,
             lowStockThreshold: 5,
             variationGroups: [buildVariantGroup(bead1, bead2, 10)],
             variants: [
@@ -194,7 +171,7 @@ test.describe.serial('Material pricing and low stock variant flows', () => {
             name: 'Per Variant Stock Design',
             materials: [],
             totalMaterialCosts: 0.5,
-            price: 2.0,
+            sellingPrice: 2.0,
             lowStockThreshold: 5,
             variationGroups: [buildVariantGroup(bead1, bead2, 10)],
             variants: [
@@ -244,7 +221,7 @@ function buildVariant(
         name,
         totalQuantity,
         totalMaterialCosts,
-        price: 2.0,
+        sellingPrice: 2.0,
         lowStockThreshold,
     };
 }

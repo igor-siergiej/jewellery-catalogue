@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, jest, mock } from 'bun:test';
 
+import type { Design } from '@jewellery-catalogue/types';
+
 import type { DesignRepository } from '../DesignRepository';
 import type { UserSettingsRepository } from '../UserSettingsRepository';
 import { UserSettingsService } from './index';
@@ -193,6 +195,81 @@ describe('UserSettingsService', () => {
             const result = await service.upsert('user-1', { ...form, makeToOrder: false });
 
             expect(result.makeToOrder).toBe(false);
+        });
+    });
+    describe('recalculating prices keeps the selling price', () => {
+        // Default settings: £10/hour wage, 15% margin. 1.5 hours of work is £15.
+        const design = (overrides: Partial<Design> = {}): Design => ({
+            id: 'design-1',
+            userId: 'user-1',
+            name: 'Ring',
+            description: '',
+            timeRequired: '01:30',
+            materials: [],
+            imageIds: [],
+            diagramImageIds: [],
+            makingNotes: '',
+            sellingPrice: 6,
+            suggestedPrice: 1,
+            totalMaterialCosts: 2,
+            dateAdded: new Date('2024-01-01'),
+            totalQuantity: 0,
+            variants: [
+                {
+                    id: 'v1',
+                    optionIds: ['o1'],
+                    name: 'Gold',
+                    totalQuantity: 0,
+                    totalMaterialCosts: 3,
+                    sellingPrice: 8,
+                },
+            ],
+            ...overrides,
+        });
+
+        beforeEach(() => {
+            mockSettingsRepo.getByUserId.mockResolvedValue(null);
+            mockDesignRepo.update.mockResolvedValue(undefined);
+        });
+
+        it('Update all design prices recomputes suggested prices and leaves selling prices alone', async () => {
+            mockDesignRepo.getByUserId.mockResolvedValue([design()]);
+
+            const result = await service.recalculatePrices('user-1');
+
+            expect(result).toEqual({ updated: 1, total: 1 });
+            expect(mockDesignRepo.update).toHaveBeenCalledWith(
+                'design-1',
+                expect.objectContaining({
+                    sellingPrice: 6,
+                    suggestedPrice: 19.55,
+                    variants: [expect.objectContaining({ sellingPrice: 8, suggestedPrice: 20.7 })],
+                })
+            );
+        });
+
+        it("a material price change recomputes suggested prices for that user's designs only", async () => {
+            mockDesignRepo.findByMaterialId.mockResolvedValue([design(), design({ id: 'design-2', userId: 'user-2' })]);
+
+            const result = await service.recalculatePricesForMaterial('mat-1', 'user-1');
+
+            expect(result).toEqual({ updated: 1, total: 1 });
+            expect(mockDesignRepo.update).toHaveBeenCalledTimes(1);
+            expect(mockDesignRepo.update).toHaveBeenCalledWith(
+                'design-1',
+                expect.objectContaining({ sellingPrice: 6, suggestedPrice: 19.55 })
+            );
+        });
+
+        it('suggests from materials alone for a design with no making time, without touching its £6 selling price', async () => {
+            mockDesignRepo.getByUserId.mockResolvedValue([design({ timeRequired: '00:00', variants: undefined })]);
+
+            await service.recalculatePrices('user-1');
+
+            expect(mockDesignRepo.update).toHaveBeenCalledWith(
+                'design-1',
+                expect.objectContaining({ sellingPrice: 6, suggestedPrice: 2.3 })
+            );
         });
     });
 });

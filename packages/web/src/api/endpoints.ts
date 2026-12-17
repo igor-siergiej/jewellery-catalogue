@@ -18,8 +18,5 @@ export const PRODUCIBLE_ENDPOINT = '/api/designs/producible';
 export const ETSY_RECONCILE_CREATE_ENDPOINT = '/api/etsy/reconcile/create';
 export const ETSY_RECONCILE_LINK_ENDPOINT = '/api/etsy/reconcile/link';
 
-export const getMaterialRecalculatePricesEndpoint = (materialId: string) =>
-    `${MATERIALS_ENDPOINT}/${materialId}/recalculate-prices`;
-
 export const getEtsyStatusEndpoint = (designId: string) => `${DESIGNS_ENDPOINT}/${designId}/etsy-status`;
 export const getEtsySyncQuantityEndpoint = (designId: string) => `${DESIGNS_ENDPOINT}/${designId}/etsy-sync-quantity`;

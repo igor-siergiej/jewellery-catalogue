@@ -6,7 +6,7 @@ describe('designFields', () => {
     it('summarises a design form with material names and the text length without markup', () => {
         const fields = designFields({
             name: 'Spacer Studs',
-            price: 7.8,
+            sellingPrice: 7.8,
             timeRequired: '30m',
             materials: [{ name: 'Silver Spacer' }, { name: 'Amethyst Bead' }] as never,
             images: ['a', 'b'],

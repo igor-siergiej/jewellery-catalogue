@@ -72,7 +72,7 @@ export const VariantSelector: React.FC<VariantSelectorProps> = ({
                                 <TableCell data-numeric className={cn(canMake === 0 && 'text-destructive')}>
                                     {canMake}
                                 </TableCell>
-                                <TableCell data-numeric>£{variant.price.toFixed(2)}</TableCell>
+                                <TableCell data-numeric>£{variant.sellingPrice.toFixed(2)}</TableCell>
                             </TableRow>
                         );
                     })}

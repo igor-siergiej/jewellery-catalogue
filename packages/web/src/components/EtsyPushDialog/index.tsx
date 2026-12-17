@@ -63,7 +63,7 @@ const EtsyPushDialog: React.FC<EtsyPushDialogProps> = ({ design, open, onOpenCha
     const [title, setTitle] = useState(() => seed().title);
     const [description, setDescription] = useState(() => seed().description);
     const [tags, setTags] = useState<string[]>(() => seed().tags);
-    const [price, setPrice] = useState(design.price);
+    const [price, setPrice] = useState(design.sellingPrice);
 
     const applyCopy = (copy: EtsyListingCopy) => {
         setTitle(copy.title);
@@ -75,7 +75,7 @@ const EtsyPushDialog: React.FC<EtsyPushDialogProps> = ({ design, open, onOpenCha
     useEffect(() => {
         if (open) {
             applyCopy(seed());
-            setPrice(design.price);
+            setPrice(design.sellingPrice);
             resetGenerate();
             generatedCopy.current = null;
         }

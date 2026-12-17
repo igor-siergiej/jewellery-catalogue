@@ -19,7 +19,7 @@ async function seed() {
         timeRequired: '1:30',
         materials: [{ ...bead, requiredQuantity: 6 }],
         totalMaterialCosts: 1.2,
-        price: 14,
+        sellingPrice: 14,
         lowStockThreshold: 2,
         description: '<p>Hand-wrapped amethyst drops.</p>',
     });

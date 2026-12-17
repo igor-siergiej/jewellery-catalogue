@@ -80,7 +80,8 @@ describe('ExportService', () => {
         designRepo.getByUserId.mockResolvedValue([
             {
                 name: 'Ring',
-                price: 30,
+                sellingPrice: 30,
+                suggestedPrice: 27.6,
                 totalMaterialCosts: 8,
                 totalQuantity: 2,
                 designType: 'RING',
@@ -88,23 +89,23 @@ describe('ExportService', () => {
             },
             {
                 name: 'Pendant',
-                price: 0,
+                sellingPrice: 0,
                 totalMaterialCosts: 0,
                 totalQuantity: 3,
                 lowStockThreshold: 1,
                 catalogueOnly: true,
                 variants: [
-                    { name: 'Gold', price: 40, totalMaterialCosts: 12, totalQuantity: 1 },
-                    { name: 'Silver', price: 35, totalMaterialCosts: 9, totalQuantity: 2, lowStockThreshold: 5 },
+                    { name: 'Gold', sellingPrice: 40, suggestedPrice: 41.4, totalMaterialCosts: 12, totalQuantity: 1 },
+                    { name: 'Silver', sellingPrice: 35, totalMaterialCosts: 9, totalQuantity: 2, lowStockThreshold: 5 },
                 ],
             },
         ]);
 
         expect(lines(await service.designsCsv('user-1'))).toEqual([
-            'Design,Variant,Price,Material cost,Stock,Low stock threshold,Type,Etsy listing ID,Etsy URL,Etsy state,Catalogue only',
-            'Ring,,30,8,2,,RING,111,https://www.etsy.com/listing/111,active,false',
-            'Pendant,Gold,40,12,1,1,,,,,true',
-            'Pendant,Silver,35,9,2,5,,,,,true',
+            'Design,Variant,Selling price,Suggested price,Material cost,Stock,Low stock threshold,Type,Etsy listing ID,Etsy URL,Etsy state,Catalogue only',
+            'Ring,,30,27.6,8,2,,RING,111,https://www.etsy.com/listing/111,active,false',
+            'Pendant,Gold,40,41.4,12,1,1,,,,,true',
+            'Pendant,Silver,35,,9,2,5,,,,,true',
         ]);
     });
 

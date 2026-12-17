@@ -68,7 +68,7 @@ export class EtsyPushService {
                     renderDescriptionTemplate(settings.etsyDescriptionTemplate, design),
                 tags: overrides.tags ?? saved?.tags ?? [],
             };
-            const price = overrides.price ?? design.price;
+            const price = overrides.price ?? design.sellingPrice;
 
             const draftInput = buildDraftListingInput({
                 design,

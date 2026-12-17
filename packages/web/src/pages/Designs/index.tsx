@@ -34,6 +34,7 @@ import { useSearchAnalytics } from '../../hooks/useSearchAnalytics';
 import { applyDesignFilters, parseDesignFilters, toSearchParams } from '../../lib/designFilters';
 import { ETSY_STATUS_LABEL, type EtsyStatus } from '../../lib/etsyStatus';
 import { DESIGN_TYPE_LABELS } from '../../lib/materialLabels';
+import { priceDiffersFromSuggestion } from '../../lib/priceDrift';
 import { sortFavouritesFirst } from '../../lib/sortFavouritesFirst';
 import { EVENTS, track } from '../../utils/analytics';
 import { canMakeLabel } from '../../utils/canMakeLabel';
@@ -169,6 +170,15 @@ const Designs = () => {
             }
         }
 
+        if (next.priceDiffers !== undefined && next.priceDiffers !== filters.priceDiffers) {
+            track(EVENTS.listFilterChanged, {
+                scope: 'designs',
+                filter: 'priceDiffers',
+                from: String(filters.priceDiffers),
+                to: String(next.priceDiffers),
+            });
+        }
+
         setSearchParams(toSearchParams({ ...filters, ...next }), { replace: true });
     };
 
@@ -178,7 +188,8 @@ const Designs = () => {
         ? (drafts ?? []).filter((d) => d.name.toLowerCase().includes(searchQuery.toLowerCase()))
         : (drafts ?? []);
 
-    const filteredDrafts = typeFilter === 'all' && filters.etsy === 'all' ? searchedDrafts : [];
+    const filteredDrafts =
+        typeFilter === 'all' && filters.etsy === 'all' && !filters.priceDiffers ? searchedDrafts : [];
 
     const designs = filteredData.map((design) => {
         return (
@@ -200,7 +211,8 @@ const Designs = () => {
 
     const isEmpty = filteredData.length === 0 && filteredDrafts.length === 0;
 
-    const hasFilters = filters.type !== 'all' || filters.etsy !== 'all' || !!searchQuery;
+    const hasFilters = filters.type !== 'all' || filters.etsy !== 'all' || filters.priceDiffers || !!searchQuery;
+    const priceDiffersCount = data.filter(priceDiffersFromSuggestion).length;
 
     return (
         <div className="space-y-4 p-4 md:p-6">
@@ -239,6 +251,18 @@ const Designs = () => {
                         ))}
                     </SelectContent>
                 </Select>
+                <Button
+                    type="button"
+                    variant={filters.priceDiffers ? 'default' : 'outline'}
+                    aria-pressed={filters.priceDiffers}
+                    className="min-h-11 md:min-h-9"
+                    onClick={() => setFilters({ priceDiffers: !filters.priceDiffers })}
+                >
+                    Price differs from suggestion
+                    <span className={cn('ml-1', !filters.priceDiffers && 'text-muted-foreground')}>
+                        {priceDiffersCount}
+                    </span>
+                </Button>
             </div>
 
             {isEmpty ? (
@@ -255,7 +279,7 @@ const Designs = () => {
                             <Button
                                 variant="outline"
                                 onClick={() => {
-                                    setFilters({ type: 'all', etsy: 'all' });
+                                    setFilters({ type: 'all', etsy: 'all', priceDiffers: false });
                                     setSearchQuery('');
                                 }}
                             >

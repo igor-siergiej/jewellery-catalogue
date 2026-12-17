@@ -8,7 +8,7 @@ test.use({ authToken: TOKEN });
 
 test.describe.serial('Design inventory management', () => {
     test('designs page shows created designs', async ({ authenticatedPage: page }) => {
-        await apiCreateDesign(TOKEN, { name: 'Listed Design', price: 5.0 });
+        await apiCreateDesign(TOKEN, { name: 'Listed Design', sellingPrice: 5.0 });
 
         await page.goto('/designs');
         await page.waitForLoadState('networkidle');
@@ -18,7 +18,7 @@ test.describe.serial('Design inventory management', () => {
 
     test('long design title truncates on one line without horizontal scroll', async ({ authenticatedPage: page }) => {
         const longName = 'A Very Long Design Title That Should Truncate Onto One Line Instead Of Overflowing';
-        await apiCreateDesign(TOKEN, { name: longName, price: 5.0 });
+        await apiCreateDesign(TOKEN, { name: longName, sellingPrice: 5.0 });
 
         await page.setViewportSize({ width: 360, height: 800 });
         await page.goto('/designs');
@@ -44,7 +44,7 @@ test.describe.serial('Design inventory management', () => {
     });
 
     test('delete design from designs page', async ({ authenticatedPage: page }) => {
-        await apiCreateDesign(TOKEN, { name: 'Deletable Design', price: 2.0 });
+        await apiCreateDesign(TOKEN, { name: 'Deletable Design', sellingPrice: 2.0 });
 
         await page.goto('/designs');
         await page.waitForLoadState('networkidle');
@@ -74,7 +74,7 @@ test.describe.serial('Design inventory management', () => {
             name: 'Producible Design',
             materials: [{ ...bead, requiredQuantity: 10 }],
             totalMaterialCosts: 10 * (bead as any).pricePerBead,
-            price: 2.0,
+            sellingPrice: 2.0,
         });
 
         await page.goto('/designs');
@@ -120,7 +120,7 @@ test.describe.serial('Design inventory management', () => {
             name: 'Variant Production Design',
             materials: [],
             totalMaterialCosts: requiredQuantity * pricePerBead,
-            price: 2.0,
+            sellingPrice: 2.0,
             lowStockThreshold: 2,
             variationGroups: [
                 {
@@ -140,7 +140,7 @@ test.describe.serial('Design inventory management', () => {
                     name: 'Red',
                     totalQuantity: 0,
                     totalMaterialCosts: requiredQuantity * pricePerBead,
-                    price: 2.0,
+                    sellingPrice: 2.0,
                     lowStockThreshold: 2,
                 },
                 {
@@ -149,7 +149,7 @@ test.describe.serial('Design inventory management', () => {
                     name: 'Blue',
                     totalQuantity: 0,
                     totalMaterialCosts: requiredQuantity * pricePerBead,
-                    price: 2.0,
+                    sellingPrice: 2.0,
                     lowStockThreshold: 2,
                 },
             ],

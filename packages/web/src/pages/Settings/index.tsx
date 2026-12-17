@@ -395,7 +395,11 @@ const Settings = () => {
             : shippingProfiles.find((p) => p.shippingProfileId === localEtsyShippingProfileId)?.title;
 
     const saveLabel =
-        pricingStatus === 'saving' ? 'Saving…' : pricingStatus === 'recalculating' ? 'Updating prices…' : 'Save';
+        pricingStatus === 'saving'
+            ? 'Saving…'
+            : pricingStatus === 'recalculating'
+              ? 'Updating suggested prices…'
+              : 'Save';
 
     const pendingCount = pendingPriceUpdate?.count ?? 0;
 
@@ -672,7 +676,7 @@ const Settings = () => {
                     </Button>
                     {pricingStatus === 'recalculating' && (
                         <span role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Loader2 className="h-4 w-4 animate-spin" /> Updating prices for all your designs…
+                            <Loader2 className="h-4 w-4 animate-spin" /> Updating suggested prices for all your designs…
                         </span>
                     )}
                     {pricingStatus === 'success' && pricingAction === 'recalculate' && recalculateResult && (
@@ -688,7 +692,7 @@ const Settings = () => {
                     )}
                     {countWarning && (
                         <p role="alert" className="text-sm text-destructive">
-                            Couldn't count your designs, settings saved without updating prices.
+                            Couldn't count your designs, settings saved without updating suggested prices.
                         </p>
                     )}
                     {pricingStatus === 'error' && (
@@ -733,18 +737,19 @@ const Settings = () => {
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            Update prices for {pendingCount} {pendingCount === 1 ? 'design' : 'designs'}?
+                            Update suggested prices for {pendingCount} {pendingCount === 1 ? 'design' : 'designs'}?
                         </AlertDialogTitle>
                         {pendingPriceUpdate?.standalone ? (
                             <AlertDialogDescription>
-                                This recalculates {pendingCount === 1 ? "your design's" : "every design's"} price from
-                                your current hourly wage and margin.
+                                This recalculates the suggested price of{' '}
+                                {pendingCount === 1 ? 'your design' : 'every design'} from your current hourly wage and
+                                margin. Selling prices are not changed.
                             </AlertDialogDescription>
                         ) : (
                             <AlertDialogDescription>
-                                Your hourly wage or profit margin changed. Update prices recalculates the selling price
-                                of {pendingCount === 1 ? 'your design' : 'every design'} with the new values. Save
-                                without updating keeps the current prices.
+                                Your hourly wage or profit margin changed. Update suggested prices recalculates the
+                                suggested price of {pendingCount === 1 ? 'your design' : 'every design'} with the new
+                                values. Selling prices are not changed.
                             </AlertDialogDescription>
                         )}
                     </AlertDialogHeader>
@@ -752,7 +757,9 @@ const Settings = () => {
                         <AlertDialogCancel onClick={() => handleSavePricing(false)}>
                             Save without updating
                         </AlertDialogCancel>
-                        <AlertDialogAction onClick={() => handleSavePricing(true)}>Update prices</AlertDialogAction>
+                        <AlertDialogAction onClick={() => handleSavePricing(true)}>
+                            Update suggested prices
+                        </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>

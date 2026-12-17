@@ -143,7 +143,7 @@ test.describe.serial('Given the analytics events', () => {
                     materialCount: 1,
                 });
             expect(changedFieldsOf(named(hits, 'design_created')[0])).toEqual(
-                expect.arrayContaining(['name', 'designType', 'materials', 'price'])
+                expect.arrayContaining(['name', 'designType', 'materials', 'sellingPrice'])
             );
         });
     });
@@ -159,7 +159,7 @@ test.describe.serial('Given the analytics events', () => {
 
             const design = await apiCreateDesign(MOCK_TOKEN_ANALYTICS_DESIGN_SAVE, {
                 name,
-                price: 12,
+                sellingPrice: 12,
                 materials: [{ ...bead, requiredQuantity: 1 }],
                 designType: 'RING',
             });
@@ -219,7 +219,7 @@ test.describe.serial('Given the analytics events', () => {
             const design = await apiCreateDesign(MOCK_TOKEN_ANALYTICS_ETSY_PUSH, {
                 name,
                 designType: 'EARRINGS',
-                price: 24,
+                sellingPrice: 24,
                 description: '<p>Purple studs.</p>',
             });
 
