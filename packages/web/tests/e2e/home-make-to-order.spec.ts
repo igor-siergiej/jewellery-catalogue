@@ -57,12 +57,12 @@ test.describe.serial('Home when the seller makes pieces to order', () => {
         authenticatedPage: page,
     }) => {
         await apiSetUserSettings(TOKEN, { makeToOrder: true });
+        await apiCreateBead(TOKEN, { name: 'Listed Bead', quantity: 50, packs: 1, lowStockThreshold: 3 });
+        await apiCreateBead(TOKEN, { name: 'Second Bead', quantity: 10, packs: 1, lowStockThreshold: 2 });
         await page.goto('/home');
 
         const list = page.getByRole('list', { name: 'Materials running low' });
         await expect(list.getByRole('checkbox', { name: 'Listed Bead' })).toBeVisible();
-        await apiCreateBead(TOKEN, { name: 'Second Bead', quantity: 10, packs: 1, lowStockThreshold: 2 });
-        await page.reload();
 
         await list.getByRole('checkbox', { name: 'Listed Bead' }).check();
         await expect(page.getByRole('link', { name: 'Shopping list (1)' })).toBeVisible();
@@ -80,6 +80,7 @@ test.describe.serial('Home when the seller makes pieces to order', () => {
 
     test('works on a phone without horizontal scroll', async ({ authenticatedPage: page }) => {
         await apiSetUserSettings(TOKEN, { makeToOrder: true });
+        await apiCreateBead(TOKEN, { name: 'Listed Bead', quantity: 50, packs: 1, lowStockThreshold: 3 });
         await page.setViewportSize({ width: 360, height: 800 });
         await page.goto('/home');
 
