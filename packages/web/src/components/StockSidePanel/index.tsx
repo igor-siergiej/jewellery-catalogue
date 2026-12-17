@@ -1,11 +1,10 @@
 import type { Material } from '@jewellery-catalogue/types';
-import { type ReactNode, useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-import { Checkbox } from '@/components/ui/checkbox';
+import { ShoppingListTick } from '@/components/ShoppingListTick';
 import { LISTINGS_PAGE, SHOPPING_LIST_PAGE } from '@/constants/routes';
-import { EVENTS, track } from '@/utils/analytics';
-import { namesOf } from '@/utils/analytics/describe';
+import { useReportLowMaterials } from '@/hooks/useReportLowMaterials';
 import { useShoppingList } from '@/utils/shoppingList';
 
 interface StockSidePanelProps {
@@ -33,18 +32,8 @@ const Panel = ({ title, count, children }: { title: string; count?: number; chil
 const panelLink = 'inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline md:min-h-0';
 
 export const StockSidePanel = ({ notOnEtsyCount, unlinkedListingsCount, lowMaterials }: StockSidePanelProps) => {
-    const lastReported = useRef<string | null>(null);
     const shoppingList = useShoppingList();
-
-    // Once per distinct list of low materials, not per render.
-    useEffect(() => {
-        if (!lowMaterials) return;
-        const names = namesOf(lowMaterials);
-
-        if (lastReported.current === names) return;
-        lastReported.current = names;
-        track(EVENTS.lowStockMaterialsShown, { count: lowMaterials.length, names });
-    }, [lowMaterials]);
+    useReportLowMaterials(lowMaterials);
 
     return (
         <div className="space-y-4">
@@ -65,36 +54,14 @@ export const StockSidePanel = ({ notOnEtsyCount, unlinkedListingsCount, lowMater
                     <p className="text-sm text-muted-foreground">No materials below their threshold.</p>
                 ) : (
                     <ul className="space-y-1 text-sm">
-                        {lowMaterials.map((m) => {
-                            const onList = shoppingList.entries.some((e) => e.materialId === m.id);
-
-                            return (
-                                <li key={m.id} className="flex items-center gap-2">
-                                    <Checkbox
-                                        id={`shop-${m.id}`}
-                                        checked={onList}
-                                        onCheckedChange={(checked) => {
-                                            const details = {
-                                                materialId: m.id,
-                                                materialName: m.name,
-                                                source: 'running_low' as const,
-                                            };
-
-                                            if (checked) {
-                                                track(EVENTS.shoppingListMaterialAdded, details);
-                                                shoppingList.addMaterials([m.id]);
-                                            } else {
-                                                track(EVENTS.shoppingListMaterialRemoved, details);
-                                                shoppingList.removeMaterial(m.id);
-                                            }
-                                        }}
-                                    />
-                                    <label htmlFor={`shop-${m.id}`} className="min-w-0 flex-1 truncate" title={m.name}>
-                                        {m.name}
-                                    </label>
-                                </li>
-                            );
-                        })}
+                        {lowMaterials.map((m) => (
+                            <li key={m.id} className="flex items-center gap-2">
+                                <ShoppingListTick material={m} />
+                                <label htmlFor={`shop-${m.id}`} className="min-w-0 flex-1 truncate" title={m.name}>
+                                    {m.name}
+                                </label>
+                            </li>
+                        ))}
                     </ul>
                 )}
                 <Link to={SHOPPING_LIST_PAGE.route} className={panelLink}>

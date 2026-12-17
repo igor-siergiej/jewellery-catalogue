@@ -300,6 +300,7 @@ export async function apiSetUserSettings(
         etsyDescriptionTemplate: string;
         etsyTaxonomyMap: Record<string, number>;
         etsyShippingProfileId: number | null;
+        makeToOrder: boolean;
     }>
 ): Promise<void> {
     const res = await fetch(`${getApiUrl()}/api/user-settings`, {

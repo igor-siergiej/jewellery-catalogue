@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 
 import { getDesignsQuery } from '@/api/endpoints/getDesigns';
 import { getMaterialsQuery } from '@/api/endpoints/getMaterials';
+import { MaterialsRunningLow } from '@/components/MaterialsRunningLow';
 import { MissingAlertsNotice } from '@/components/MissingAlertsNotice';
 import { SalesDashboard } from '@/components/SalesDashboard';
 import { StateView } from '@/components/StateView';
@@ -18,6 +19,7 @@ import { useEtsyListings } from '@/hooks/useEtsyListings';
 import { useProducible } from '@/hooks/useProducible';
 import { useUserSettings } from '@/hooks/useUserSettings';
 import { isNotOnEtsyYet } from '@/lib/etsyStatus';
+import { buildLowMaterialLines } from '@/lib/lowMaterials';
 import { buildStockRows, type StockRow } from '@/lib/stockLedger';
 import { pluralise } from '@/lib/utils';
 import { EVENTS, track } from '@/utils/analytics';
@@ -25,7 +27,7 @@ import { getLowStockMaterials, getMaterialsWithoutAlert } from '@/utils/lowStock
 
 const LISTINGS_STALE_MS = 5 * 60 * 1000;
 
-const summarise = (rows: StockRow[], makeToOrder: boolean) => {
+const summarise = (rows: StockRow[]) => {
     const out = rows.filter((r) => r.severity === 'out').length;
     const low = rows.filter((r) => r.severity === 'low').length;
 
@@ -36,7 +38,7 @@ const summarise = (rows: StockRow[], makeToOrder: boolean) => {
 
     if (parts.length) return parts.join(', ');
 
-    return makeToOrder ? 'Nothing is running low' : 'Everything is in stock';
+    return 'Everything is in stock';
 };
 
 const names = (rows: StockRow[]) => rows.map((r) => r.design.name).join(', ');
@@ -70,7 +72,7 @@ const AddDesignButton = () => (
 const Home = () => {
     const { accessToken, login, logout } = useAuth();
     const producible = useProducible();
-    const { makeToOrder } = useUserSettings();
+    const { makeToOrder, isLoading: settingsLoading } = useUserSettings();
     const { connected: etsyConnected } = useEtsyConnection();
     const { listings, isError: listingsError } = useEtsyListings(etsyConnected, LISTINGS_STALE_MS);
 
@@ -79,24 +81,26 @@ const Home = () => {
         enabled: !!accessToken,
     });
 
-    const { data: materials } = useQuery({
+    const materialsQuery = useQuery({
         ...getMaterialsQuery(() => accessToken, login, logout),
         enabled: !!accessToken,
     });
 
     const designs = designsQuery.data;
-    const rows = useMemo(
-        () => (designs ? buildStockRows(designs, producible, makeToOrder) : []),
-        [designs, producible, makeToOrder]
+    const materials = materialsQuery.data;
+    const lowMaterialLines = useMemo(
+        () => (makeToOrder && materials && designs ? buildLowMaterialLines(materials, designs) : []),
+        [makeToOrder, materials, designs]
     );
+    const rows = useMemo(() => (designs ? buildStockRows(designs, producible) : []), [designs, producible]);
     const overviewShown = useRef(false);
 
     // Wait for the producible figures so "can make" is real, then report once per visit.
     useEffect(() => {
-        if (overviewShown.current || !designs || rows.length === 0 || producible.size === 0) return;
+        if (makeToOrder || overviewShown.current || !designs || rows.length === 0 || producible.size === 0) return;
         overviewShown.current = true;
         track(EVENTS.stockOverviewShown, stockOverview(rows, designs.filter(isNotOnEtsyYet).length));
-    }, [designs, rows, producible]);
+    }, [makeToOrder, designs, rows, producible]);
 
     if (designsQuery.isError) {
         return (
@@ -106,10 +110,39 @@ const Home = () => {
         );
     }
 
-    if (!designs) {
+    if (makeToOrder && materialsQuery.isError) {
+        return (
+            <div className="p-4 md:p-6">
+                <StateView kind="error" what="your materials" onRetry={() => materialsQuery.refetch()} />
+            </div>
+        );
+    }
+
+    if (!designs || settingsLoading || (makeToOrder && !materials)) {
         return (
             <div className="p-4 md:p-6">
                 <StateView kind="loading" what="your stock" />
+            </div>
+        );
+    }
+
+    // Make-to-order: finished stock is noise, so the page is the materials to buy, then the sales.
+    if (makeToOrder) {
+        return (
+            <div className="space-y-6 p-4 md:p-6">
+                <div className="min-w-0">
+                    <h1 className="font-display text-3xl font-semibold">Stock</h1>
+                    <p className="text-sm text-muted-foreground">
+                        {lowMaterialLines.length > 0
+                            ? `${pluralise(lowMaterialLines.length, 'material')} running low`
+                            : 'All materials stocked'}
+                    </p>
+                </div>
+
+                <MissingAlertsNotice makeToOrder count={getMaterialsWithoutAlert(materials).length} />
+                <MaterialsRunningLow lines={lowMaterialLines} />
+
+                {etsyConnected && <SalesDashboard />}
             </div>
         );
     }
@@ -122,15 +155,10 @@ const Home = () => {
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
                     <h1 className="font-display text-3xl font-semibold">Stock</h1>
-                    {rows.length > 0 && <p className="text-sm text-muted-foreground">{summarise(rows, makeToOrder)}</p>}
+                    {rows.length > 0 && <p className="text-sm text-muted-foreground">{summarise(rows)}</p>}
                 </div>
                 {rows.length > 0 && <AddDesignButton />}
             </div>
-
-            <MissingAlertsNotice
-                makeToOrder={makeToOrder}
-                count={materials ? getMaterialsWithoutAlert(materials).length : 0}
-            />
 
             {rows.length === 0 ? (
                 <StateView

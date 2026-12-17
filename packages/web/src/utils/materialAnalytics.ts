@@ -32,6 +32,10 @@ export const packSizeOf = (material: Material): number =>
         ? material.quantityPerPack
         : material.lengthPerPack;
 
+/** The unit the seller counts the material in: metres for wire and chain, pieces for beads and ear hooks. */
+export const stockUnitOf = (material: Material): 'm' | 'pcs' =>
+    material.type === MaterialType.BEAD || material.type === MaterialType.EAR_HOOK ? 'pcs' : 'm';
+
 export const describeMaterial = (material: Material): MaterialDetails => ({
     materialId: material.id,
     materialName: material.name,
