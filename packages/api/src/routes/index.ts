@@ -32,6 +32,7 @@ import {
     refreshDesignEtsyStatus,
     startEtsyOAuth,
     syncDesignEtsyQuantity,
+    unlinkEtsyListingFromDesign,
 } from '../handlers/Etsy';
 import { exportBackupJson, exportDesignsCsv, exportMaterialsCsv } from '../handlers/Export';
 import { addGoal, deleteGoal, getGoals, syncGoalEtsyValue, updateGoal } from '../handlers/Goal';
@@ -122,6 +123,7 @@ export const createRoutes = (): Hono<Env> => {
     app.get('/api/sales/report', authenticate, getSalesReport);
     app.post('/api/etsy/reconcile/create', authenticate, createDesignFromEtsyListing);
     app.post('/api/etsy/reconcile/link', authenticate, linkEtsyListingToDesign);
+    app.post('/api/etsy/reconcile/unlink', authenticate, unlinkEtsyListingFromDesign);
     app.get('/api/designs/:id/etsy-status', authenticate, refreshDesignEtsyStatus);
     app.post('/api/designs/:id/etsy-sync-quantity', authenticate, syncDesignEtsyQuantity);
 
