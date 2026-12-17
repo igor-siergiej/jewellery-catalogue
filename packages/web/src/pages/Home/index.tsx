@@ -75,7 +75,12 @@ const Home = () => {
     const producible = useProducible();
     const { makeToOrder, ignoredEtsyListingIds, isLoading: settingsLoading } = useUserSettings();
     const { connected: etsyConnected } = useEtsyConnection();
-    const { listings, isError: listingsError, reconnectRequired } = useEtsyListings(etsyConnected, LISTINGS_STALE_MS);
+
+    const {
+        listings,
+        isSuccess: listingsLoaded,
+        reconnectRequired,
+    } = useEtsyListings(etsyConnected, LISTINGS_STALE_MS);
 
     const designsQuery = useQuery({
         ...getDesignsQuery(() => accessToken, login, logout),
@@ -151,7 +156,7 @@ const Home = () => {
     }
 
     const unlinkedListingsCount =
-        etsyConnected && !listingsError
+        etsyConnected && listingsLoaded
             ? listings.filter((l) => l.linkedDesignId === null && !ignoredEtsyListingIds.includes(l.listingId)).length
             : null;
 

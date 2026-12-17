@@ -11,12 +11,13 @@ export const useEtsyListings = (
     listings: EtsyListingWithLinkStatus[];
     isLoading: boolean;
     isError: boolean;
+    isSuccess: boolean;
     reconnectRequired: boolean;
     refetch: () => void;
 } => {
     const { accessToken, login, logout } = useAuth();
 
-    const { data, isLoading, isError, error, refetch } = useQuery({
+    const { data, isLoading, isError, isSuccess, error, refetch } = useQuery({
         queryKey: ['etsy-listings'],
         queryFn: () => makeGetEtsyListingsRequest(() => accessToken, login, logout),
         enabled: enabled && !!accessToken,
@@ -27,6 +28,7 @@ export const useEtsyListings = (
         listings: data ?? [],
         isLoading,
         isError,
+        isSuccess,
         reconnectRequired: isReconnectRequired(error),
         refetch,
     };
