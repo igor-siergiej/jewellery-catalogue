@@ -1,3 +1,10 @@
+# [1.99.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.98.0...v1.99.0) (2026-12-17)
+
+
+### Features
+
+* **etsy:** make-to-order sales use up the design's materials instead of finished stock ([#219](https://github.com/igor-siergiej/jewellery-catalogue/issues/219)) ([84920ef](https://github.com/igor-siergiej/jewellery-catalogue/commit/84920ef2d2bd3fb382423bb21c7d270931ab5eee))
+
 # [1.98.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.97.0...v1.98.0) (2026-12-17)
 
 
