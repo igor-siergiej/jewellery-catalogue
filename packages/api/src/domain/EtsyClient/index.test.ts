@@ -627,6 +627,36 @@ describe('EtsyClient', () => {
             ]);
         });
 
+        it('decodes HTML entities in transaction titles and variation text', async () => {
+            fetchMock.mockResolvedValue(
+                new Response(
+                    JSON.stringify({
+                        count: 1,
+                        results: [
+                            receiptBody({
+                                transactions: [
+                                    {
+                                        transaction_id: 21,
+                                        listing_id: 31,
+                                        title: 'Moon &amp; Sun Ring Set',
+                                        quantity: 1,
+                                        price: { amount: 2500, divisor: 100 },
+                                        variations: [{ formatted_name: 'Size &gt; 5', formatted_value: 'Mari&#39;s' }],
+                                    },
+                                ],
+                            }),
+                        ],
+                    }),
+                    { status: 200 }
+                )
+            );
+
+            const [receipt] = await client.getShopReceipts('access-tok', 99, 0);
+
+            expect(receipt!.transactions[0]!.title).toBe('Moon & Sun Ring Set');
+            expect(receipt!.transactions[0]!.variations).toEqual([{ name: 'Size > 5', value: "Mari's" }]);
+        });
+
         it('pages through results until count is reached', async () => {
             const page = (n: number) =>
                 Array.from({ length: n }, (_, i) => receiptBody({ receipt_id: i, transactions: [] }));

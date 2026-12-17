@@ -44,6 +44,27 @@ describe('EtsyClient.getListingDetail', () => {
         expect(calledUrl).toBe('https://api.etsy.com/v3/application/listings/123?includes=Images');
     });
 
+    it('decodes the HTML entities Etsy puts in the title, description and tags', async () => {
+        globalThis.fetch = mock(
+            async () =>
+                new Response(
+                    JSON.stringify({
+                        title: 'Moon &amp; Sun Ring Set',
+                        description: 'Sun Spiral &gt; Moon, Mari&#39;s favourite &amp; best.',
+                        price: { amount: 2500, divisor: 100 },
+                        tags: ['moon &amp; sun'],
+                    }),
+                    { status: 200 }
+                )
+        ) as unknown as typeof fetch;
+
+        const detail = await new EtsyClient('key', 'secret').getListingDetail(123);
+
+        expect(detail.title).toBe('Moon & Sun Ring Set');
+        expect(detail.description).toBe("Sun Spiral > Moon, Mari's favourite & best.");
+        expect(detail.tags).toEqual(['moon & sun']);
+    });
+
     it('returns empty imageUrls when the listing has no images', async () => {
         globalThis.fetch = mock(
             async () =>

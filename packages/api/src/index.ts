@@ -11,6 +11,7 @@ import {
     startDefaultMetrics,
 } from './infrastructure/metrics';
 import { ensureAiUsageIndexes } from './infrastructure/MongoAiUsageRepository';
+import { runMigrations } from './infrastructure/MongoMigrations';
 import { ensureSaleIndexes } from './infrastructure/MongoSaleRepository';
 import { createRoutes } from './routes';
 
@@ -72,6 +73,9 @@ export const onStartup = async () => {
         await ensureSaleIndexes(database);
         await ensureAiUsageIndexes(database);
         appLogger.info('Database indexes created');
+
+        const migrated = await runMigrations(database);
+        appLogger.info('Database migrations done', migrated);
 
         const taskService = dependencyContainer.resolve(DependencyToken.TaskService);
 

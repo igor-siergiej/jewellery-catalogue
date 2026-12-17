@@ -3,6 +3,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import { APIError } from '@imapps/api-utils/hono';
 import type { EtsyListingState } from '@jewellery-catalogue/types';
 
+import { decodeHtmlEntities } from '../../utils/html-entities';
+
 // Etsy failures are surfaced as 502 (not the upstream status) so they can't collide with
 // our own 401/403 semantics — the web client treats any "401" in an error message as its
 // own JWT expiring and tries to refresh/logout, which must not fire for Etsy-side auth issues.
@@ -320,11 +322,11 @@ export class EtsyClient {
         };
 
         return {
-            title: body.title,
-            description: body.description,
+            title: decodeHtmlEntities(body.title),
+            description: decodeHtmlEntities(body.description),
             price: body.price.amount / body.price.divisor,
             imageUrls: (body.images ?? []).map((img) => img.url_fullxfull),
-            tags: body.tags ?? [],
+            tags: (body.tags ?? []).map(decodeHtmlEntities),
         };
     }
 
@@ -351,7 +353,10 @@ export class EtsyClient {
                     quantity: o.quantity,
                     isEnabled: o.is_enabled,
                 })),
-                propertyValues: p.property_values.map((pv) => ({ propertyName: pv.property_name, values: pv.values })),
+                propertyValues: p.property_values.map((pv) => ({
+                    propertyName: decodeHtmlEntities(pv.property_name),
+                    values: pv.values.map(decodeHtmlEntities),
+                })),
             })),
         };
     }
@@ -388,7 +393,7 @@ export class EtsyClient {
             results.push(
                 ...body.results.map((r) => ({
                     listingId: r.listing_id,
-                    title: r.title,
+                    title: decodeHtmlEntities(r.title),
                     price: r.price.amount / r.price.divisor,
                     url: r.url,
                     state,
@@ -451,12 +456,12 @@ export class EtsyClient {
                     transactions: r.transactions.map((t) => ({
                         transactionId: t.transaction_id,
                         listingId: t.listing_id,
-                        title: t.title,
+                        title: decodeHtmlEntities(t.title),
                         quantity: t.quantity,
                         price: t.price.amount / t.price.divisor,
                         variations: (t.variations ?? []).map((v) => ({
-                            name: v.formatted_name,
-                            value: v.formatted_value,
+                            name: decodeHtmlEntities(v.formatted_name),
+                            value: decodeHtmlEntities(v.formatted_value),
                         })),
                     })),
                 }))
