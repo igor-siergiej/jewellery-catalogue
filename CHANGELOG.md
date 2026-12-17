@@ -1,3 +1,10 @@
+# [1.104.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.103.0...v1.104.0) (2026-12-17)
+
+
+### Features
+
+* **etsy:** Needs linking panel with one row per listing, suggest, create and ignore ([#224](https://github.com/igor-siergiej/jewellery-catalogue/issues/224)) ([2f1ec35](https://github.com/igor-siergiej/jewellery-catalogue/commit/2f1ec35a5a8bbbc9f60ac1a30d6f38270e250cdb))
+
 # [1.103.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.102.0...v1.103.0) (2026-12-17)
 
 
