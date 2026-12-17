@@ -20,10 +20,10 @@ export const useEtsyReconcile = () => {
         queryClient.getQueryData<Design[]>(['designs'])?.find((design) => design.id === designId)?.name;
 
     const createMutation = useMutation({
-        mutationFn: (listingId: number) =>
-            makeCreateDesignFromListingRequest(listingId, () => accessToken, login, logout),
+        mutationFn: ({ listingId, name }: { listingId: number; name: string }) =>
+            makeCreateDesignFromListingRequest(listingId, name, () => accessToken, login, logout),
         onMutate: () => performance.now(),
-        onSuccess: ({ designId }, listingId, startedAt) => {
+        onSuccess: ({ designId }, { listingId, name }, startedAt) => {
             queryClient.invalidateQueries({ queryKey: ['etsy-listings'] });
             queryClient.invalidateQueries({ queryKey: ['designs'] });
             track(EVENTS.etsyListingImported, {
@@ -31,10 +31,11 @@ export const useEtsyReconcile = () => {
                 etsyListingId: listingId,
                 listingTitle: listingTitle(listingId),
                 designId,
+                designName: name,
                 durationMs: Math.round(performance.now() - startedAt),
             });
         },
-        onError: (error, listingId, startedAt) =>
+        onError: (error, { listingId }, startedAt) =>
             track(EVENTS.etsyListingImportFailed, {
                 action: 'created',
                 etsyListingId: listingId,

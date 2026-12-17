@@ -1,5 +1,11 @@
 import { APIError } from '@imapps/api-utils/hono';
-import { type Design, type DesignVariant, plainTextToHtml, type VariationGroup } from '@jewellery-catalogue/types';
+import {
+    type Design,
+    type DesignVariant,
+    plainTextToHtml,
+    proposeShortName,
+    type VariationGroup,
+} from '@jewellery-catalogue/types';
 
 import type { DesignRepository } from '../DesignRepository';
 import type { EtsyClient } from '../EtsyClient';
@@ -61,7 +67,7 @@ export class EtsyReconcileService {
     }
 
     // fallow-ignore-next-line unused-class-member
-    async createDesignFromListing(listingId: number, userId: string): Promise<{ designId: string }> {
+    async createDesignFromListing(listingId: number, userId: string, name?: string): Promise<{ designId: string }> {
         await this.assertListingIsLinkable(listingId, userId);
 
         const [detail, { variationGroups, variants }] = await Promise.all([
@@ -74,7 +80,10 @@ export class EtsyReconcileService {
         const design: Design = {
             id: designId,
             userId,
-            name: detail.title,
+            // The design gets a short name of its own; the Etsy title stays with the listing's copy.
+            name: name?.trim() || proposeShortName(detail.title),
+            shortNameReviewed: true,
+            etsyListing: { title: detail.title, description: detail.description, tags: detail.tags },
             description: plainTextToHtml(detail.description),
             timeRequired: '00:00',
             materials: [],

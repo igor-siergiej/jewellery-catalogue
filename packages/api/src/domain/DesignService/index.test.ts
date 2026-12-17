@@ -547,6 +547,43 @@ describe('DesignService', () => {
         });
     });
 
+    describe('reviewShortName', () => {
+        const stored = {
+            id: 'design-1',
+            userId: 'user-1',
+            name: 'Silver Hoops, Gift for Her',
+            imageIds: ['img-1'],
+            materials: [],
+        } as unknown as Design;
+
+        it('renames the design and marks the suggestion settled', async () => {
+            mockDesignRepo.getByIdAndUserId.mockResolvedValue(stored);
+
+            const result = await service.reviewShortName('design-1', 'user-1', '  Silver Hoops ');
+
+            expect(result.name).toBe('Silver Hoops');
+            expect(result.shortNameReviewed).toBe(true);
+            expect(result.imageIds).toEqual(['img-1']);
+            expect(mockDesignRepo.update).toHaveBeenCalledWith('design-1', result);
+        });
+
+        it('keeps the name when none is given, and still marks the suggestion settled', async () => {
+            mockDesignRepo.getByIdAndUserId.mockResolvedValue(stored);
+
+            const result = await service.reviewShortName('design-1', 'user-1');
+
+            expect(result.name).toBe('Silver Hoops, Gift for Her');
+            expect(result.shortNameReviewed).toBe(true);
+        });
+
+        it('refuses a blank name and changes nothing', async () => {
+            mockDesignRepo.getByIdAndUserId.mockResolvedValue(stored);
+
+            await expect(service.reviewShortName('design-1', 'user-1', '   ')).rejects.toMatchObject({ status: 400 });
+            expect(mockDesignRepo.update).not.toHaveBeenCalled();
+        });
+    });
+
     describe('deleteDesign', () => {
         const designId = 'design-123';
         const userId = 'user-123';
