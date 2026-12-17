@@ -1,3 +1,10 @@
+# [1.93.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.92.0...v1.93.0) (2026-12-17)
+
+
+### Features
+
+* **web:** show Photos right after Basics in the design form ([#212](https://github.com/igor-siergiej/jewellery-catalogue/issues/212)) ([df8ecd7](https://github.com/igor-siergiej/jewellery-catalogue/commit/df8ecd70ef96adbb49f57f8015a3a8f1cbe414f5))
+
 # [1.92.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.91.0...v1.92.0) (2026-12-16)
 
 
