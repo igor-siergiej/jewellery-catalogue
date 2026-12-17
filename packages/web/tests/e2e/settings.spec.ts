@@ -182,7 +182,7 @@ test.describe.serial('Settings', () => {
         await page.getByRole('button', { name: 'Save', exact: true }).click();
 
         await expect(
-            page.getByText("Couldn't count your designs, settings saved without updating prices.")
+            page.getByText("Couldn't count your designs, settings saved without updating suggested prices.")
         ).toBeVisible();
         await expect(page.getByRole('alertdialog')).toHaveCount(0);
         expect(await getSettings()).toMatchObject({ hourlyWage: 25 });
