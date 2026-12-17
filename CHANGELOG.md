@@ -1,3 +1,10 @@
+# [1.96.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.95.1...v1.96.0) (2026-12-17)
+
+
+### Features
+
+* **designs:** give designs a short name separate from the Etsy title ([#216](https://github.com/igor-siergiej/jewellery-catalogue/issues/216)) ([8b44e8d](https://github.com/igor-siergiej/jewellery-catalogue/commit/8b44e8d6b619d877c36f3fee4a47b6408dc32280))
+
 ## [1.95.1](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.95.0...v1.95.1) (2026-12-17)
 
 
