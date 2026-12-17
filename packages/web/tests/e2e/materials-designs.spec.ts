@@ -167,7 +167,7 @@ test.describe.serial('Material pricing and low stock variant flows', () => {
 
         const row = page.getByRole('row').filter({ hasText: design.name });
         await expect(row).toBeVisible({ timeout: 10000 });
-        await expect(row).toContainText(`${bead1.name} · 0 left`);
+        await expect(row).toContainText(`Variant ${bead1.name} · 0 made`);
 
         await row.getByRole('link', { name: design.name }).click();
         await expect(page).toHaveURL(`/designs/${design.id}`);
@@ -211,7 +211,7 @@ test.describe.serial('Material pricing and low stock variant flows', () => {
 
         const row = page.getByRole('row').filter({ hasText: design.name });
         await expect(row).toBeVisible({ timeout: 10000 });
-        await expect(row).toContainText(`${bead2.name} · 0 left`);
+        await expect(row).toContainText(`Variant ${bead2.name} · 0 made`);
         await expect(row).not.toContainText(bead1.name);
     });
 });

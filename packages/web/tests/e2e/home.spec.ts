@@ -1,6 +1,12 @@
 import { expect, test } from './fixtures';
 import { MOCK_TOKEN_HOME } from './mocks/auth';
-import { apiCreateBead, apiCreateDesign, apiGetMaterials, apiSetCatalogueOnly } from './utils/api-helpers';
+import {
+    apiCreateBead,
+    apiCreateDesign,
+    apiGetMaterials,
+    apiProduceDesign,
+    apiSetCatalogueOnly,
+} from './utils/api-helpers';
 import { expectNoHorizontalScroll } from './utils/visual-helpers';
 
 const TOKEN = MOCK_TOKEN_HOME;
@@ -22,7 +28,8 @@ test.describe.serial('Home stock ledger', () => {
     test('an out-of-stock design is the first ledger row, with can make shown as a dash', async ({
         authenticatedPage: page,
     }) => {
-        await apiCreateDesign(TOKEN, { name: 'Zed Fine Design', lowStockThreshold: 0 });
+        const fine = await apiCreateDesign(TOKEN, { name: 'Zed Fine Design', lowStockThreshold: 0 });
+        await apiProduceDesign(TOKEN, fine.id, 3);
         const out = await apiCreateDesign(TOKEN, { name: 'Zed Out Design', lowStockThreshold: 2 });
         await page.goto('/home');
 
