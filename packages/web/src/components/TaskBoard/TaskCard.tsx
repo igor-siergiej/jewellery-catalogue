@@ -6,6 +6,7 @@ import { StatusTag } from '@/components/StatusTag';
 import { Checkbox } from '@/components/ui/checkbox';
 import { TASK_IMPORTANCE_LABELS, TASK_SUBJECT_LABELS } from '@/lib/boardLabels';
 import { cn } from '@/lib/utils';
+import { formatDate } from '@/utils/formatDate';
 
 const PRIORITY_MARKER = { low: ChevronDown, medium: Minus, high: ChevronsUp } as const;
 
@@ -105,11 +106,7 @@ const TaskCard: React.FC<{
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <StatusTag>{TASK_SUBJECT_LABELS[task.subject]}</StatusTag>
                 <Priority importance={task.importance} />
-                {task.dueDate && (
-                    <span className="text-xs text-muted-foreground">
-                        Due {new Date(task.dueDate).toLocaleDateString()}
-                    </span>
-                )}
+                {task.dueDate && <span className="text-xs text-muted-foreground">Due {formatDate(task.dueDate)}</span>}
             </div>
         </div>
     );

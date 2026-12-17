@@ -34,6 +34,7 @@ import {
     WIRE_TYPE_LABELS,
 } from '../../lib/materialLabels';
 import { canMakeLabel } from '../../utils/canMakeLabel';
+import { formatMonthYear } from '../../utils/formatDate';
 
 const ViewDesign = () => {
     const { id } = useParams<{ id: string }>();
@@ -253,13 +254,7 @@ const ViewDesign = () => {
                             {[
                                 ['Time to make', describeDuration(timeRequired)],
                                 ['Material cost', `£${totalMaterialCosts.toFixed(2)}`],
-                                [
-                                    'Added',
-                                    new Date(dateAdded).toLocaleDateString('en-GB', {
-                                        month: 'short',
-                                        year: 'numeric',
-                                    }),
-                                ],
+                                ['Added', formatMonthYear(dateAdded)],
                                 ['Low-stock alert', lowStockThreshold ?? 'Not set'],
                             ].map(([term, value]) => (
                                 <div

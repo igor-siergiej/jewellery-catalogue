@@ -12,6 +12,7 @@ import { useAlert } from '../../context/Alert';
 import { AlertStoreActions } from '../../context/Alert/types';
 import { EVENTS, track } from '../../utils/analytics';
 import { errorMessageOf } from '../../utils/analytics/describe';
+import { formatDate } from '../../utils/formatDate';
 
 const GoalProgress: React.FC<{
     goal: Goal;
@@ -25,7 +26,7 @@ const GoalProgress: React.FC<{
     const achieved = goal.targetValue > 0 && goal.currentValue >= goal.targetValue;
     const percent = goal.targetValue > 0 ? Math.min(100, (goal.currentValue / goal.targetValue) * 100) : 0;
     // Goals that passed their target before the API recorded a date fall back to their last update.
-    const achievedOn = new Date(goal.achievedAt ?? goal.updatedAt).toLocaleDateString();
+    const achievedOn = formatDate(goal.achievedAt ?? goal.updatedAt);
     const sourceLabel = goal.source === 'manual' ? null : GOAL_SOURCE_LABELS[goal.source];
 
     const handleSync = async () => {
@@ -117,9 +118,7 @@ const GoalProgress: React.FC<{
                 </p>
             )}
             {goal.targetDate && (
-                <p className="mt-2 text-xs text-muted-foreground">
-                    Target: {new Date(goal.targetDate).toLocaleDateString()}
-                </p>
+                <p className="mt-2 text-xs text-muted-foreground">Target: {formatDate(goal.targetDate)}</p>
             )}
             {sourceLabel && (
                 <div className="mt-3 flex items-center justify-between gap-4">

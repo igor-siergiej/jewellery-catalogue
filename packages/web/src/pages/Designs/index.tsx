@@ -37,6 +37,7 @@ import { DESIGN_TYPE_LABELS } from '../../lib/materialLabels';
 import { sortFavouritesFirst } from '../../lib/sortFavouritesFirst';
 import { EVENTS, track } from '../../utils/analytics';
 import { canMakeLabel } from '../../utils/canMakeLabel';
+import { formatDate } from '../../utils/formatDate';
 
 const DraftCard: React.FC<{ draft: Draft; onDeleted: () => void }> = ({ draft, onDeleted }) => {
     const { accessToken, login, logout } = useAuth();
@@ -88,9 +89,7 @@ const DraftCard: React.FC<{ draft: Draft; onDeleted: () => void }> = ({ draft, o
                             {draft.name}
                         </Link>
                     </h2>
-                    <p className="text-sm text-muted-foreground">
-                        Edited {new Date(draft.updatedAt).toLocaleDateString()}
-                    </p>
+                    <p className="text-sm text-muted-foreground">Edited {formatDate(draft.updatedAt)}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                         <StatusTag>Draft</StatusTag>
                     </div>

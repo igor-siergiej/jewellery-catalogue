@@ -10,6 +10,7 @@ import { useAlert } from '../../context/Alert';
 import { AlertStoreActions } from '../../context/Alert/types';
 import { EVENTS, track } from '../../utils/analytics';
 import { errorMessageOf } from '../../utils/analytics/describe';
+import { formatDate } from '../../utils/formatDate';
 import { ResponsiveDialog } from '../ResponsiveDialog';
 
 export const Field = ({ id, label, children }: { id: string; label: string; children: React.ReactNode }) => (
@@ -74,7 +75,7 @@ export const DateField: React.FC<{
                     variant="outline"
                     className="min-h-11 w-full justify-start font-normal md:min-h-9"
                 >
-                    {value ? value.toLocaleDateString() : 'Optional'}
+                    {value ? formatDate(value) : 'Optional'}
                 </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0">
