@@ -108,6 +108,8 @@ test.describe.serial('Etsy integration against the mock', () => {
     test('an expired connection asks to reconnect on the Stock page side cards and sales panel', async ({
         authenticatedPage: page,
     }) => {
+        // The side cards only render once there is a ledger to sit beside.
+        await apiCreateDesign(TOKEN, { name: 'Reconnect Stock Design' });
         await expireMockTokens();
 
         await page.goto('/home');
