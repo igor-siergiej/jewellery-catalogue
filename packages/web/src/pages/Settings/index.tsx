@@ -627,7 +627,7 @@ const Settings = () => {
                 )}
 
                 <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-border bg-background px-4 py-3 md:static md:mx-0 md:px-0">
-                    <Button type="submit" disabled={pricingBusy}>
+                    <Button type="submit" disabled={pricingBusy || !pricingHydrated}>
                         {saveLabel}
                     </Button>
                     {pricingStatus === 'recalculating' && (
