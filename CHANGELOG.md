@@ -1,3 +1,10 @@
+# [1.105.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.104.0...v1.105.0) (2026-12-17)
+
+
+### Features
+
+* **etsy:** attribute past sales to a design when its listing is linked ([#225](https://github.com/igor-siergiej/jewellery-catalogue/issues/225)) ([f0f875d](https://github.com/igor-siergiej/jewellery-catalogue/commit/f0f875d4be8faebd11f752b542f1448d69693eb9))
+
 # [1.104.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.103.0...v1.104.0) (2026-12-17)
 
 
