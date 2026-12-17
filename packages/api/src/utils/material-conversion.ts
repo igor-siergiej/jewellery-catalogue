@@ -13,6 +13,8 @@ import {
     type Wire,
 } from '@jewellery-catalogue/types';
 
+import type { StockField } from '../domain/MaterialRepository';
+
 export const convertFormDataToMaterial = (formMaterial: FormMaterial) => {
     const material = convertByType(formMaterial);
 
@@ -162,6 +164,9 @@ export const stockOnHand = (material: Material): number =>
     material.type === MaterialType.WIRE || material.type === MaterialType.CHAIN
         ? material.totalLength
         : material.totalQuantity;
+
+export const stockFieldOf = (material: Material): StockField =>
+    material.type === MaterialType.WIRE || material.type === MaterialType.CHAIN ? 'totalLength' : 'totalQuantity';
 
 export const packSizeOf = (material: Material): number =>
     material.type === MaterialType.WIRE || material.type === MaterialType.CHAIN

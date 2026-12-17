@@ -149,6 +149,8 @@ export const registerDepdendencies = () => {
                 dependencyContainer.resolve(DependencyToken.EtsyClient),
                 dependencyContainer.resolve(DependencyToken.DesignRepository),
                 dependencyContainer.resolve(DependencyToken.SaleRepository),
+                dependencyContainer.resolve(DependencyToken.MaterialRepository),
+                dependencyContainer.resolve(DependencyToken.UserSettingsRepository),
                 dependencyContainer.resolve(DependencyToken.Logger)
             )
     );
