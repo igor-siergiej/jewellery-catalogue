@@ -121,6 +121,8 @@ test.describe.serial('Etsy integration against the mock', () => {
         authenticatedPage: page,
     }) => {
         const braceletId = await listingIdOf('Rose Quartz Bead Bracelet');
+        // The Stock side panel only renders once there is a ledger to sit beside.
+        await apiCreateDesign(TOKEN, { name: 'Ignore Stock Design' });
 
         const stockCount = page.locator('section', {
             has: page.getByRole('heading', { name: 'Unlinked Etsy listings' }),
