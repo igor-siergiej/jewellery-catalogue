@@ -4,8 +4,6 @@ import { DEFAULT_HOURLY_WAGE, DEFAULT_PROFIT_MARGIN, withSuggestedPrices } from 
 import type { DesignRepository } from '../DesignRepository';
 import type { UserSettingsRepository } from '../UserSettingsRepository';
 
-const DEFAULT_MARKUP_MULTIPLIER = 2.5;
-const DEFAULT_HOURLY_RATE = 0;
 const DEFAULT_ETSY_DESCRIPTION_TEMPLATE = '{description}';
 
 export class UserSettingsService {
@@ -16,18 +14,25 @@ export class UserSettingsService {
 
     async get(userId: string): Promise<UserSettings> {
         const stored = await this.settingsRepo.getByUserId(userId);
+
         const defaults: UserSettings = {
             userId,
             hourlyWage: DEFAULT_HOURLY_WAGE,
             profitMargin: DEFAULT_PROFIT_MARGIN,
-            markupMultiplier: DEFAULT_MARKUP_MULTIPLIER,
-            hourlyRate: DEFAULT_HOURLY_RATE,
             etsyDescriptionTemplate: DEFAULT_ETSY_DESCRIPTION_TEMPLATE,
             etsyTaxonomyMap: {},
             etsyShippingProfileId: null,
             makeToOrder: false,
         };
-        return { ...defaults, ...stored };
+
+        // Documents saved before the single pricing model carry markupMultiplier and hourlyRate; they are dropped.
+        const {
+            markupMultiplier: _markup,
+            hourlyRate: _rate,
+            ...current
+        } = (stored ?? {}) as Partial<UserSettings> & Record<string, unknown>;
+
+        return { ...defaults, ...current };
     }
 
     async upsert(
@@ -35,8 +40,6 @@ export class UserSettingsService {
         updates: {
             hourlyWage: number;
             profitMargin: number;
-            markupMultiplier: number;
-            hourlyRate: number;
             etsyDescriptionTemplate: string;
             etsyTaxonomyMap: Record<string, number>;
             etsyShippingProfileId: number | null;
@@ -48,6 +51,7 @@ export class UserSettingsService {
         const makeToOrder = requested ?? (await this.settingsRepo.getByUserId(userId))?.makeToOrder;
         const settings: UserSettings = { userId, ...rest, ...(makeToOrder === undefined ? {} : { makeToOrder }) };
         await this.settingsRepo.upsert(settings);
+
         return settings;
     }
 

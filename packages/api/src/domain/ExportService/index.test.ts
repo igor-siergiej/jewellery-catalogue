@@ -18,7 +18,7 @@ const draftRepo = repo();
 const goalRepo = repo();
 const taskRepo = repo();
 const saleRepo = { getByUserIdSoldBetween: mock(async () => [] as unknown[]) };
-const settings = { get: mock(async () => ({ userId: 'user-1', hourlyRate: 10 })) };
+const settings = { get: mock(async () => ({ userId: 'user-1', hourlyWage: 10 })) };
 
 const lines = (csv: string) => csv.replace(/^﻿/, '').trimEnd().split('\r\n');
 

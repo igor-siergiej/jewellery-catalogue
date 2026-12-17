@@ -296,8 +296,6 @@ export async function apiSetUserSettings(
     settings: Partial<{
         hourlyWage: number;
         profitMargin: number;
-        markupMultiplier: number;
-        hourlyRate: number;
         etsyDescriptionTemplate: string;
         etsyTaxonomyMap: Record<string, number>;
         etsyShippingProfileId: number | null;
@@ -310,8 +308,6 @@ export async function apiSetUserSettings(
         body: JSON.stringify({
             hourlyWage: 10,
             profitMargin: 10,
-            markupMultiplier: 2,
-            hourlyRate: 0,
             etsyDescriptionTemplate: '{description}',
             etsyTaxonomyMap: {},
             etsyShippingProfileId: null,

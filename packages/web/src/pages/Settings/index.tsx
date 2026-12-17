@@ -41,8 +41,6 @@ const AUTO_SHIPPING = 'auto';
 interface SettingsValues {
     hourlyWage: number;
     profitMargin: number;
-    markupMultiplier: number;
-    hourlyRate: number;
     etsyDescriptionTemplate: string;
     etsyTaxonomyMap: Record<string, number>;
     etsyShippingProfileId: number | null;
@@ -127,8 +125,6 @@ const Settings = () => {
     const {
         hourlyWage,
         profitMargin,
-        markupMultiplier,
-        hourlyRate,
         etsyDescriptionTemplate,
         etsyTaxonomyMap,
         etsyShippingProfileId,
@@ -148,8 +144,6 @@ const Settings = () => {
 
     const [localWage, setLocalWage] = useState<number | ''>(hourlyWage);
     const [localMargin, setLocalMargin] = useState<number | ''>(profitMargin);
-    const [localMarkupMultiplier, setLocalMarkupMultiplier] = useState<number | ''>(markupMultiplier);
-    const [localHourlyRate, setLocalHourlyRate] = useState<number | ''>(hourlyRate);
     const [localEtsyDescriptionTemplate, setLocalEtsyDescriptionTemplate] = useState(etsyDescriptionTemplate);
     const [localEtsyTaxonomyMap, setLocalEtsyTaxonomyMap] = useState<Record<string, number>>(etsyTaxonomyMap);
     const [localEtsyShippingProfileId, setLocalEtsyShippingProfileId] = useState<number | null>(etsyShippingProfileId);
@@ -174,24 +168,13 @@ const Settings = () => {
     useEffect(() => {
         setLocalWage(hourlyWage);
         setLocalMargin(profitMargin);
-        setLocalMarkupMultiplier(markupMultiplier);
-        setLocalHourlyRate(hourlyRate);
         setLocalEtsyDescriptionTemplate(etsyDescriptionTemplate);
         setLocalEtsyTaxonomyMap(etsyTaxonomyMap);
         setLocalEtsyShippingProfileId(etsyShippingProfileId);
 
         if (!pricingLoading) setPricingHydrated(true);
         reportedTemplate.current = etsyDescriptionTemplate;
-    }, [
-        pricingLoading,
-        hourlyWage,
-        profitMargin,
-        markupMultiplier,
-        hourlyRate,
-        etsyDescriptionTemplate,
-        etsyTaxonomyMap,
-        etsyShippingProfileId,
-    ]);
+    }, [pricingLoading, hourlyWage, profitMargin, etsyDescriptionTemplate, etsyTaxonomyMap, etsyShippingProfileId]);
 
     useEffect(() => {
         if (taxonomyLoading || taxonomyOptions.length === 0) return;
@@ -253,8 +236,6 @@ const Settings = () => {
             const updated: SettingsValues = {
                 hourlyWage: wage,
                 profitMargin: margin,
-                markupMultiplier: Number(localMarkupMultiplier),
-                hourlyRate: Number(localHourlyRate),
                 etsyDescriptionTemplate: localEtsyDescriptionTemplate,
                 etsyTaxonomyMap: localEtsyTaxonomyMap,
                 etsyShippingProfileId: localEtsyShippingProfileId,
@@ -265,8 +246,6 @@ const Settings = () => {
                 {
                     hourlyWage,
                     profitMargin,
-                    markupMultiplier,
-                    hourlyRate,
                     etsyDescriptionTemplate,
                     etsyTaxonomyMap,
                     etsyShippingProfileId,
@@ -319,8 +298,6 @@ const Settings = () => {
             await updateSettings({
                 hourlyWage,
                 profitMargin,
-                markupMultiplier,
-                hourlyRate,
                 etsyDescriptionTemplate,
                 etsyTaxonomyMap,
                 etsyShippingProfileId,
@@ -494,27 +471,6 @@ const Settings = () => {
                         disabled={!pricingHydrated}
                         value={localMargin}
                         onChange={setLocalMargin}
-                    />
-                    <NumberField
-                        id="markup-multiplier"
-                        label="Etsy price suggestion: markup multiplier"
-                        maxWidth="max-w-[140px]"
-                        suffix="×"
-                        step="0.1"
-                        disabled={!pricingHydrated || pricingBusy}
-                        value={localMarkupMultiplier}
-                        onChange={setLocalMarkupMultiplier}
-                    />
-                    <NumberField
-                        id="suggestion-hourly-rate"
-                        label="Etsy price suggestion: hourly rate"
-                        maxWidth="max-w-[160px]"
-                        prefix="£"
-                        suffix="/hr"
-                        step="0.50"
-                        disabled={!pricingHydrated || pricingBusy}
-                        value={localHourlyRate}
-                        onChange={setLocalHourlyRate}
                     />
                     <Button
                         type="button"

@@ -76,8 +76,6 @@ describe('EtsyPushService', () => {
             userId: 'user-1',
             hourlyWage: 10,
             profitMargin: 15,
-            markupMultiplier: 2.5,
-            hourlyRate: 0,
             etsyDescriptionTemplate: '{description}',
             etsyTaxonomyMap: { RING: 1234 },
         });

@@ -25,7 +25,7 @@ export class SalesReportService {
             hasAnySales,
             from: range.from,
             to: range.to,
-            ...calculateSalesReport({ sales, designs, hourlyRate: settings.hourlyRate }),
+            ...calculateSalesReport({ sales, designs, hourlyWage: settings.hourlyWage }),
         };
     }
 }

@@ -22,7 +22,8 @@ export interface PricePromptInput {
     currentPrice: number;
     materialCost: number;
     hoursToMake: number;
-    hourlyRate: number;
+    hourlyWage: number;
+    profitMargin: number;
     formulaPrice: number;
     sales: { unitsSold: number; averagePrice: number | null; firstSaleAt: number | null };
     comparables: ComparableDesign[];
@@ -35,8 +36,8 @@ export const buildPricePrompt = (input: PricePromptInput): string =>
         `Design: ${input.name}${input.designType ? ` (${input.designType.toLowerCase()})` : ''}`,
         `Current price: ${gbp(input.currentPrice)}`,
         `Material cost: ${gbp(input.materialCost)}`,
-        `Making time: ${input.hoursToMake.toFixed(2)} hours at ${gbp(input.hourlyRate)}/hour`,
-        `Usual formula price (materials × markup + time × rate): ${gbp(input.formulaPrice)}`,
+        `Making time: ${input.hoursToMake.toFixed(2)} hours at ${gbp(input.hourlyWage)}/hour`,
+        `Usual formula price ((materials + time × hourly wage) plus a ${input.profitMargin}% profit margin): ${gbp(input.formulaPrice)}`,
         input.sales.unitsSold > 0
             ? `Sales of this design: ${input.sales.unitsSold} sold at an average of ${gbp(input.sales.averagePrice ?? 0)}, since ${new Date(input.sales.firstSaleAt ?? 0).toISOString().slice(0, 10)}`
             : 'Sales of this design: none recorded yet',
@@ -60,4 +61,5 @@ export const priceReplySchema = z
         rationale: z.string().trim().min(1).max(600),
     })
     .refine((r) => r.low <= r.high, { message: 'low must not exceed high', path: ['low'] });
+
 export type PriceReply = z.infer<typeof priceReplySchema>;

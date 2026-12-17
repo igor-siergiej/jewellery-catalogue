@@ -29,6 +29,7 @@ describe('PriceSuggestionService', () => {
         for (const m of [...Object.values(vision), ...Object.values(designRepo), ...Object.values(saleRepo)]) {
             m.mockClear();
         }
+
         vision.isConfigured.mockImplementation(() => true);
         designRepo.getByUserId.mockResolvedValue([
             design('ring'),
@@ -39,7 +40,7 @@ describe('PriceSuggestionService', () => {
             { designId: 'ring', quantity: 2, price: 28, soldAt: Date.UTC(2026, 9, 1) },
             { designId: 'other-ring', quantity: 5, price: 40, soldAt: Date.UTC(2026, 9, 2) },
         ]);
-        settings.get.mockResolvedValue({ markupMultiplier: 2.5, hourlyRate: 10 });
+        settings.get.mockResolvedValue({ hourlyWage: 10, profitMargin: 20 });
         vision.completeStructured.mockResolvedValue({ low: 28, high: 38, recommended: 34, rationale: 'Sells well.' });
         service = new PriceSuggestionService(
             designRepo as unknown as DesignRepository,
@@ -55,7 +56,11 @@ describe('PriceSuggestionService', () => {
         const call = vision.completeStructured.mock.calls[0]?.[0] as { prompt: string; imageUrls: string[] };
         expect(call.imageUrls).toEqual([]);
         expect(call.prompt).toContain('Material cost: £8.00');
-        expect(call.prompt).toContain('Usual formula price (materials × markup + time × rate): £35.00');
+        // 1.5h at £10/hour plus £8 materials, with a 20% margin: (8 + 15) × 1.2
+        expect(call.prompt).toContain('Making time: 1.50 hours at £10.00/hour');
+        expect(call.prompt).toContain('20% profit margin');
+        expect(call.prompt).toContain('£27.60');
+        expect(call.prompt).not.toMatch(/markup/i);
         expect(call.prompt).toContain('2 sold at an average of £28.00');
         // same type listed first, with its own sales
         expect(call.prompt.indexOf('Design other-ring')).toBeLessThan(call.prompt.indexOf('Design necklace'));
@@ -65,7 +70,7 @@ describe('PriceSuggestionService', () => {
             high: 38,
             recommended: 34,
             rationale: 'Sells well.',
-            formulaPrice: 35,
+            formulaPrice: 27.6,
             materialCost: 8,
         });
     });

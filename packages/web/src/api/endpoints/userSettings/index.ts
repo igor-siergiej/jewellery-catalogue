@@ -24,8 +24,6 @@ export const makeUpdateUserSettingsRequest = (
     updates: {
         hourlyWage: number;
         profitMargin: number;
-        markupMultiplier: number;
-        hourlyRate: number;
         etsyDescriptionTemplate: string;
         etsyTaxonomyMap: Record<string, number>;
         etsyShippingProfileId: number | null;

@@ -40,7 +40,7 @@ const makeSale = (overrides: Partial<Sale> = {}): Sale => ({
 
 describe('calculateSalesReport', () => {
     it('returns zeroed totals and a null margin when there are no sales', () => {
-        const report = calculateSalesReport({ sales: [], designs: [makeDesign()], hourlyRate: 10 });
+        const report = calculateSalesReport({ sales: [], designs: [makeDesign()], hourlyWage: 10 });
 
         expect(report.totals).toEqual({
             unitsSold: 0,
@@ -58,7 +58,7 @@ describe('calculateSalesReport', () => {
         const report = calculateSalesReport({
             sales: [makeSale({ quantity: 2 }), makeSale()],
             designs: [makeDesign()],
-            hourlyRate: 10,
+            hourlyWage: 10,
         });
 
         // 3 units at £30, materials £4 each, 1.5h × £10 labour each
@@ -83,11 +83,11 @@ describe('calculateSalesReport', () => {
         ['', null],
         ['abc', null],
         ['2', 20],
-    ])('charges making time %p at the hourly rate (labour %p)', (timeRequired, labourCost) => {
+    ])('charges making time %p at the hourly wage (labour %p)', (timeRequired, labourCost) => {
         const report = calculateSalesReport({
             sales: [makeSale()],
             designs: [makeDesign({ timeRequired })],
-            hourlyRate: 10,
+            hourlyWage: 10,
         });
 
         expect(report.designs[0]?.labourCost).toBe(labourCost);
@@ -97,7 +97,7 @@ describe('calculateSalesReport', () => {
         const report = calculateSalesReport({
             sales: [makeSale(), makeSale({ designId: 'charm', price: 10 })],
             designs: [makeDesign(), makeDesign({ id: 'charm', name: 'Charm', timeRequired: '00:00' })],
-            hourlyRate: 10,
+            hourlyWage: 10,
         });
 
         // ring: £30 - £4 materials - 1.5h × £10 = £11; charm: £10 revenue, £4 materials, labour unknown
@@ -130,7 +130,7 @@ describe('calculateSalesReport', () => {
         const report = calculateSalesReport({
             sales: [makeSale({ variantId: 'gold', price: 40 })],
             designs: [design],
-            hourlyRate: 10,
+            hourlyWage: 10,
         });
 
         expect(report.designs[0]).toMatchObject({ materialCost: 9, labourCost: 5, profit: 26 });
@@ -140,7 +140,7 @@ describe('calculateSalesReport', () => {
         const report = calculateSalesReport({
             sales: [makeSale(), makeSale({ designId: null, quantity: 2, price: 12.5 }), makeSale({ designId: 'gone' })],
             designs: [makeDesign()],
-            hourlyRate: 0,
+            hourlyWage: 0,
         });
 
         expect(report.unmatched).toEqual({ unitsSold: 3, revenue: 55 });
@@ -155,7 +155,7 @@ describe('calculateSalesReport', () => {
                 makeSale({ designId: 'cheap', price: 5 }),
             ],
             designs: [makeDesign(), makeDesign({ id: 'cheap', name: 'Cheap Charm', totalMaterialCosts: 6 })],
-            hourlyRate: 0,
+            hourlyWage: 0,
         });
 
         expect(report.designs.map((d) => d.designId)).toEqual(['ring', 'cheap']);
