@@ -1,3 +1,10 @@
+# [1.100.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.99.0...v1.100.0) (2026-12-17)
+
+
+### Features
+
+* **pricing:** split design price into selling price and suggested price ([#220](https://github.com/igor-siergiej/jewellery-catalogue/issues/220)) ([cc16ea3](https://github.com/igor-siergiej/jewellery-catalogue/commit/cc16ea37596231f03661f489f94b9795f599fefc))
+
 # [1.99.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.98.0...v1.99.0) (2026-12-17)
 
 
