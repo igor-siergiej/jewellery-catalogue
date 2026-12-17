@@ -46,6 +46,8 @@ export const designSchema = z.object({
     etsy: designEtsySchema.optional(),
     etsyListing: etsyListingSchema.optional(),
     favourite: z.boolean().optional(),
+    // True once the seller has chosen this design's short name, so a name equal to its Etsy title is not suggested again.
+    shortNameReviewed: z.boolean().optional(),
     catalogueOnly: z.boolean().optional(),
     // Etsy transaction ids already deducted from stock, so a sale is never applied twice.
     etsySaleIds: z.array(z.number()).optional(),

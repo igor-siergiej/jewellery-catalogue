@@ -1,6 +1,7 @@
 export * from './aiUsage/index';
 export * from './baseMaterial/index';
 export * from './design/index';
+export * from './designName/index';
 export * from './draft/index';
 export * from './editDesign/index';
 export * from './etsyConnection/index';

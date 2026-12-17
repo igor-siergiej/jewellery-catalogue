@@ -167,6 +167,12 @@ export const editDesignProperties = async (c: Ctx) => {
     return c.json(design, 200);
 };
 
+export const reviewDesignShortName = async (c: Ctx) => {
+    const { name } = (await c.req.json()) as { name?: string };
+    const design = await getDesignService().reviewShortName(c.req.param('id'), c.get('userId'), name);
+    return c.json(design, 200);
+};
+
 export const deleteDesign = async (c: Ctx) => {
     await getDesignService().deleteDesign(c.req.param('id'), c.get('userId'));
     return c.json({ message: 'Design deleted successfully' }, 200);

@@ -1,10 +1,11 @@
-import { MethodType } from '@jewellery-catalogue/types';
+import { type Design, MethodType } from '@jewellery-catalogue/types';
 
-import { ETSY_RECONCILE_CREATE_ENDPOINT, ETSY_RECONCILE_LINK_ENDPOINT } from '../../endpoints';
+import { DESIGNS_ENDPOINT, ETSY_RECONCILE_CREATE_ENDPOINT, ETSY_RECONCILE_LINK_ENDPOINT } from '../../endpoints';
 import { makeRequestWithAutoRefresh } from '../../makeRequest';
 
 export const makeCreateDesignFromListingRequest = (
     listingId: number,
+    name: string,
     getAccessToken: () => string,
     onTokenRefresh: (newToken: string) => void,
     onTokenClear: () => void
@@ -15,7 +16,7 @@ export const makeCreateDesignFromListingRequest = (
             method: MethodType.POST,
             headers: { 'Content-Type': 'application/json' },
             operationString: 'create design from etsy listing',
-            body: { listingId },
+            body: { listingId, name },
             accessToken: '',
         },
         getAccessToken,
@@ -37,6 +38,28 @@ export const makeLinkListingToDesignRequest = (
             headers: { 'Content-Type': 'application/json' },
             operationString: 'link etsy listing to design',
             body: { listingId, designId },
+            accessToken: '',
+        },
+        getAccessToken,
+        onTokenRefresh,
+        onTokenClear
+    );
+
+/** Settles the short-name suggestion: with a name the design is renamed, without one it keeps its name. */
+export const makeReviewShortNameRequest = (
+    designId: string,
+    name: string | undefined,
+    getAccessToken: () => string,
+    onTokenRefresh: (newToken: string) => void,
+    onTokenClear: () => void
+) =>
+    makeRequestWithAutoRefresh<Design>(
+        {
+            pathname: `${DESIGNS_ENDPOINT}/${designId}/short-name`,
+            method: MethodType.POST,
+            headers: { 'Content-Type': 'application/json' },
+            operationString: 'review design short name',
+            body: { name },
             accessToken: '',
         },
         getAccessToken,

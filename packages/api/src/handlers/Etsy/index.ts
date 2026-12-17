@@ -173,10 +173,10 @@ const getReconcileService = (): EtsyReconcileService =>
     dependencyContainer.resolve(DependencyToken.EtsyReconcileService);
 
 export const createDesignFromEtsyListing = async (c: AuthedCtx) => {
-    const { listingId } = (await c.req.json()) as { listingId: number };
+    const { listingId, name } = (await c.req.json()) as { listingId: number; name?: string };
 
     try {
-        const result = await getReconcileService().createDesignFromListing(listingId, c.get('userId'));
+        const result = await getReconcileService().createDesignFromListing(listingId, c.get('userId'), name);
 
         return c.json(result, 201);
     } catch (error) {

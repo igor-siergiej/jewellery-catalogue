@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { getDesignsQuery } from '../../api/endpoints/getDesigns';
+import { CreateFromListingDialog } from '../../components/CreateFromListingDialog';
 import { LinkDesignDialog } from '../../components/LinkDesignDialog';
 import { ListingCopyRefresh } from '../../components/ListingCopyRefresh';
 import { ListingsLedger } from '../../components/ListingsLedger';
@@ -29,6 +30,7 @@ const Listings = () => {
     const navigate = useNavigate();
     const { createFromListing, isCreating } = useEtsyReconcile();
     const [linkDialogListingId, setLinkDialogListingId] = useState<number | null>(null);
+    const [createDialogListingId, setCreateDialogListingId] = useState<number | null>(null);
     const { searchQuery } = useSearch();
 
     const { data: designs } = useQuery({
@@ -50,8 +52,11 @@ const Listings = () => {
 
     useSearchAnalytics('listings', filteredListings.length);
 
-    const handleCreate = async (listingId: number) => {
-        const { designId } = await createFromListing(listingId);
+    const createDialogListing = listings.find((listing) => listing.listingId === createDialogListingId);
+
+    const handleCreate = async (listingId: number, name: string) => {
+        const { designId } = await createFromListing({ listingId, name });
+        setCreateDialogListingId(null);
         navigate(VIEW_DESIGN_PAGE.getRoute(designId), { state: { from: 'listing' } });
     };
 
@@ -131,8 +136,17 @@ const Listings = () => {
                     listings={filteredListings}
                     designsById={designsById}
                     creating={isCreating}
-                    onCreate={handleCreate}
+                    onCreate={setCreateDialogListingId}
                     onLink={handleLink}
+                />
+            )}
+
+            {createDialogListing && (
+                <CreateFromListingDialog
+                    listing={createDialogListing}
+                    creating={isCreating}
+                    onOpenChange={(o) => !o && setCreateDialogListingId(null)}
+                    onCreate={handleCreate}
                 />
             )}
 

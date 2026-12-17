@@ -17,6 +17,7 @@ import { type GalleryImage, ImageLightbox } from '../../components/ImageLightbox
 import InventoryDialog from '../../components/InventoryDialog';
 import { PhotoGallery } from '../../components/PhotoGallery';
 import { PriceAdvice } from '../../components/PriceAdvice';
+import { ShortNameSuggestion } from '../../components/ShortNameSuggestion';
 import { StateView } from '../../components/StateView';
 import { EtsyStatusTag, StatusTag } from '../../components/StatusTag';
 import { Button } from '../../components/ui/button';
@@ -206,6 +207,8 @@ const ViewDesign = () => {
                                 {canMake && <span data-testid="can-make">{canMake}</span>}
                             </p>
                         </div>
+
+                        <ShortNameSuggestion design={design} />
 
                         {showEtsyBlock && (
                             <section

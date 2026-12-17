@@ -115,6 +115,43 @@ describe('EtsyReconcileService.createDesignFromListing', () => {
         });
     });
 
+    it('names the design with the first clause of the listing title and keeps the full title on the listing copy', async () => {
+        mockEtsyClient.getListingDetail.mockResolvedValue({
+            title: 'Silver Hoop Earrings - Handmade Gift, Boho',
+            description: 'A lovely ring.',
+            price: 25,
+            imageUrls: [],
+            tags: ['hoops'],
+        });
+
+        await makeService().createDesignFromListing(555, 'user-1');
+
+        const inserted = mockDesignRepo.insert.mock.calls[0]![0] as Design;
+        expect(inserted.name).toBe('Silver Hoop Earrings');
+        expect(inserted.shortNameReviewed).toBe(true);
+        expect(inserted.etsyListing).toEqual({
+            title: 'Silver Hoop Earrings - Handmade Gift, Boho',
+            description: 'A lovely ring.',
+            tags: ['hoops'],
+        });
+    });
+
+    it('uses the name the seller edited instead of the proposal', async () => {
+        mockEtsyClient.getListingDetail.mockResolvedValue({
+            title: 'Silver Hoop Earrings, Handmade',
+            description: 'd',
+            price: 25,
+            imageUrls: [],
+            tags: [],
+        });
+
+        await makeService().createDesignFromListing(555, 'user-1', '  Big Silver Hoops ');
+
+        const inserted = mockDesignRepo.insert.mock.calls[0]![0] as Design;
+        expect(inserted.name).toBe('Big Silver Hoops');
+        expect(inserted.etsyListing?.title).toBe('Silver Hoop Earrings, Handmade');
+    });
+
     it('preserves new lines from the listing description as HTML paragraphs/breaks', async () => {
         mockEtsyClient.getListingDetail.mockResolvedValue({
             title: 'Silver Ring',

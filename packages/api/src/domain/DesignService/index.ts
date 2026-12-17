@@ -274,6 +274,22 @@ export class DesignService {
         return updated;
     }
 
+    // Settles the one-time short-name suggestion: a name renames the design, none keeps the current name.
+    async reviewShortName(id: string, userId: string, name?: string): Promise<Design> {
+        const existing = await this.getDesign(id, userId);
+        const trimmed = name?.trim();
+
+        if (name !== undefined && !trimmed) {
+            throw Object.assign(new Error('Please enter the design name'), { status: 400 });
+        }
+
+        const updated: Design = { ...existing, ...(trimmed ? { name: trimmed } : {}), shortNameReviewed: true };
+
+        await this.designRepo.update(id, updated);
+
+        return updated;
+    }
+
     async produceDesigns(designId: string, quantity: number, userId: string, variantId?: string): Promise<Design> {
         const design = await this.designRepo.getByIdAndUserId(designId, userId);
 

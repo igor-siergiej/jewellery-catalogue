@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 import { MOCK_TOKEN_LISTINGS_RECONCILE } from './mocks/auth';
-import { apiCreateDesign } from './utils/api-helpers';
+import { apiCreateDesign, apiGetDesigns } from './utils/api-helpers';
 
 const TOKEN = MOCK_TOKEN_LISTINGS_RECONCILE;
 
@@ -40,11 +40,11 @@ async function mockShop(page: Page, listings: Listing[]) {
     await page.route('**/api/etsy/listings', (route) => route.fulfill({ json: listings }));
     await page.route('**/api/etsy/sales/unmatched', (route) => route.fulfill({ json: [] }));
     await page.route('**/api/etsy/reconcile/create', async (route) => {
-        const { listingId } = route.request().postDataJSON();
+        const { listingId, name } = route.request().postDataJSON();
         const target = listings.find((l) => l.listingId === listingId);
 
         if (!target) return route.fulfill({ status: 404, json: {} });
-        const design = await apiCreateDesign(TOKEN, { name: target.title, price: target.price });
+        const design = await apiCreateDesign(TOKEN, { name, price: target.price });
         target.linkedDesignId = design.id;
 
         return route.fulfill({ json: { designId: design.id } });
@@ -62,6 +62,23 @@ async function mockShop(page: Page, listings: Listing[]) {
     return { linkRequests };
 }
 
+/** Links the design to an Etsy listing titled `title`, with Etsy itself stood in for by route mocks. */
+async function mockLinkedShop(page: Page, designId: string, title: string) {
+    const listingId = 777;
+
+    const res = await fetch(`${process.env.E2E_API_SERVICE_URL || 'http://localhost:3001'}/api/designs/${designId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({ etsy: { listingId, state: 'active', lastPushedAt: null } }),
+    });
+
+    if (!res.ok) throw new Error(`link design failed: ${await res.text()}`);
+    await mockShop(page, [listing(listingId, title, designId)]);
+    await page.route('**/api/designs/*/etsy-status', async (route) =>
+        route.fulfill({ json: (await apiGetDesigns(TOKEN)).find((d) => d.id === designId) })
+    );
+}
+
 test.describe.serial('Listings reconcile', () => {
     test('creating a design from a listing opens the new design and links the row', async ({
         authenticatedPage: page,
@@ -73,6 +90,10 @@ test.describe.serial('Listings reconcile', () => {
         await expect(row).toContainText('£20.00');
         await row.getByRole('button', { name: 'More actions for Moonstone Ring' }).click();
         await page.getByRole('menuitem', { name: 'Create design' }).click();
+        await page
+            .getByRole('dialog', { name: 'Create design from listing' })
+            .getByRole('button', { name: 'Create design' })
+            .click();
 
         await expect(page).toHaveURL(/\/designs\/[a-z0-9]+$/);
         await expect(page.getByRole('heading', { level: 1, name: 'Moonstone Ring' })).toBeVisible();
@@ -82,6 +103,62 @@ test.describe.serial('Listings reconcile', () => {
         await expect(linkedRow.getByRole('link', { name: 'Moonstone Ring' })).toBeVisible();
         await expect(linkedRow.getByText('Not linked')).toHaveCount(0);
         await expect(linkedRow.getByRole('button', { name: /More actions/ })).toHaveCount(0);
+    });
+
+    test('creating a design from a listing proposes a short name she can edit', async ({ authenticatedPage: page }) => {
+        await mockShop(page, [listing(12, 'Opal Hoop Earrings, Handmade Gift for Her - Boho')]);
+        await page.goto('/listings');
+
+        await page
+            .getByRole('row', { name: /Opal Hoop Earrings/ })
+            .getByRole('button', { name: /More actions for/ })
+            .click();
+        await page.getByRole('menuitem', { name: 'Create design' }).click();
+
+        const dialog = page.getByRole('dialog', { name: 'Create design from listing' });
+        const nameInput = dialog.getByLabel('Design name');
+        await expect(nameInput).toHaveValue('Opal Hoop Earrings');
+        await nameInput.fill('Opal Hoops');
+        await dialog.getByRole('button', { name: 'Create design' }).click();
+
+        await expect(page.getByRole('heading', { level: 1, name: 'Opal Hoops' })).toBeVisible();
+    });
+
+    test('a design named after its Etsy title gets a one-time short name suggestion', async ({
+        authenticatedPage: page,
+    }) => {
+        const title = 'Garnet Stud Earrings - Handmade Gift';
+        const design = await apiCreateDesign(TOKEN, { name: title });
+        await mockLinkedShop(page, design.id, title);
+        await page.goto(`/designs/${design.id}`);
+
+        const suggestion = page.getByRole('region', { name: 'Short name suggestion' });
+        await expect(suggestion).toContainText('Garnet Stud Earrings');
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+
+        await suggestion.getByRole('button', { name: 'Use short name' }).click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Garnet Stud Earrings' })).toBeVisible();
+        await expect(suggestion).toBeHidden();
+
+        await page.reload();
+        await expect(page.getByRole('region', { name: 'Short name suggestion' })).toHaveCount(0);
+    });
+
+    test('keeping the full name settles the suggestion for good', async ({ authenticatedPage: page }) => {
+        const title = 'Jade Ring - Handmade Gift';
+        const design = await apiCreateDesign(TOKEN, { name: title });
+        await mockLinkedShop(page, design.id, title);
+        await page.goto(`/designs/${design.id}`);
+
+        await page
+            .getByRole('region', { name: 'Short name suggestion' })
+            .getByRole('button', { name: 'Keep full name' })
+            .click();
+        await expect(page.getByRole('region', { name: 'Short name suggestion' })).toHaveCount(0);
+
+        await page.reload();
+        await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+        await expect(page.getByRole('region', { name: 'Short name suggestion' })).toHaveCount(0);
     });
 
     test('linking an existing design only offers unlinked designs', async ({ authenticatedPage: page }) => {

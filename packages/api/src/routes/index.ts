@@ -4,7 +4,15 @@ import { bodyLimit } from 'hono/body-limit';
 import { config } from '../config';
 import { dependencyContainer } from '../dependencies';
 import { DependencyToken } from '../dependencies/types';
-import { addDesign, deleteDesign, editDesignProperties, getDesign, getDesigns, updateDesign } from '../handlers/Design';
+import {
+    addDesign,
+    deleteDesign,
+    editDesignProperties,
+    getDesign,
+    getDesigns,
+    reviewDesignShortName,
+    updateDesign,
+} from '../handlers/Design';
 import { suggestDesignPrice } from '../handlers/DesignSuggestion';
 import { createDraft, deleteDraft, getDraft, getDrafts, updateDraft, uploadDraftImage } from '../handlers/Draft';
 import {
@@ -117,6 +125,7 @@ export const createRoutes = (): Hono<Env> => {
     app.get('/api/designs/:id', authenticate, getDesign);
     app.put('/api/designs/:id', authenticate, updateDesign);
     app.patch('/api/designs/:id', authenticate, editDesignProperties);
+    app.post('/api/designs/:id/short-name', authenticate, reviewDesignShortName);
     app.delete('/api/designs/:id', authenticate, deleteDesign);
 
     app.get('/api/materials', authenticate, getMaterials);
