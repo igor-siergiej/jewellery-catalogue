@@ -1,3 +1,10 @@
+# [1.98.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.97.0...v1.98.0) (2026-12-17)
+
+
+### Features
+
+* **stock:** lead the Stock page with materials running low for sellers who make to order ([#218](https://github.com/igor-siergiej/jewellery-catalogue/issues/218)) ([8168815](https://github.com/igor-siergiej/jewellery-catalogue/commit/81688156e4b2108bd63dc05081206d94d77b838a))
+
 # [1.97.0](https://github.com/igor-siergiej/jewellery-catalogue/compare/v1.96.0...v1.97.0) (2026-12-17)
 
 
