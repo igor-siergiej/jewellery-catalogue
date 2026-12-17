@@ -1,6 +1,6 @@
 import { useAuth } from '@imapps/web-utils';
 import type { Goal } from '@jewellery-catalogue/types';
-import { Heart, Pencil, RefreshCw } from 'lucide-react';
+import { CircleCheck, Heart, Pencil, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 
 import { Progress } from '@/components/ui/progress';
@@ -22,7 +22,10 @@ const GoalProgress: React.FC<{
     const { accessToken, login, logout } = useAuth();
     const { dispatch } = useAlert();
     const [syncing, setSyncing] = useState(false);
+    const achieved = goal.targetValue > 0 && goal.currentValue >= goal.targetValue;
     const percent = goal.targetValue > 0 ? Math.min(100, (goal.currentValue / goal.targetValue) * 100) : 0;
+    // Goals that passed their target before the API recorded a date fall back to their last update.
+    const achievedOn = new Date(goal.achievedAt ?? goal.updatedAt).toLocaleDateString();
     const sourceLabel = goal.source === 'manual' ? null : GOAL_SOURCE_LABELS[goal.source];
 
     const handleSync = async () => {
@@ -107,6 +110,12 @@ const GoalProgress: React.FC<{
                 aria-label={`${goal.title} progress`}
                 className="bg-secondary [&>div]:bg-foreground"
             />
+            {achieved && (
+                <p className="mt-2 flex items-center gap-1 text-xs font-medium">
+                    <CircleCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    Achieved {achievedOn}
+                </p>
+            )}
             {goal.targetDate && (
                 <p className="mt-2 text-xs text-muted-foreground">
                     Target: {new Date(goal.targetDate).toLocaleDateString()}
