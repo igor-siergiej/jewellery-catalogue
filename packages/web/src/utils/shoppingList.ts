@@ -1,7 +1,7 @@
-import { type Material, MaterialType } from '@jewellery-catalogue/types';
+import type { Material } from '@jewellery-catalogue/types';
 import { useSyncExternalStore } from 'react';
 
-import { packSizeOf, stockOf } from './materialAnalytics';
+import { packSizeOf, stockOf, stockUnitOf } from './materialAnalytics';
 
 const STORAGE_KEY = 'jewellery-catalogue.shopping-list';
 
@@ -84,9 +84,6 @@ export const useShoppingList = () => ({
     removeMaterial,
     setPacks,
 });
-
-const stockUnitOf = (material: Material): 'm' | 'pcs' =>
-    material.type === MaterialType.BEAD || material.type === MaterialType.EAR_HOOK ? 'pcs' : 'm';
 
 /** The entries whose material still exists, with what the shopping list shows for each. */
 export const toLines = (entries: ShoppingListEntry[], materials: Material[]): ShoppingListLine[] => {

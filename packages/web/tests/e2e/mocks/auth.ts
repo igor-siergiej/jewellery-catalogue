@@ -84,6 +84,7 @@ export const MOCK_TOKEN_ANALYTICS_CAPTURE = makeMockToken('68c6f0f5b97c946129015
 export const MOCK_TOKEN_ANALYTICS_DESIGN_SAVE = makeMockToken('68c6f0f5b97c946129015175'); // analytics-events.spec (design create and edit)
 export const MOCK_TOKEN_ANALYTICS_ETSY_PUSH = makeMockToken('68c6f0f5b97c946129015176'); // analytics-events.spec (failed Etsy push)
 export const MOCK_TOKEN_COPY_HYGIENE = makeMockToken('68c6f0f5b97c946129015173'); // copy-hygiene.spec
+export const MOCK_TOKEN_HOME_MAKE_TO_ORDER = makeMockToken('68c6f0f5b97c946129015196'); // home-make-to-order.spec
 export const MOCK_TOKEN_RICH_TEXT = makeMockToken('68c6f0f5b97c9461290151a0'); // rich-text-description.spec
 
 export const MOCK_USER = { id: '68c6f0f5b97c946129015116', username: 'testuser' };

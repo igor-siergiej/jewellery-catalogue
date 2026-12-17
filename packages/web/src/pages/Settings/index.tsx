@@ -699,7 +699,7 @@ const Settings = () => {
                 </div>
             </form>
 
-            <FormSection title="Stock" description="How the Stock page treats the designs you sell.">
+            <FormSection title="Stock" description="How the Stock page treats the pieces you sell.">
                 <div className="flex items-start gap-3">
                     <Checkbox
                         id="make-to-order"
@@ -709,9 +709,10 @@ const Settings = () => {
                         className="mt-0.5"
                     />
                     <div className="space-y-1">
-                        <Label htmlFor="make-to-order">I make everything to order</Label>
+                        <Label htmlFor="make-to-order">I make pieces to order</Label>
                         <p className="text-sm text-muted-foreground">
-                            Stock then watches your materials, so every material needs a low-stock alert.
+                            The Stock page then leads with the materials running low instead of finished-stock counts,
+                            so every material needs a low-stock alert.
                         </p>
                         {makeToOrderError && (
                             <p role="alert" className="text-sm text-destructive">
