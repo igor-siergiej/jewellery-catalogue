@@ -9,9 +9,7 @@ import { ResponsiveDialog } from '@/components/ResponsiveDialog';
 import { StateView } from '@/components/StateView';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useAlert } from '@/context/Alert';
-import { AlertStoreActions } from '@/context/Alert/types';
-import { useEtsyReconcile } from '@/hooks/useEtsyReconcile';
+import { useLinkListing } from '@/hooks/useLinkListing';
 
 interface LinkDesignDialogProps {
     listingId: number;
@@ -22,8 +20,7 @@ interface LinkDesignDialogProps {
 
 export const LinkDesignDialog: React.FC<LinkDesignDialogProps> = ({ listingId, open, onOpenChange, onLinked }) => {
     const { accessToken, login, logout } = useAuth();
-    const { linkToDesign, isLinking } = useEtsyReconcile();
-    const { dispatch } = useAlert();
+    const { link, isLinking } = useLinkListing();
     const [search, setSearch] = useState('');
 
     const {
@@ -40,19 +37,7 @@ export const LinkDesignDialog: React.FC<LinkDesignDialogProps> = ({ listingId, o
     const matching = term ? unlinked.filter((d) => d.name.toLowerCase().includes(term)) : unlinked;
 
     const handleLink = async (designId: string) => {
-        const { variantWarnings } = await linkToDesign({ listingId, designId });
-
-        if (variantWarnings?.length) {
-            dispatch({
-                type: AlertStoreActions.SHOW_ALERT,
-                payload: {
-                    title: 'Linked, but sales may not match a variant',
-                    message: variantWarnings.join(' '),
-                    severity: 'warning',
-                    variant: 'standard',
-                },
-            });
-        }
+        await link(listingId, designId);
 
         onLinked();
         onOpenChange(false);

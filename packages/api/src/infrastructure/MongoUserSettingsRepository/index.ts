@@ -19,4 +19,16 @@ export class MongoUserSettingsRepository extends MongoRepository<UserSettings> i
             upsert: true,
         });
     }
+
+    async addIgnoredEtsyListing(userId: string, listingId: number): Promise<void> {
+        await this.collection().updateOne(
+            { userId },
+            { $addToSet: { ignoredEtsyListingIds: listingId } },
+            { upsert: true }
+        );
+    }
+
+    async removeIgnoredEtsyListing(userId: string, listingId: number): Promise<void> {
+        await this.collection().updateOne({ userId }, { $pull: { ignoredEtsyListingIds: listingId } });
+    }
 }

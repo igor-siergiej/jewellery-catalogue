@@ -48,7 +48,13 @@ import {
 import { getProducible } from '../handlers/ProductionPlan';
 import { getSalesReport } from '../handlers/Sales';
 import { addTask, deleteTask, getTasks, updateTask } from '../handlers/Task';
-import { getUserSettings, recalculatePrices, updateUserSettings } from '../handlers/UserSettings';
+import {
+    getUserSettings,
+    ignoreEtsyListing,
+    recalculatePrices,
+    unignoreEtsyListing,
+    updateUserSettings,
+} from '../handlers/UserSettings';
 import { DEFAULT_LLM_MODEL } from '../infrastructure/OpenRouterVisionClient';
 import { createAiUsageMiddleware } from '../middleware/aiUsage';
 import { authenticate, authenticateImageRequest } from '../middleware/auth';
@@ -87,6 +93,8 @@ export const createRoutes = (): Hono<Env> => {
 
     app.get('/api/user-settings', authenticate, getUserSettings);
     app.put('/api/user-settings', authenticate, updateUserSettings);
+    app.put('/api/user-settings/ignored-etsy-listings/:listingId', authenticate, ignoreEtsyListing);
+    app.delete('/api/user-settings/ignored-etsy-listings/:listingId', authenticate, unignoreEtsyListing);
 
     app.get('/api/etsy/oauth/start', authenticate, startEtsyOAuth);
     app.get('/api/etsy/oauth/callback', etsyOAuthCallback);

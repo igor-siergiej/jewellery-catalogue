@@ -23,6 +23,7 @@ export class UserSettingsService {
             etsyTaxonomyMap: {},
             etsyShippingProfileId: null,
             makeToOrder: false,
+            ignoredEtsyListingIds: [],
         };
 
         // Documents saved before the single pricing model carry markupMultiplier and hourlyRate; they are dropped.
@@ -46,13 +47,34 @@ export class UserSettingsService {
             makeToOrder?: boolean;
         }
     ): Promise<UserSettings> {
-        // The Settings form does not send makeToOrder, so a save without it keeps the stored choice.
+        // The Settings form does not send makeToOrder or the ignored listings, so a save keeps what is stored.
         const { makeToOrder: requested, ...rest } = updates;
-        const makeToOrder = requested ?? (await this.settingsRepo.getByUserId(userId))?.makeToOrder;
-        const settings: UserSettings = { userId, ...rest, ...(makeToOrder === undefined ? {} : { makeToOrder }) };
+        const stored = await this.settingsRepo.getByUserId(userId);
+        const makeToOrder = requested ?? stored?.makeToOrder;
+        const ignoredEtsyListingIds = stored?.ignoredEtsyListingIds;
+
+        const settings: UserSettings = {
+            userId,
+            ...rest,
+            ...(makeToOrder === undefined ? {} : { makeToOrder }),
+            ...(ignoredEtsyListingIds === undefined ? {} : { ignoredEtsyListingIds }),
+        };
+
         await this.settingsRepo.upsert(settings);
 
         return settings;
+    }
+
+    async ignoreEtsyListing(userId: string, listingId: number): Promise<UserSettings> {
+        await this.settingsRepo.addIgnoredEtsyListing(userId, listingId);
+
+        return this.get(userId);
+    }
+
+    async unignoreEtsyListing(userId: string, listingId: number): Promise<UserSettings> {
+        await this.settingsRepo.removeIgnoredEtsyListing(userId, listingId);
+
+        return this.get(userId);
     }
 
     // Only the suggested price is recomputed: a selling price is the seller's (or Etsy's) and is never written here.

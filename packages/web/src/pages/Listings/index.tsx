@@ -1,4 +1,5 @@
 import { useAuth } from '@imapps/web-utils';
+import type { Design } from '@jewellery-catalogue/types';
 import { useQuery } from '@tanstack/react-query';
 import Fuse from 'fuse.js';
 import { useMemo, useState } from 'react';
@@ -10,16 +11,21 @@ import { EtsyReconnectPrompt } from '../../components/EtsyReconnectPrompt';
 import { LinkDesignDialog } from '../../components/LinkDesignDialog';
 import { ListingCopyRefresh } from '../../components/ListingCopyRefresh';
 import { ListingsLedger } from '../../components/ListingsLedger';
+import { NeedsLinkingPanel } from '../../components/NeedsLinkingPanel';
 import { StateView } from '../../components/StateView';
 import { Button } from '../../components/ui/button';
-import { UnmatchedEtsySales } from '../../components/UnmatchedEtsySales';
 import { SETTINGS_PAGE, VIEW_DESIGN_PAGE } from '../../constants/routes';
+import { useAlert } from '../../context/Alert';
+import { AlertStoreActions } from '../../context/Alert/types';
 import { useSearch } from '../../context/SearchContext';
 import { useEtsyConnection } from '../../hooks/useEtsyConnection';
 import { useEtsyListings } from '../../hooks/useEtsyListings';
 import { useEtsyReconcile } from '../../hooks/useEtsyReconcile';
+import { useLinkListing } from '../../hooks/useLinkListing';
 import { useSearchAnalytics } from '../../hooks/useSearchAnalytics';
 import { useUnmatchedEtsySales } from '../../hooks/useUnmatchedEtsySales';
+import { useUserSettings } from '../../hooks/useUserSettings';
+import { buildNeedsLinkingRows, type NeedsLinkingRow } from '../../lib/needsLinking';
 import { pluralise } from '../../lib/utils';
 import { EVENTS, track } from '../../utils/analytics';
 
@@ -30,6 +36,9 @@ const Listings = () => {
     const { sales: unmatchedSales } = useUnmatchedEtsySales(etsyConnected);
     const navigate = useNavigate();
     const { createFromListing, isCreating } = useEtsyReconcile();
+    const { link: linkListing, isLinking } = useLinkListing();
+    const { ignoredEtsyListingIds, setEtsyListingIgnored, isSettingIgnored } = useUserSettings();
+    const { dispatch } = useAlert();
     const [linkDialogListingId, setLinkDialogListingId] = useState<number | null>(null);
     const [createDialogListingId, setCreateDialogListingId] = useState<number | null>(null);
     const { searchQuery } = useSearch();
@@ -59,6 +68,40 @@ const Listings = () => {
         const { designId } = await createFromListing({ listingId, name });
         setCreateDialogListingId(null);
         navigate(VIEW_DESIGN_PAGE.getRoute(designId), { state: { from: 'listing' } });
+    };
+
+    const needsLinkingRows = useMemo(() => buildNeedsLinkingRows(unmatchedSales, listings), [unmatchedSales, listings]);
+
+    const showError = (title: string, error: unknown) =>
+        dispatch({
+            type: AlertStoreActions.SHOW_ALERT,
+            payload: {
+                title,
+                message: `Details: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                severity: 'error',
+                variant: 'standard',
+            },
+        });
+
+    const handleLinkSuggested = async (row: NeedsLinkingRow, design: Design) => {
+        try {
+            await linkListing(row.listingId, design.id);
+        } catch (error) {
+            showError(`Couldn't link ${row.title}`, error);
+        }
+    };
+
+    const handleSetIgnored = async (row: NeedsLinkingRow, ignored: boolean) => {
+        try {
+            await setEtsyListingIgnored({ listingId: row.listingId, ignored });
+            track(EVENTS.etsyListingIgnoreChanged, {
+                etsyListingId: row.listingId,
+                listingTitle: row.title,
+                ignored,
+            });
+        } catch (error) {
+            showError(`Couldn't ${ignored ? 'ignore' : 'unignore'} ${row.title}`, error);
+        }
     };
 
     const handleLink = (listingId: number) => {
@@ -128,7 +171,17 @@ const Listings = () => {
                 </p>
             </div>
 
-            <UnmatchedEtsySales sales={unmatchedSales} />
+            <NeedsLinkingPanel
+                rows={needsLinkingRows}
+                ignoredListingIds={ignoredEtsyListingIds}
+                designs={designs}
+                busy={isLinking || isCreating || isSettingIgnored}
+                onLinkSuggested={handleLinkSuggested}
+                onLinkOther={handleLink}
+                onCreate={setCreateDialogListingId}
+                onIgnore={(row) => handleSetIgnored(row, true)}
+                onUnignore={(row) => handleSetIgnored(row, false)}
+            />
 
             <ListingCopyRefresh listings={listings.filter((l) => l.linkedDesignId !== null)} />
 

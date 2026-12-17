@@ -64,3 +64,22 @@ export const makeRecalculatePricesRequest = (
         onTokenRefresh,
         onTokenClear
     );
+
+export const makeSetEtsyListingIgnoredRequest = (
+    listingId: number,
+    ignored: boolean,
+    getAccessToken: () => string,
+    onTokenRefresh: (newToken: string) => void,
+    onTokenClear: () => void
+) =>
+    makeRequestWithAutoRefresh<UserSettings>(
+        {
+            pathname: `${USER_SETTINGS_ENDPOINT}/ignored-etsy-listings/${listingId}`,
+            method: ignored ? MethodType.PUT : MethodType.DELETE,
+            operationString: ignored ? 'ignore etsy listing' : 'stop ignoring etsy listing',
+            accessToken: '',
+        },
+        getAccessToken,
+        onTokenRefresh,
+        onTokenClear
+    );

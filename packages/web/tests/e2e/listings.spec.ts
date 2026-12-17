@@ -165,10 +165,9 @@ test.describe('Etsy listings that fail to load', () => {
     });
 });
 
-test.describe('Unmatched Etsy sales', () => {
+test.describe('Needs linking', () => {
     const SALE = {
         userId: 'u',
-        listingId: 9,
         receiptId: 1,
         quantity: 2,
         price: 15,
@@ -176,47 +175,66 @@ test.describe('Unmatched Etsy sales', () => {
         status: 'unmatched',
     };
 
-    test('lists sales that could not be matched, linking to the design when one is known', async ({
+    const mockUnmatchedSales = (page: Page, sales: unknown[]) =>
+        page.route('**/api/etsy/sales/unmatched', (route) =>
+            route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(sales) })
+        );
+
+    test('lists one row per listing with its sales, busiest first, and keeps the view design path for a missing option', async ({
         authenticatedPage: page,
     }) => {
         await mockConnectedListings(page);
-        await page.route('**/api/etsy/sales/unmatched', (route) =>
-            route.fulfill({
-                status: 200,
-                contentType: 'application/json',
-                body: JSON.stringify([
-                    { ...SALE, transactionId: 1, title: 'Mystery Ring', designId: null, variantId: null },
-                    {
-                        ...SALE,
-                        transactionId: 2,
-                        title: 'Opal Pendant',
-                        designId: 'design-42',
-                        variantId: null,
-                        variationLabel: 'Stone: Ruby',
-                    },
-                ]),
-            })
-        );
+        await mockUnmatchedSales(page, [
+            { ...SALE, transactionId: 1, listingId: 9, title: 'Mystery Ring', designId: null, variantId: null },
+            {
+                ...SALE,
+                transactionId: 2,
+                listingId: 10,
+                title: 'Opal Pendant',
+                designId: 'design-42',
+                variantId: null,
+                variationLabel: 'Stone: Ruby',
+            },
+            {
+                ...SALE,
+                transactionId: 3,
+                listingId: 9,
+                title: 'Mystery Ring',
+                price: 10,
+                quantity: 1,
+                soldAt: Date.UTC(2026, 9, 5),
+                designId: null,
+                variantId: null,
+            },
+        ]);
 
         await page.goto('/listings');
 
-        const section = page.getByTestId('unmatched-etsy-sales');
-        await expect(section).toBeVisible();
-        await expect(section.getByText('Mystery Ring')).toBeVisible();
-        await expect(section.getByText('No linked design')).toBeVisible();
-        await expect(section.getByText(/Stone: Ruby/)).toBeVisible();
-        await expect(section.getByRole('link', { name: /view design/i })).toHaveAttribute('href', /design-42/);
+        const section = page.getByTestId('needs-linking');
+        await expect(section.getByRole('heading', { name: 'Needs linking' })).toBeVisible();
+        await expect(page.getByText('Unmatched Etsy sales')).toHaveCount(0);
+        await expect(page.getByTestId('needs-linking-totals')).toHaveText('2 listings, 3 sales');
+
+        const rows = section.getByRole('listitem');
+        await expect(rows).toHaveCount(2);
+        await expect(rows.nth(0)).toContainText('Mystery Ring');
+        await expect(rows.nth(0)).toContainText('2 sales · £40.00 · last sale 5 Oct 2026');
+        await expect(rows.nth(0).getByRole('button', { name: 'Link to another design' })).toBeVisible();
+        await expect(rows.nth(0).getByRole('button', { name: 'Create design from listing' })).toHaveCount(0);
+
+        await expect(rows.nth(1)).toContainText('Opal Pendant');
+        await expect(rows.nth(1)).toContainText('Option not on the design: Stone: Ruby');
+        await expect(rows.nth(1).getByRole('link', { name: /view design/i })).toHaveAttribute('href', /design-42/);
+        await expect(rows.nth(1).getByRole('button', { name: 'Ignore' })).toHaveCount(0);
     });
 
     test('hides the section when every sale was matched', async ({ authenticatedPage: page }) => {
         await mockConnectedListings(page);
-        await page.route('**/api/etsy/sales/unmatched', (route) =>
-            route.fulfill({ status: 200, contentType: 'application/json', body: '[]' })
-        );
+        await mockUnmatchedSales(page, []);
 
         await page.goto('/listings');
 
         await expect(page.getByText('Silver Moon Pendant Necklace').first()).toBeVisible();
-        await expect(page.getByTestId('unmatched-etsy-sales')).toHaveCount(0);
+        await expect(page.getByTestId('needs-linking')).toHaveCount(0);
     });
 });
