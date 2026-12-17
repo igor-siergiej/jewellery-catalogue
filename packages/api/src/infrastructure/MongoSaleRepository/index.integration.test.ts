@@ -201,4 +201,35 @@ describe.if(RUN)('MongoDesignRepository.applyEtsySale (integration)', () => {
 
         expect(await apply()).toBe('design_not_found');
     });
+
+    describe('make-to-order', () => {
+        it('records the transaction once and leaves finished stock alone', async () => {
+            await designs.insert(makeDesign({ totalQuantity: 3 }));
+
+            expect(await apply({ makeToOrder: true })).toBe('applied');
+            expect(await apply({ makeToOrder: true })).toBe('already_applied');
+
+            const design = await designs.getByIdAndUserId('design-1', 'user-1');
+            expect(design?.totalQuantity).toBe(3);
+            expect(design?.etsySaleIds).toEqual([21]);
+        });
+
+        it('leaves variant stock alone and still reports design_not_found for a deleted variant', async () => {
+            await designs.insert(
+                makeDesign({
+                    totalQuantity: 2,
+                    variants: [
+                        { id: 'v-1', optionIds: [], name: 'A', totalQuantity: 2, totalMaterialCosts: 1, price: 1 },
+                    ],
+                })
+            );
+
+            expect(await apply({ makeToOrder: true, variantId: 'v-gone' })).toBe('design_not_found');
+            expect(await apply({ makeToOrder: true, variantId: 'v-1' })).toBe('applied');
+
+            const design = await designs.getByIdAndUserId('design-1', 'user-1');
+            expect(design?.variants?.[0].totalQuantity).toBe(2);
+            expect(design?.totalQuantity).toBe(2);
+        });
+    });
 });

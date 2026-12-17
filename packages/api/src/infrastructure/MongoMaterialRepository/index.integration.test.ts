@@ -72,6 +72,32 @@ describe.if(RUN)('MongoMaterialRepository (integration)', () => {
         });
     });
 
+    describe('deductStock', () => {
+        it('takes the amount off the field and returns the material as it was before', async () => {
+            await repo.insert({ ...makeWire('m1', 'user-1'), totalLength: 2 });
+
+            const before = await repo.deductStock('m1', 'user-1', 'totalLength', 0.5);
+
+            expect((before as Wire).totalLength).toBe(2);
+            expect(((await repo.getByIdAndUserId('m1', 'user-1')) as Wire).totalLength).toBe(1.5);
+        });
+
+        it('never goes below zero', async () => {
+            await repo.insert({ ...makeWire('m1', 'user-1'), totalLength: 0.2 });
+
+            await repo.deductStock('m1', 'user-1', 'totalLength', 1);
+
+            expect(((await repo.getByIdAndUserId('m1', 'user-1')) as Wire).totalLength).toBe(0);
+        });
+
+        it("leaves another user's material alone", async () => {
+            await repo.insert(makeWire('m1', 'user-2'));
+
+            expect(await repo.deductStock('m1', 'user-1', 'totalLength', 1)).toBeNull();
+            expect(((await repo.getByIdAndUserId('m1', 'user-2')) as Wire).totalLength).toBe(1000);
+        });
+    });
+
     describe('getByIdAndUserId', () => {
         it('returns material when id and userId both match', async () => {
             await repo.insert(makeWire('m1', 'user-1'));

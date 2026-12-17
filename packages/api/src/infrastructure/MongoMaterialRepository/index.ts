@@ -2,7 +2,7 @@ import type { MongoDbConnection } from '@imapps/api-utils';
 import type { Material } from '@jewellery-catalogue/types';
 
 import { CollectionNames, type Collections } from '../../dependencies/types';
-import type { MaterialRepository } from '../../domain/MaterialRepository';
+import type { MaterialRepository, StockField } from '../../domain/MaterialRepository';
 import { MongoRepository } from '../MongoRepository';
 
 export class MongoMaterialRepository extends MongoRepository<Material> implements MaterialRepository {
@@ -22,5 +22,13 @@ export class MongoMaterialRepository extends MongoRepository<Material> implement
 
     async getByIdAndUserId(id: string, userId: string): Promise<Material | null> {
         return this.collection().findOne({ id, userId }, { projection: { _id: 0 } });
+    }
+
+    async deductStock(id: string, userId: string, field: StockField, amount: number): Promise<Material | null> {
+        return this.collection().findOneAndUpdate(
+            { id, userId },
+            [{ $set: { [field]: { $max: [0, { $subtract: [{ $ifNull: [`$${field}`, 0] }, amount] }] } } }],
+            { returnDocument: 'before', projection: { _id: 0 } }
+        );
     }
 }

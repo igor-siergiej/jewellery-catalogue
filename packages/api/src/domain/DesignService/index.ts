@@ -11,6 +11,7 @@ import type {
 } from '@jewellery-catalogue/types';
 import { MaterialType } from '@jewellery-catalogue/types';
 
+import { resolveVariantMaterials } from '../../utils/design-materials';
 import { requiredStockAmount, stockOnHand } from '../../utils/material-conversion';
 import type { DesignRepository } from '../DesignRepository';
 import type { IdGenerator } from '../IdGenerator';
@@ -414,23 +415,6 @@ export class DesignService {
         await this.designRepo.delete(id);
         this.logger?.info('design.deleted', { event: 'design.deleted', entityId: id, userId });
     }
-}
-
-function resolveVariantMaterials(variant: DesignVariant, groups: VariationGroup[]): RequiredMaterial[] {
-    const materials: RequiredMaterial[] = [];
-
-    for (const optionId of variant.optionIds) {
-        for (const group of groups) {
-            const option = group.options.find((o) => o.id === optionId);
-
-            if (option) {
-                materials.push(option.material);
-                break;
-            }
-        }
-    }
-
-    return materials;
 }
 
 function mergeVariants(existing: DesignVariant[], incoming: DesignVariant[]): DesignVariant[] {

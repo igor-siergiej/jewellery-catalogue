@@ -52,7 +52,7 @@ export class MongoDesignRepository extends MongoRepository<Design> implements De
     }
 
     async applyEtsySale(args: ApplyEtsySaleArgs): Promise<ApplyEtsySaleResult> {
-        const { designId, userId, variantId, transactionId, quantity } = args;
+        const { designId, userId, variantId, transactionId, quantity, makeToOrder } = args;
         const decrement = (field: string) => ({ $max: [0, { $subtract: [{ $ifNull: [field, 0] }, quantity] }] });
 
         const recordSale = {
@@ -60,30 +60,38 @@ export class MongoDesignRepository extends MongoRepository<Design> implements De
         };
 
         // One single-document update both deducts stock and records the transaction id, so a
-        // retry after a crash can never deduct the same sale twice.
-        const pipeline = variantId
-            ? [
-                  {
-                      $set: {
-                          ...recordSale,
-                          variants: {
-                              $map: {
-                                  input: '$variants',
-                                  as: 'v',
-                                  in: {
-                                      $cond: [
-                                          { $eq: ['$$v.id', variantId] },
-                                          { $mergeObjects: ['$$v', { totalQuantity: decrement('$$v.totalQuantity') }] },
-                                          '$$v',
-                                      ],
-                                  },
-                              },
-                          },
-                      },
-                  },
-                  { $set: { totalQuantity: { $sum: '$variants.totalQuantity' } } },
-              ]
-            : [{ $set: { ...recordSale, totalQuantity: decrement('$totalQuantity') } }];
+        // retry after a crash can never deduct the same sale twice. A make-to-order sale only
+        // records the id: finished stock is untouched and the caller deducts materials once.
+        const pipeline = makeToOrder
+            ? [{ $set: recordSale }]
+            : variantId
+              ? [
+                    {
+                        $set: {
+                            ...recordSale,
+                            variants: {
+                                $map: {
+                                    input: '$variants',
+                                    as: 'v',
+                                    in: {
+                                        $cond: [
+                                            { $eq: ['$$v.id', variantId] },
+                                            {
+                                                $mergeObjects: [
+                                                    '$$v',
+                                                    { totalQuantity: decrement('$$v.totalQuantity') },
+                                                ],
+                                            },
+                                            '$$v',
+                                        ],
+                                    },
+                                },
+                            },
+                        },
+                    },
+                    { $set: { totalQuantity: { $sum: '$variants.totalQuantity' } } },
+                ]
+              : [{ $set: { ...recordSale, totalQuantity: decrement('$totalQuantity') } }];
 
         const result = await this.collection().updateOne(
             {
