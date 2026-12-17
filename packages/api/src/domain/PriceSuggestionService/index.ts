@@ -58,7 +58,7 @@ export class PriceSuggestionService {
             prompt: buildPricePrompt({
                 name: design.name,
                 designType: design.designType ?? null,
-                currentPrice: design.price,
+                currentPrice: design.sellingPrice,
                 materialCost: design.totalMaterialCosts,
                 hoursToMake: hours,
                 hourlyRate: settings.hourlyRate,
@@ -66,7 +66,7 @@ export class PriceSuggestionService {
                 sales: this.summariseSales(sales.filter((s) => s.designId === design.id)),
                 comparables: this.comparablesFor(design, designs).map((d) => ({
                     name: d.name,
-                    price: d.price,
+                    price: d.sellingPrice,
                     materialCost: d.totalMaterialCosts,
                     unitsSold: unitsSoldOf(d.id),
                 })),

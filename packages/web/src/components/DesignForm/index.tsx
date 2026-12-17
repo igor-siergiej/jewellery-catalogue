@@ -18,11 +18,13 @@ export interface DesignFormProps {
     mode: 'create' | 'edit';
     materials: Material[];
     disabled?: boolean;
+    /** The design is linked to an Etsy listing, whose price is its selling price. */
+    sellingPriceFromEtsy?: boolean;
 }
 
 /** The design fields shared by Add Design and the Edit design dialog. The caller owns the <form>, submit and drafts. */
-export function DesignForm({ form, mode, materials, disabled }: DesignFormProps) {
-    useDesignPricing(form, materials);
+export function DesignForm({ form, mode, materials, disabled, sellingPriceFromEtsy = false }: DesignFormProps) {
+    useDesignPricing(form, materials, { mode, sellingPriceFromEtsy });
     const hasVariationGroups = (form.watch('variationGroups') ?? []).length > 0;
 
     return (
@@ -31,8 +33,8 @@ export function DesignForm({ form, mode, materials, disabled }: DesignFormProps)
                 <BasicsSection form={form} mode={mode} />
                 <PhotosSection form={form} />
                 <MaterialsSection form={form} materials={materials} hasVariationGroups={hasVariationGroups} />
-                <PriceSection form={form} />
-                <MoreOptions form={form} materials={materials} />
+                <PriceSection form={form} sellingPriceFromEtsy={sellingPriceFromEtsy} />
+                <MoreOptions form={form} materials={materials} sellingPriceFromEtsy={sellingPriceFromEtsy} />
             </fieldset>
         </Form>
     );

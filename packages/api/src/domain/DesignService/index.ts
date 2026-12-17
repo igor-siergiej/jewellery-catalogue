@@ -125,7 +125,9 @@ export class DesignService {
             description: designData.description,
             timeRequired: designData.timeRequired,
             totalMaterialCosts: designData.totalMaterialCosts,
-            price: designData.price,
+            sellingPrice: designData.sellingPrice,
+            // Left out when absent: Mongo would store an explicit undefined as null.
+            ...(designData.suggestedPrice !== undefined ? { suggestedPrice: designData.suggestedPrice } : {}),
             imageIds,
             diagramImageIds,
             makingNotes: designData.makingNotes ?? '',
@@ -165,8 +167,8 @@ export class DesignService {
             return this.setTotalQuantity(id, updates.totalQuantity, userId, updates.variantId);
         }
 
-        const { addQuantity, variantId, totalQuantity, ...basicUpdates } = updates;
-        const updated = { ...existing, ...basicUpdates };
+        const { addQuantity, variantId, totalQuantity, sellingPrice, ...basicUpdates } = updates;
+        const updated = { ...existing, ...basicUpdates, sellingPrice: resolveSellingPrice(existing, sellingPrice) };
 
         await this.designRepo.update(id, updated);
 
@@ -256,12 +258,13 @@ export class DesignService {
         }
 
         if (updates.variants !== undefined) {
-            variants = mergeVariants(existing.variants ?? [], updates.variants);
+            variants = mergeVariants(existing.variants ?? [], updates.variants, isPricedByEtsy(existing));
         }
 
         const updated: Design = {
             ...existing,
             ...updates,
+            sellingPrice: resolveSellingPrice(existing, updates.sellingPrice),
             materials,
             imageIds,
             diagramImageIds,
@@ -417,7 +420,16 @@ export class DesignService {
     }
 }
 
-function mergeVariants(existing: DesignVariant[], incoming: DesignVariant[]): DesignVariant[] {
+// A design whose listing price has been read from Etsy sells for that price; only Etsy changes it.
+function isPricedByEtsy(design: Design): boolean {
+    return design.etsy?.listingPrice !== undefined;
+}
+
+function resolveSellingPrice(existing: Design, requested: number | undefined): number {
+    return isPricedByEtsy(existing) ? existing.sellingPrice : (requested ?? existing.sellingPrice);
+}
+
+function mergeVariants(existing: DesignVariant[], incoming: DesignVariant[], pricedByEtsy: boolean): DesignVariant[] {
     return incoming.map((newVariant) => {
         const match = existing.find(
             (e) =>
@@ -425,6 +437,12 @@ function mergeVariants(existing: DesignVariant[], incoming: DesignVariant[]): De
                 e.optionIds.every((id, i) => id === newVariant.optionIds[i])
         );
 
-        return match ? { ...newVariant, totalQuantity: match.totalQuantity } : { ...newVariant, totalQuantity: 0 };
+        if (!match) return { ...newVariant, totalQuantity: 0 };
+
+        return {
+            ...newVariant,
+            totalQuantity: match.totalQuantity,
+            ...(pricedByEtsy ? { sellingPrice: match.sellingPrice } : {}),
+        };
     });
 }

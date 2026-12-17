@@ -59,6 +59,6 @@ export const buildInventoryProducts = (variants: DesignVariant[], groups: Variat
 
         return {
             propertyValues,
-            offering: { price: variant.price, quantity: variant.totalQuantity, isEnabled: true },
+            offering: { price: variant.sellingPrice, quantity: variant.totalQuantity, isEnabled: true },
         };
     });

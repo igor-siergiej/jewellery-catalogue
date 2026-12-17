@@ -55,7 +55,7 @@ describe('mapEtsyInventoryToVariations', () => {
         expect(result.variationGroups[0]!.name).toBe('Color');
         expect(result.variationGroups[0]!.options).toHaveLength(2);
         expect(result.variants).toHaveLength(2);
-        expect(result.variants[0]).toMatchObject({ name: 'Red', totalQuantity: 3, price: 20 });
+        expect(result.variants[0]).toMatchObject({ name: 'Red', totalQuantity: 3, sellingPrice: 20 });
         expect(result.unmatchedPropertyValues).toEqual([]);
     });
 

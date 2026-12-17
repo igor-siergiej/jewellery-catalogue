@@ -102,7 +102,7 @@ describe('EtsyReconcileService.createDesignFromListing', () => {
         expect(inserted.userId).toBe('user-1');
         expect(inserted.name).toBe('Silver Ring');
         expect(inserted.description).toBe('<p>A lovely ring.</p>');
-        expect(inserted.price).toBe(25);
+        expect(inserted.sellingPrice).toBe(25);
         expect(inserted.materials).toEqual([]);
         expect(inserted.imageIds).toEqual([]);
         expect(inserted.etsy).toEqual({
@@ -200,7 +200,7 @@ describe('EtsyReconcileService.createDesignFromListing', () => {
         expect(inserted.variationGroups![0].options.map((o) => o.material.name)).toEqual(['Red', 'Blue']);
         expect(inserted.variants).toHaveLength(2);
         expect(inserted.variants!.map((v) => v.name)).toEqual(['Red', 'Blue']);
-        expect(inserted.variants!.map((v) => v.price)).toEqual([20, 22]);
+        expect(inserted.variants!.map((v) => v.sellingPrice)).toEqual([20, 22]);
     });
 
     it('does not fail design creation when the inventory fetch errors', async () => {
@@ -267,6 +267,15 @@ describe('EtsyReconcileService.linkListingToDesign', () => {
             imageUrls: ['https://i.etsy.com/555.jpg'],
             listingPrice: 25,
         });
+    });
+
+    it("sets the design's selling price to the listing price when it is linked", async () => {
+        mockDesignRepo.getByIdAndUserId.mockResolvedValue(makeDesign({ id: 'design-9', sellingPrice: 0.16 }));
+
+        await makeService().linkListingToDesign(555, 'design-9', 'user-1');
+
+        const [, updated] = mockDesignRepo.update.mock.calls[0]! as [string, Design];
+        expect(updated.sellingPrice).toBe(25);
     });
 
     it('returns warnings when a linked variant design does not line up with the listing', async () => {

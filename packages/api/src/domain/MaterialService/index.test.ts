@@ -39,6 +39,8 @@ const mockDesignRepo = {
 
 const mockIdGenerator = { generate: mock() };
 
+const mockUserSettingsService = { recalculatePricesForMaterial: mock() };
+
 const wireMaterial: Wire = {
     id: 'mat-wire-1',
     userId: 'user-1',
@@ -75,7 +77,7 @@ const variant: DesignVariant = {
     optionIds: ['option-1'],
     totalQuantity: 0,
     totalMaterialCosts: 0.03,
-    price: 0.03,
+    sellingPrice: 0.03,
 };
 
 const designWithVariants: Design = {
@@ -85,7 +87,7 @@ const designWithVariants: Design = {
     description: '',
     timeRequired: '30',
     totalMaterialCosts: 0.02,
-    price: 0.03,
+    sellingPrice: 0.03,
     imageIds: ['img-1'],
     materials: [sharedRequiredWire],
     dateAdded: new Date('2024-01-01'),
@@ -101,13 +103,13 @@ const designVariantOnlyMaterial: Design = {
     description: '',
     timeRequired: '30',
     totalMaterialCosts: 0,
-    price: 0.01,
+    sellingPrice: 0.01,
     imageIds: ['img-2'],
     materials: [],
     dateAdded: new Date('2024-01-01'),
     totalQuantity: 0,
     variationGroups: [variationGroup],
-    variants: [{ ...variant, totalMaterialCosts: 0.01, price: 0.01 }],
+    variants: [{ ...variant, totalMaterialCosts: 0.01, sellingPrice: 0.01 }],
 };
 
 describe('MaterialService', () => {
@@ -118,12 +120,13 @@ describe('MaterialService', () => {
         service = new MaterialService(
             mockMaterialRepo as unknown as MaterialRepository,
             mockIdGenerator as unknown as IdGenerator,
-            mockDesignRepo as unknown as DesignRepository
+            mockDesignRepo as unknown as DesignRepository,
+            mockUserSettingsService
         );
     });
 
     describe('updateMaterial — variant propagation', () => {
-        it('updates variant totalMaterialCosts and price when shared material price changes', async () => {
+        it('updates variant totalMaterialCosts but keeps its selling price when shared material price changes', async () => {
             // new pricePerMeter = 20/1000 = 0.02
             // shared: (200/100)*0.02 = 0.04, option: (100/100)*0.02 = 0.02 → 0.06
             mockMaterialRepo.getByIdAndUserId.mockResolvedValue(wireMaterial);
@@ -140,7 +143,7 @@ describe('MaterialService', () => {
                         expect.objectContaining({
                             id: 'variant-1',
                             totalMaterialCosts: 0.06,
-                            price: 0.06,
+                            sellingPrice: 0.03,
                         }),
                     ],
                 })
@@ -187,7 +190,7 @@ describe('MaterialService', () => {
                     variants: [
                         expect.objectContaining({
                             totalMaterialCosts: 0.02,
-                            price: 0.02,
+                            sellingPrice: 0.01,
                         }),
                     ],
                 })
@@ -202,7 +205,7 @@ describe('MaterialService', () => {
                 description: '',
                 timeRequired: '30',
                 totalMaterialCosts: 0.02,
-                price: 0.05,
+                sellingPrice: 0.05,
                 imageIds: [],
                 materials: [sharedRequiredWire],
                 dateAdded: new Date('2024-01-01'),
@@ -221,6 +224,26 @@ describe('MaterialService', () => {
             expect(updateCall.variationGroups).toBeUndefined();
         });
     });
+    describe('updateMaterial — suggested prices', () => {
+        beforeEach(() => {
+            mockMaterialRepo.getByIdAndUserId.mockResolvedValue(wireMaterial);
+            mockMaterialRepo.update.mockResolvedValue(undefined);
+            mockDesignRepo.findByMaterialId.mockResolvedValue([]);
+        });
+
+        it('recomputes the suggested prices of the designs using the material when its price changes', async () => {
+            await service.updateMaterial('mat-wire-1', { type: MaterialType.WIRE, pricePerPack: 20 }, 'user-1');
+
+            expect(mockUserSettingsService.recalculatePricesForMaterial).toHaveBeenCalledWith('mat-wire-1', 'user-1');
+        });
+
+        it('leaves suggested prices alone when only the name changes', async () => {
+            await service.updateMaterial('mat-wire-1', { type: MaterialType.WIRE, name: 'Renamed' }, 'user-1');
+
+            expect(mockUserSettingsService.recalculatePricesForMaterial).not.toHaveBeenCalled();
+        });
+    });
+
     describe('updateMaterial — pack maths', () => {
         beforeEach(() => {
             mockMaterialRepo.update.mockResolvedValue(undefined);

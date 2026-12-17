@@ -22,7 +22,7 @@ function makeDesign(overrides: Partial<Design> = {}): Design {
         imageIds: [],
         diagramImageIds: [],
         makingNotes: '',
-        price: 25,
+        sellingPrice: 25,
         totalMaterialCosts: 10,
         dateAdded: new Date(),
         totalQuantity: 2,
@@ -72,8 +72,27 @@ describe('EtsyStatusService', () => {
             expect(mockDesignRepo.update).toHaveBeenCalledWith('design-1', result);
         });
 
+        it("sets a linked design's selling price to the price on its Etsy listing", async () => {
+            mockDesignRepo.getByIdAndUserId.mockResolvedValue(
+                makeDesign({
+                    sellingPrice: 0.16,
+                    etsy: { listingId: 999, state: 'active', lastPushedAt: 123, pushIncomplete: false },
+                })
+            );
+            mockEtsyClient.getListing.mockResolvedValue({ listingId: 999, state: 'active', price: 6 });
+
+            const result = await service.refreshStatus('design-1', 'user-1');
+
+            expect(result.sellingPrice).toBe(6);
+            expect(mockDesignRepo.update).toHaveBeenCalledWith(
+                'design-1',
+                expect.objectContaining({ sellingPrice: 6 })
+            );
+        });
+
         it('does not persist and returns the original design when the fetched state and price are unchanged', async () => {
             const design = makeDesign({
+                sellingPrice: 10.6,
                 etsy: { listingId: 999, state: 'active', lastPushedAt: 123, pushIncomplete: false, listingPrice: 10.6 },
             });
 
@@ -137,7 +156,14 @@ describe('EtsyStatusService', () => {
                 makeDesign({
                     etsy: { listingId: 999, state: 'active', lastPushedAt: 123 },
                     variants: [
-                        { id: 'v-1', optionIds: [], name: 'Red', totalQuantity: 1, totalMaterialCosts: 1, price: 1 },
+                        {
+                            id: 'v-1',
+                            optionIds: [],
+                            name: 'Red',
+                            totalQuantity: 1,
+                            totalMaterialCosts: 1,
+                            sellingPrice: 1,
+                        },
                     ],
                 })
             );

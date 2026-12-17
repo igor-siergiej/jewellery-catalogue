@@ -13,8 +13,10 @@ import {
 
 import { MongoDesignRepository } from '../../infrastructure/MongoDesignRepository';
 import { MongoMaterialRepository } from '../../infrastructure/MongoMaterialRepository';
+import { MongoUserSettingsRepository } from '../../infrastructure/MongoUserSettingsRepository';
 import { UuidGenerator } from '../../infrastructure/UuidGenerator';
 import { createTestContext, type TestContext } from '../../test-helpers/mongodb';
+import { UserSettingsService } from '../UserSettingsService';
 import { MaterialService } from './index';
 
 const wireMaterial: Wire = {
@@ -44,7 +46,7 @@ function makeDesign(id: string, userId: string): Design {
         name: `Design ${id}`,
         description: '',
         timeRequired: '00:30',
-        price: 5,
+        sellingPrice: 5,
         totalMaterialCosts: 0.02,
         totalQuantity: 0,
         imageIds: [],
@@ -70,7 +72,7 @@ function makeDesignWithVariants(id: string, userId: string): Design {
         optionIds: ['option-1'],
         totalQuantity: 0,
         totalMaterialCosts: 0.03, // shared: (200/100)*0.01=0.02, option: (100/100)*0.01=0.01
-        price: 0.03,
+        sellingPrice: 0.03,
     };
 
     return {
@@ -79,7 +81,7 @@ function makeDesignWithVariants(id: string, userId: string): Design {
         name: `Design ${id}`,
         description: '',
         timeRequired: '00:30',
-        price: 0.03,
+        sellingPrice: 0.03,
         totalMaterialCosts: 0.02,
         totalQuantity: 0,
         imageIds: [],
@@ -106,7 +108,7 @@ function makeDesignVariantOnlyMaterial(id: string, userId: string): Design {
         optionIds: ['option-1'],
         totalQuantity: 0,
         totalMaterialCosts: 0.01, // no shared, option: (100/100)*0.01=0.01
-        price: 0.01,
+        sellingPrice: 0.01,
     };
 
     return {
@@ -115,7 +117,7 @@ function makeDesignVariantOnlyMaterial(id: string, userId: string): Design {
         name: `Design ${id}`,
         description: '',
         timeRequired: '00:30',
-        price: 0.01,
+        sellingPrice: 0.01,
         totalMaterialCosts: 0,
         totalQuantity: 0,
         imageIds: [],
@@ -138,7 +140,12 @@ describe.if(RUN)('MaterialService (integration)', () => {
         ctx = await createTestContext();
         materialRepo = new MongoMaterialRepository(ctx.mongoDb);
         designRepo = new MongoDesignRepository(ctx.mongoDb);
-        service = new MaterialService(materialRepo, new UuidGenerator(), designRepo);
+        service = new MaterialService(
+            materialRepo,
+            new UuidGenerator(),
+            designRepo,
+            new UserSettingsService(new MongoUserSettingsRepository(ctx.mongoDb), designRepo)
+        );
     });
 
     beforeEach(async () => {
@@ -203,7 +210,8 @@ describe.if(RUN)('MaterialService (integration)', () => {
 
             const updated = await designRepo.getByIdAndUserId('d-variant', 'user-1');
             expect(updated?.variants?.[0]?.totalMaterialCosts).toBe(0.06);
-            expect(updated?.variants?.[0]?.price).toBe(0.06);
+            // Selling price untouched; suggested = (£0.06 + 30 min at the default £10/hour) x 1.15
+            expect(updated?.variants?.[0]).toMatchObject({ sellingPrice: 0.03, suggestedPrice: 5.82 });
         });
 
         it('updates variationGroups option material price when material price changes', async () => {
@@ -226,7 +234,7 @@ describe.if(RUN)('MaterialService (integration)', () => {
 
             const updated = await designRepo.getByIdAndUserId('d-variant-only', 'user-1');
             expect(updated?.variants?.[0]?.totalMaterialCosts).toBe(0.02);
-            expect(updated?.variants?.[0]?.price).toBe(0.02);
+            expect(updated?.variants?.[0]).toMatchObject({ sellingPrice: 0.01, suggestedPrice: 5.77 });
         });
     });
 });

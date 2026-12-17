@@ -27,7 +27,7 @@ const saved = (overrides: Record<string, unknown> = {}) =>
         materials: [bead],
         description: '',
         totalMaterialCosts: 0.05,
-        price: 12,
+        sellingPrice: 12,
         images: ['img-1'],
         diagramImages: [],
         makingNotes: '',

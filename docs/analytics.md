@@ -130,9 +130,6 @@ How dialogs are left (`dialog_closed.how`): `escape` for the Escape key, `outsid
 | `material_delete_failed` | materialId, materialName, materialType, errorMessage | `components/MaterialsLedger/index.tsx` |
 | `material_stock_changed` | materialId, materialName, materialType, from, to, addedPacks | `components/MaterialUpdateForm/index.tsx` |
 | `material_price_changed` | materialId, materialName, materialType, from, to, affectedDesignsCount | `components/MaterialUpdateForm/index.tsx` |
-| `material_prices_recalculated` | materialId, materialName, updated, total, durationMs | `components/MaterialUpdateForm/index.tsx` |
-| `material_prices_recalculate_failed` | materialId, materialName, durationMs, errorMessage | `components/MaterialUpdateForm/index.tsx` |
-| `material_prices_recalculate_skipped` | materialId, materialName, affectedDesignsCount | `components/MaterialUpdateForm/index.tsx` |
 | `material_buy_clicked` | materialId, materialName, purchaseUrl | `components/MaterialsLedger/MaterialRowMenu.tsx` |
 | `materials_list_shown` | count, wireCount, beadCount, chainCount, earHookCount, lowStockCount, lowStockNames | `pages/Materials/index.tsx` |
 | `materials_page_changed` | from, to, pageSize, totalPages | `components/MaterialsTable/index.tsx` |

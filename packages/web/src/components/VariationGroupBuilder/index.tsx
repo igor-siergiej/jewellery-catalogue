@@ -6,7 +6,7 @@ import type {
     VariationOption,
 } from '@jewellery-catalogue/types';
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,6 @@ import { MATERIAL_TYPE_LABELS } from '@/lib/materialLabels';
 import { pluralise } from '@/lib/utils';
 import { EVENTS, track } from '@/utils/analytics';
 import { getTotalMaterialCosts } from '@/utils/getPriceOfMaterials';
-import { getSuggestedPrice } from '@/utils/getSuggestedPrice';
 import { getWageCosts } from '@/utils/getWageCost';
 
 export interface VariationGroupBuilderProps {
@@ -28,9 +27,14 @@ export interface VariationGroupBuilderProps {
     hourlyWage: number;
     profitMargin: number;
     timeRequired: string;
-    markupMultiplier: number;
-    hourlyRate: number;
+    /** The variants saved on the form, whose hand-set selling prices are kept. */
+    variants: DesignVariant[];
+    onVariantsChange: (variants: DesignVariant[]) => void;
+    /** The linked Etsy listing sets each variant's selling price, so it is shown rather than edited. */
+    sellingPricesFromEtsy: boolean;
 }
+
+const sameOptions = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 
 function cartesian<T>(arrays: T[][]): T[][] {
     if (arrays.length === 0) return [[]];
@@ -43,7 +47,8 @@ export function computeVariants(
     sharedMaterials: RequiredMaterial[],
     hourlyWage: number,
     profitMargin: number,
-    timeRequired: string
+    timeRequired: string,
+    existing: DesignVariant[] = []
 ): DesignVariant[] {
     if (groups.length === 0 || groups.some((g) => g.options.length === 0)) return [];
 
@@ -56,15 +61,19 @@ export function computeVariants(
         const variantMaterials = options.map((o) => o.material);
         const variantCost = getTotalMaterialCosts(variantMaterials, []);
         const totalMaterialCosts = parseFloat((sharedCost + variantCost).toFixed(2));
-        const price = parseFloat(((totalMaterialCosts + wageCost) * (1 + profitMargin / 100)).toFixed(2));
+        const suggestedPrice = parseFloat(((totalMaterialCosts + wageCost) * (1 + profitMargin / 100)).toFixed(2));
+        const optionIds = options.map((o) => o.id);
+        const saved = existing.find((v) => sameOptions(v.optionIds, optionIds));
 
         return {
             id: crypto.randomUUID(),
-            optionIds: options.map((o) => o.id),
+            optionIds,
             name: options.map((o) => o.material.name).join(' + '),
             totalQuantity: 0,
             totalMaterialCosts,
-            price,
+            // A variant already on the design keeps the price it sells at; a new one starts at the suggestion.
+            sellingPrice: saved?.sellingPrice ?? suggestedPrice,
+            suggestedPrice,
         };
     });
 }
@@ -331,16 +340,58 @@ const GroupCard: React.FC<GroupCardProps> = ({ group, availableMaterials, onUpda
     );
 };
 
+// Keeps what is being typed (an empty box, "1.") apart from the price it has set so far.
+const SellingPriceInput: React.FC<{ label: string; value: number; onChange: (price: number) => void }> = ({
+    label,
+    value,
+    onChange,
+}) => {
+    const [text, setText] = useState(String(value));
+
+    useEffect(() => {
+        setText((current) => (Number(current) === value ? current : String(value)));
+    }, [value]);
+
+    return (
+        <Input
+            type="number"
+            step="0.01"
+            min="0"
+            aria-label={label}
+            className="w-28"
+            value={text}
+            onChange={(e) => {
+                setText(e.target.value);
+
+                const next = e.target.valueAsNumber;
+
+                if (Number.isFinite(next) && next >= 0) onChange(next);
+            }}
+            onBlur={() => setText(String(value))}
+        />
+    );
+};
+
 const VariantPreview: React.FC<{
     groups: VariationGroup[];
     sharedMaterials: RequiredMaterial[];
     hourlyWage: number;
     profitMargin: number;
     timeRequired: string;
-    markupMultiplier: number;
-    hourlyRate: number;
-}> = ({ groups, sharedMaterials, hourlyWage, profitMargin, timeRequired, markupMultiplier, hourlyRate }) => {
-    const variants = computeVariants(groups, sharedMaterials, hourlyWage, profitMargin, timeRequired);
+    savedVariants: DesignVariant[];
+    onVariantsChange: (variants: DesignVariant[]) => void;
+    sellingPricesFromEtsy: boolean;
+}> = ({
+    groups,
+    sharedMaterials,
+    hourlyWage,
+    profitMargin,
+    timeRequired,
+    savedVariants,
+    onVariantsChange,
+    sellingPricesFromEtsy,
+}) => {
+    const variants = computeVariants(groups, sharedMaterials, hourlyWage, profitMargin, timeRequired, savedVariants);
 
     if (variants.length === 0) {
         const incomplete = groups.some((g) => g.options.length === 0);
@@ -352,6 +403,13 @@ const VariantPreview: React.FC<{
         );
     }
 
+    // Only variants whose price was set by hand are kept on the form; the rest follow the suggestion.
+    const setSellingPrice = (variant: DesignVariant, sellingPrice: number) =>
+        onVariantsChange([
+            ...savedVariants.filter((v) => !sameOptions(v.optionIds, variant.optionIds)),
+            { ...variant, sellingPrice },
+        ]);
+
     return (
         <div className="rounded-md border">
             <Table>
@@ -359,25 +417,27 @@ const VariantPreview: React.FC<{
                     <TableRow>
                         <TableHead>Variant</TableHead>
                         <TableHead>Material costs</TableHead>
-                        <TableHead>Price</TableHead>
+                        <TableHead>Selling price</TableHead>
                         <TableHead>Suggested</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {variants.map((v) => (
-                        <TableRow key={v.id}>
+                        <TableRow key={v.optionIds.join('|')}>
                             <TableCell className="font-medium">{v.name}</TableCell>
                             <TableCell>£{v.totalMaterialCosts.toFixed(2)}</TableCell>
-                            <TableCell>£{v.price.toFixed(2)}</TableCell>
                             <TableCell>
-                                £
-                                {getSuggestedPrice({
-                                    materialsCost: v.totalMaterialCosts,
-                                    timeRequired,
-                                    markupMultiplier,
-                                    hourlyRate,
-                                }).toFixed(2)}
+                                {sellingPricesFromEtsy ? (
+                                    `£${v.sellingPrice.toFixed(2)}`
+                                ) : (
+                                    <SellingPriceInput
+                                        label={`Selling price for ${v.name}`}
+                                        value={v.sellingPrice}
+                                        onChange={(price) => setSellingPrice(v, price)}
+                                    />
+                                )}
                             </TableCell>
+                            <TableCell>£{v.suggestedPrice.toFixed(2)}</TableCell>
                         </TableRow>
                     ))}
                 </TableBody>
@@ -394,8 +454,9 @@ export const VariationGroupBuilder: React.FC<VariationGroupBuilderProps> = ({
     hourlyWage,
     profitMargin,
     timeRequired,
-    markupMultiplier,
-    hourlyRate,
+    variants,
+    onVariantsChange,
+    sellingPricesFromEtsy,
 }) => {
     const addGroup = () => {
         const newGroup: VariationGroup = {
@@ -450,8 +511,9 @@ export const VariationGroupBuilder: React.FC<VariationGroupBuilderProps> = ({
                         hourlyWage={hourlyWage}
                         profitMargin={profitMargin}
                         timeRequired={timeRequired}
-                        markupMultiplier={markupMultiplier}
-                        hourlyRate={hourlyRate}
+                        savedVariants={variants}
+                        onVariantsChange={onVariantsChange}
+                        sellingPricesFromEtsy={sellingPricesFromEtsy}
                     />
                 </div>
             )}

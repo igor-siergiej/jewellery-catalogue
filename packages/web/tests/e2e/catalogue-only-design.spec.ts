@@ -21,7 +21,7 @@ test.describe.serial('Catalogue-only designs', () => {
 
         const design = await apiCreateDesign(TOKEN, {
             name: 'Catalogue Only Design',
-            price: 10.0,
+            sellingPrice: 10.0,
             materials: [{ ...bead, requiredQuantity: 1 }],
             totalMaterialCosts: (bead as { pricePerBead: number }).pricePerBead,
         });

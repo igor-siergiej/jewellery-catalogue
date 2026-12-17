@@ -43,7 +43,8 @@ export const addDesign = async (c: Ctx) => {
         timeRequired,
         materials,
         totalMaterialCosts,
-        price,
+        sellingPrice,
+        suggestedPrice,
         lowStockThreshold,
         variationGroups,
         variants,
@@ -70,7 +71,8 @@ export const addDesign = async (c: Ctx) => {
         timeRequired: timeRequired!,
         materials: materials!,
         totalMaterialCosts: Number(totalMaterialCosts),
-        price: Number(price),
+        sellingPrice: Number(sellingPrice),
+        suggestedPrice: suggestedPrice !== undefined ? Number(suggestedPrice) : undefined,
         image: files[0]! as unknown as UploadDesign['image'],
         lowStockThreshold: lowStockThreshold !== undefined ? Number(lowStockThreshold) : undefined,
         variationGroups,
@@ -110,7 +112,8 @@ export const editDesignProperties = async (c: Ctx) => {
         timeRequired,
         materials,
         totalMaterialCosts,
-        price,
+        sellingPrice,
+        suggestedPrice,
         lowStockThreshold,
         variationGroups,
         variants,
@@ -139,11 +142,19 @@ export const editDesignProperties = async (c: Ctx) => {
     const updates: EditDesign = {};
 
     if (name) updates.name = name as EditDesign['name'];
+
     if (description !== undefined) updates.description = description as EditDesign['description'];
+
     if (timeRequired) updates.timeRequired = timeRequired as EditDesign['timeRequired'];
+
     if (materials) updates.materials = materials as EditDesign['materials'];
+
     if (totalMaterialCosts !== undefined) updates.totalMaterialCosts = Number(totalMaterialCosts);
-    if (price !== undefined) updates.price = Number(price);
+
+    if (sellingPrice !== undefined) updates.sellingPrice = Number(sellingPrice);
+
+    if (suggestedPrice !== undefined) updates.suggestedPrice = Number(suggestedPrice);
+
     if (variationGroups !== undefined) {
         updates.variationGroups = typeof variationGroups === 'string' ? JSON.parse(variationGroups) : variationGroups;
     }

@@ -4,6 +4,8 @@
 export interface ExportedDesign {
     name?: unknown;
     description?: unknown;
+    sellingPrice?: unknown;
+    // Snapshots pulled before the price split still carry `price`.
     price?: unknown;
     totalQuantity?: unknown;
     etsy?: { listingId?: number; state?: string };
@@ -73,7 +75,7 @@ export const buildMockShop = (designs: ExportedDesign[], sales: ExportedSale[]) 
             title: String(d.name ?? ''),
             description: stripHtml(d.description),
             state: d.etsy?.state ?? 'active',
-            price: Number(d.price) || 1,
+            price: Number(d.sellingPrice ?? d.price) || 1,
             quantity: Math.max(1, Number(d.totalQuantity) || 1),
         });
     }

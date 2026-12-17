@@ -73,6 +73,7 @@ export const registerDepdendencies = () => {
                 dependencyContainer.resolve(DependencyToken.MaterialRepository),
                 dependencyContainer.resolve(DependencyToken.IdGenerator),
                 dependencyContainer.resolve(DependencyToken.DesignRepository),
+                dependencyContainer.resolve(DependencyToken.UserSettingsService),
                 dependencyContainer.resolve(DependencyToken.Logger)
             )
     );

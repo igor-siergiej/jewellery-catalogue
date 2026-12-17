@@ -12,7 +12,7 @@ const money = (value: number) => `£${value.toFixed(2)}`;
 
 const errorMessage = (error: Error): string => aiErrorMessage(error, "Couldn't get a price suggestion. Try again.");
 
-// An optional second opinion; the deterministic SuggestedPrice in the edit form stays the default.
+// An optional second opinion; the formula's suggested price stays the default.
 export const PriceAdvice = ({ designId }: { designId: string }) => {
     const { accessToken, login, logout } = useAuth();
 

@@ -31,7 +31,7 @@ async function seedSimpleDesign(beadQuantity = 100) {
         timeRequired: '0:30',
         materials: [{ ...bead, requiredQuantity: 10 }],
         totalMaterialCosts: 0.5,
-        price: 7.8,
+        sellingPrice: 7.8,
         lowStockThreshold: 3,
         description: '<p>Hand-wrapped silver ring.</p>',
     });
@@ -79,6 +79,30 @@ test.describe.serial('View design', () => {
         await expect(page).toHaveURL(/\/materials$/);
     });
 
+    test('shows the selling price with the suggested price beside it, and a note when they differ', async ({
+        authenticatedPage: page,
+    }) => {
+        const design = await apiCreateDesign(TOKEN, { name: 'Drifted Ring', sellingPrice: 6, suggestedPrice: 19.55 });
+        await page.goto(`/designs/${design.id}`);
+
+        await expect(page.getByTestId('selling-price')).toHaveText('£6.00');
+        await expect(page.getByTestId('suggested-price')).toHaveText('Suggested £19.55');
+        await expect(page.getByTestId('price-drift')).toHaveText('Selling price is £13.55 below the suggestion');
+    });
+
+    test('shows no drift note when the selling price is the suggested price', async ({ authenticatedPage: page }) => {
+        const design = await apiCreateDesign(TOKEN, {
+            name: 'On Suggestion Ring',
+            sellingPrice: 7.8,
+            suggestedPrice: 7.8,
+        });
+
+        await page.goto(`/designs/${design.id}`);
+
+        await expect(page.getByTestId('suggested-price')).toHaveText('Suggested £7.80');
+        await expect(page.getByTestId('price-drift')).toHaveCount(0);
+    });
+
     test('shows a variant design with per-variant prices and what can be made', async ({ authenticatedPage: page }) => {
         const amethyst = await apiCreateBead(TOKEN, { name: 'Amethyst Bead', quantity: 20, pricePerPack: 10 });
         const quartz = await apiCreateBead(TOKEN, { name: 'Quartz Bead', quantity: 4, pricePerPack: 4 });
@@ -103,7 +127,7 @@ test.describe.serial('View design', () => {
                     name: 'Amethyst Bead',
                     totalQuantity: 0,
                     totalMaterialCosts: 1,
-                    price: 9,
+                    sellingPrice: 9,
                 },
                 {
                     id: 'v-2',
@@ -111,7 +135,7 @@ test.describe.serial('View design', () => {
                     name: 'Quartz Bead',
                     totalQuantity: 0,
                     totalMaterialCosts: 0.4,
-                    price: 8,
+                    sellingPrice: 8,
                 },
             ],
         });
@@ -121,13 +145,15 @@ test.describe.serial('View design', () => {
         await page.goto(`/designs/${design.id}`);
 
         const amethystRow = page.getByRole('row', { name: /Amethyst Bead/ });
-        await expect(amethystRow.getByRole('cell')).toHaveText(['Amethyst Bead', '£1.00', '£9.00', '4', '6']);
+        await expect(amethystRow.getByRole('cell')).toHaveText(['Amethyst Bead', '£1.00', '£9.00', '–', '4', '6']);
         const quartzRow = page.getByRole('row', { name: /Quartz Bead/ });
-        await expect(quartzRow.getByRole('cell')).toHaveText(['Quartz Bead', '£0.40', '£8.00', '0', '2']);
+        await expect(quartzRow.getByRole('cell')).toHaveText(['Quartz Bead', '£0.40', '£8.00', '–', '0', '2']);
         await expect(page.getByTestId('can-make')).toHaveText('Can make up to 6');
     });
 
-    test('the edit dialog applies the suggested price and removes a photo', async ({ authenticatedPage: page }) => {
+    test('the edit dialog applies the suggested price as the selling price and removes a photo', async ({
+        authenticatedPage: page,
+    }) => {
         const design = await seedSimpleDesign();
         await page.goto(`/designs/${design.id}`);
 
@@ -136,7 +162,7 @@ test.describe.serial('View design', () => {
         const useSuggested = dialog.getByRole('button', { name: /^Use £/ });
         const suggested = (await useSuggested.innerText()).replace('Use £', '');
         await useSuggested.click();
-        await expect(dialog.getByLabel('Final price')).toHaveValue(String(Number(suggested)));
+        await expect(dialog.getByLabel('Selling price')).toHaveValue(String(Number(suggested)));
 
         await expect(dialog.getByRole('button', { name: 'Remove image' })).toHaveCount(1);
         await dialog.getByRole('button', { name: 'Remove image' }).click();

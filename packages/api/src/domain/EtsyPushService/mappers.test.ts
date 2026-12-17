@@ -106,7 +106,7 @@ describe('buildInventoryProducts', () => {
                 name: 'Silver',
                 totalQuantity: 5,
                 totalMaterialCosts: 3,
-                price: 20,
+                sellingPrice: 20,
             },
             {
                 id: 'variant-2',
@@ -114,7 +114,7 @@ describe('buildInventoryProducts', () => {
                 name: 'Gold',
                 totalQuantity: 2,
                 totalMaterialCosts: 4,
-                price: 30,
+                sellingPrice: 30,
             },
         ];
 
@@ -155,7 +155,7 @@ describe('buildInventoryProducts', () => {
                 name: 'Silver / Small',
                 totalQuantity: 1,
                 totalMaterialCosts: 3,
-                price: 20,
+                sellingPrice: 20,
             },
         ];
 

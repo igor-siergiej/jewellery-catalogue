@@ -23,6 +23,7 @@
   ],
   "ignoreUnresolvedImports": ["bun:test"],
   "ignoreDependencies": [
+    "@imapps/api-utils",
     "@jewellery-catalogue/types",
     "workbox-window",
     "@tiptap/pm",

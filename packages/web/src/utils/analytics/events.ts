@@ -209,9 +209,6 @@ export interface EventPayloads {
         to?: number;
         affectedDesignsCount: number;
     };
-    material_prices_recalculated: MaterialRef & { updated: number; total: number; durationMs: number };
-    material_prices_recalculate_failed: MaterialRef & { durationMs: number } & Failure;
-    material_prices_recalculate_skipped: MaterialRef & { affectedDesignsCount: number };
     material_buy_clicked: MaterialRef & { purchaseUrl: string };
     /** The materials list appeared (once per visit). */
     materials_list_shown: {
@@ -524,9 +521,6 @@ export const EVENTS = {
     materialDeleteFailed: 'material_delete_failed',
     materialStockChanged: 'material_stock_changed',
     materialPriceChanged: 'material_price_changed',
-    materialPricesRecalculated: 'material_prices_recalculated',
-    materialPricesRecalculateFailed: 'material_prices_recalculate_failed',
-    materialPricesRecalculateSkipped: 'material_prices_recalculate_skipped',
     materialBuyClicked: 'material_buy_clicked',
     materialsListShown: 'materials_list_shown',
     materialsPageChanged: 'materials_page_changed',

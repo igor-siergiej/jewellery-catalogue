@@ -156,7 +156,7 @@ const InventoryDialogContent: React.FC<InventoryDialogProps> = ({ design, open, 
                 variantId,
                 variantName: variant.name,
                 inStock: variant.totalQuantity,
-                price: variant.price,
+                price: variant.sellingPrice,
             });
         }
 

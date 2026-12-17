@@ -33,7 +33,7 @@ describe('EtsyListingRefreshService', () => {
             title: 'Old Title',
             description: 'Old description',
             tags: ['old'],
-            price: 10,
+            sellingPrice: 10,
             imageUrls: [],
         });
         copyService.generate.mockResolvedValue(proposed);

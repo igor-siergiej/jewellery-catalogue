@@ -15,12 +15,14 @@ import { convertFormDataToMaterial } from '../../utils/material-conversion';
 import type { DesignRepository } from '../DesignRepository';
 import type { IdGenerator } from '../IdGenerator';
 import type { MaterialRepository } from '../MaterialRepository';
+import type { UserSettingsService } from '../UserSettingsService';
 
 export class MaterialService {
     constructor(
         private readonly materialRepo: MaterialRepository,
         private readonly idGenerator: IdGenerator,
         private readonly designRepo: DesignRepository,
+        private readonly userSettingsService: Pick<UserSettingsService, 'recalculatePricesForMaterial'>,
         private readonly logger?: Logger
     ) {}
 
@@ -125,6 +127,9 @@ export class MaterialService {
 
         const affectedDesignsCount = await this.propagateMaterialUpdateToDesigns(id, processed, userId);
 
+        // The new cost moves each design's suggested price; its selling price is left as it is.
+        if (priceChanged) await this.userSettingsService.recalculatePricesForMaterial(id, userId);
+
         this.logger?.info('material.updated', {
             event: 'material.updated',
             entityId: id,
@@ -217,7 +222,7 @@ export class MaterialService {
                     .toFixed(2)
             );
 
-            return { ...variant, totalMaterialCosts, price: totalMaterialCosts };
+            return { ...variant, totalMaterialCosts };
         });
 
         return { variationGroups: updatedGroups, variants: updatedVariants };

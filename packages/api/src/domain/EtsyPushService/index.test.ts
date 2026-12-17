@@ -37,7 +37,7 @@ function makeDesign(overrides: Partial<Design> = {}): Design {
         imageIds: ['img-1'],
         diagramImageIds: ['diagram-1'],
         makingNotes: 'private notes',
-        price: 25,
+        sellingPrice: 25,
         totalMaterialCosts: 10,
         dateAdded: new Date(),
         totalQuantity: 2,
@@ -334,7 +334,7 @@ describe('EtsyPushService', () => {
                             name: 'Silver',
                             totalQuantity: 5,
                             totalMaterialCosts: 3,
-                            price: 20,
+                            sellingPrice: 20,
                         },
                     ],
                 })

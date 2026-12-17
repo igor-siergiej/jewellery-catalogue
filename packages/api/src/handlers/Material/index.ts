@@ -4,13 +4,10 @@ import type { Context } from 'hono';
 import { dependencyContainer } from '../../dependencies';
 import { DependencyToken } from '../../dependencies/types';
 import type { MaterialService } from '../../domain/MaterialService';
-import type { UserSettingsService } from '../../domain/UserSettingsService';
 
 type Ctx = Context<{ Variables: { userId: string } }>;
 
 const getMaterialService = (): MaterialService => dependencyContainer.resolve(DependencyToken.MaterialService);
-const getUserSettingsService = (): UserSettingsService =>
-    dependencyContainer.resolve(DependencyToken.UserSettingsService);
 
 export const getMaterials = async (c: Ctx) => {
     const materials = await getMaterialService().getMaterialsByUserId(c.get('userId'));
@@ -37,12 +34,8 @@ export const updateMaterial = async (c: Ctx) => {
 export const setDefaultLowStockAlerts = async (c: Ctx) =>
     c.json(await getMaterialService().setDefaultLowStockAlerts(c.get('userId')));
 
-export const recalculateMaterialPrices = async (c: Ctx) => {
-    const result = await getUserSettingsService().recalculatePricesForMaterial(c.req.param('id'), c.get('userId'));
-    return c.json(result);
-};
-
 export const deleteMaterial = async (c: Ctx) => {
     await getMaterialService().deleteMaterial(c.req.param('id'), c.get('userId'));
+
     return c.json({ message: 'Material deleted successfully' }, 200);
 };

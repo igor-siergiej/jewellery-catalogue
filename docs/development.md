@@ -102,6 +102,7 @@ prints. It rewrites the redirect/web URLs, the dev server's allowed host and `/c
 |---|---|
 | `start`, `start:with-mock`, `start:with-etsy-mock`, `start:web`, `start:web:with-mock`, `start:api`, `start:etsy-mock` | dev servers (above) |
 | `dev:stack`, `dev:pull`, `dev:seed` | mock stack with optional production snapshot ([above](#mock-stack-with-production-data)) |
+| `migrate-selling-prices` | splits each design's `price` into `sellingPrice` and `suggestedPrice`; the API runs it on startup, `-- --dry-run` prints the designs it would change |
 | `link-etsy-listings` | interactive bulk-link of designs to Etsy listings, `--dry-run` supported ([etsy.md](etsy.md#one-off-bulk-link-existing-designs)) |
 | `lint` / `lint:fix` / `format` | Vite+ (`vp check`, `vp fmt`: Oxlint + Oxfmt) |
 | `audit` | `fallow-audit` (dead code; also runs on pre-push and in PR CI) |

@@ -14,15 +14,22 @@ import SuggestedPrice from '../../SuggestedPrice';
 import { computeVariants } from '../../VariationGroupBuilder';
 import type { AddDesignFormData } from '../types';
 
-export function PriceSection({ form }: { form: UseFormReturn<AddDesignFormData> }) {
-    const { hourlyWage, profitMargin, markupMultiplier, hourlyRate } = useUserSettings();
+export function PriceSection({
+    form,
+    sellingPriceFromEtsy,
+}: {
+    form: UseFormReturn<AddDesignFormData>;
+    sellingPriceFromEtsy: boolean;
+}) {
+    const { hourlyWage, profitMargin } = useUserSettings();
     const selectedMaterials = form.watch('materials');
     const currentTimeRequired = form.watch('timeRequired');
     const variationGroups = form.watch('variationGroups') ?? [];
     const totalMaterialCosts = form.watch('totalMaterialCosts') ?? 0;
     const hasVariationGroups = variationGroups.length > 0;
     const designName = form.watch('name') ?? '';
-    const price = form.watch('price');
+    const sellingPrice = form.watch('sellingPrice');
+    const suggestedPrice = form.watch('suggestedPrice') ?? 0;
     const priceAtFocus = useRef<number | undefined>(undefined);
 
     const materialsCost = (() => {
@@ -45,7 +52,7 @@ export function PriceSection({ form }: { form: UseFormReturn<AddDesignFormData> 
         ((currentTimeRequired ? getWageCosts(currentTimeRequired) : 0) * hourlyWage).toFixed(2)
     );
 
-    // The price field is a manual override: report it once the user leaves the field, not per keystroke.
+    // The selling price is set by hand: report it once the user leaves the field, not per keystroke.
     const trackPriceEdited = (to: number | undefined) => {
         const from = priceAtFocus.current;
 
@@ -64,7 +71,7 @@ export function PriceSection({ form }: { form: UseFormReturn<AddDesignFormData> 
         <FormSection title="Price">
             <PriceBreakdown
                 designName={designName}
-                price={price}
+                price={sellingPrice}
                 materialsCost={materialsCost}
                 timeRequired={currentTimeRequired}
                 hourlyWage={hourlyWage}
@@ -72,18 +79,18 @@ export function PriceSection({ form }: { form: UseFormReturn<AddDesignFormData> 
                 priceField={
                     hasVariationGroups ? (
                         <div className="space-y-1">
-                            <p className="text-sm font-medium">Final price</p>
+                            <p className="text-sm font-medium">Selling price</p>
                             <p className="text-sm text-muted-foreground">
-                                Varies per variant. Each variant's price is shown under Variations.
+                                Varies per variant. Each variant's selling price is shown under Variations.
                             </p>
                         </div>
                     ) : (
                         <FormField
                             control={form.control}
-                            name="price"
+                            name="sellingPrice"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Final price</FormLabel>
+                                    <FormLabel>Selling price</FormLabel>
                                     <InputGroup className="max-w-[180px]">
                                         <InputGroupAddon align="inline-start">
                                             <InputGroupText>£</InputGroupText>
@@ -94,6 +101,7 @@ export function PriceSection({ form }: { form: UseFormReturn<AddDesignFormData> 
                                                 step="0.01"
                                                 placeholder="0.00"
                                                 {...field}
+                                                disabled={sellingPriceFromEtsy}
                                                 value={field.value ?? ''}
                                                 onFocus={() => {
                                                     priceAtFocus.current = field.value;
@@ -109,21 +117,28 @@ export function PriceSection({ form }: { form: UseFormReturn<AddDesignFormData> 
                                             />
                                         </FormControl>
                                     </InputGroup>
-                                    <SuggestedPrice
-                                        materialsCost={totalMaterialCosts}
-                                        timeRequired={currentTimeRequired}
-                                        markupMultiplier={markupMultiplier}
-                                        hourlyRate={hourlyRate}
-                                        onUse={(suggested) => {
-                                            track(EVENTS.suggestedPriceUsed, {
-                                                designName,
-                                                suggested,
-                                                from: field.value,
-                                            });
-                                            field.onChange(suggested);
-                                        }}
-                                    />
-                                    <FormDescription>Calculated above. Edit to override.</FormDescription>
+                                    {sellingPriceFromEtsy ? (
+                                        <FormDescription>
+                                            Set by the linked Etsy listing. Change the price on Etsy.
+                                        </FormDescription>
+                                    ) : (
+                                        <>
+                                            <SuggestedPrice
+                                                suggested={suggestedPrice}
+                                                onUse={(suggested) => {
+                                                    track(EVENTS.suggestedPriceUsed, {
+                                                        designName,
+                                                        suggested,
+                                                        from: field.value,
+                                                    });
+                                                    field.onChange(suggested);
+                                                }}
+                                            />
+                                            <FormDescription>
+                                                What you charge. The calculated price above is only a suggestion.
+                                            </FormDescription>
+                                        </>
+                                    )}
                                     <FormMessage />
                                 </FormItem>
                             )}

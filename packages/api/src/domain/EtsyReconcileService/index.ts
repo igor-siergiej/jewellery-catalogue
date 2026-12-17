@@ -90,7 +90,7 @@ export class EtsyReconcileService {
             imageIds: [],
             diagramImageIds: [],
             makingNotes: '',
-            price: detail.price,
+            sellingPrice: detail.price,
             totalMaterialCosts: 0,
             dateAdded: new Date(),
             totalQuantity: 0,
@@ -132,6 +132,7 @@ export class EtsyReconcileService {
 
         const updated: Design = {
             ...design,
+            sellingPrice: detail.price,
             etsy: {
                 listingId,
                 state: 'active',

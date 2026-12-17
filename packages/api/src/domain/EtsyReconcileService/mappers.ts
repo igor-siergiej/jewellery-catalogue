@@ -113,7 +113,7 @@ export const mapEtsyInventoryToVariations = (
             name: nameParts.join(' / '),
             totalQuantity: offering.quantity,
             totalMaterialCosts: 0,
-            price: offering.price,
+            sellingPrice: offering.price,
         });
     }
 

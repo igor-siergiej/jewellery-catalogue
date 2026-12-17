@@ -59,7 +59,7 @@ test.describe.serial('Etsy integration against the mock', () => {
         const design = await apiCreateDesign(TOKEN, {
             name: 'Mock Amethyst Studs',
             designType: 'EARRINGS',
-            price: 24,
+            sellingPrice: 24,
             description: '<p>Purple studs.</p>',
             materials: [{ ...bead, requiredQuantity: 2 }],
             existingImageIds: JSON.stringify([imageId]),

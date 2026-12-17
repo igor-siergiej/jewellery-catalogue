@@ -57,7 +57,7 @@ async function seedDesign(name = 'Amethyst Studs', designType = 'EARRINGS') {
     return apiCreateDesign(TOKEN, {
         name,
         designType,
-        price: 24,
+        sellingPrice: 24,
         description: '<p>Purple studs.</p>',
         materials: [{ ...bead, requiredQuantity: 2 }],
     });

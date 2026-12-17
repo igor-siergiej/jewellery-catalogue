@@ -309,7 +309,7 @@ const buildDesign = (seed: DesignSeed, index: number): Design => {
         imageIds: [`preview-image-${index + 1}`],
         diagramImageIds: [],
         makingNotes: '<p>Sample making notes.</p>',
-        price: seed.price,
+        sellingPrice: seed.price,
         description: `<p>${seed.name}: a placeholder description for the heatmap preview.</p>`,
         totalMaterialCosts,
         dateAdded: daysAgo(90 - index * 5),
@@ -334,7 +334,7 @@ const buildDesign = (seed: DesignSeed, index: number): Design => {
                       name: 'Silver',
                       totalQuantity: Math.ceil(seed.stock / 2),
                       totalMaterialCosts,
-                      price: seed.price,
+                      sellingPrice: seed.price,
                   },
                   {
                       id: `${designId(index)}-variant-2`,
@@ -342,7 +342,7 @@ const buildDesign = (seed: DesignSeed, index: number): Design => {
                       name: 'Gold',
                       totalQuantity: Math.floor(seed.stock / 2),
                       totalMaterialCosts,
-                      price: seed.price + 4,
+                      sellingPrice: seed.price + 4,
                   },
               ]
             : undefined,
@@ -486,7 +486,7 @@ export const previewEtsyTaxonomy: EtsyTaxonomyNode[] = [
 const linkedListing = (design: Design): EtsyListingWithLinkStatus => ({
     listingId: design.etsy!.listingId,
     title: design.name,
-    price: design.price,
+    price: design.sellingPrice,
     url: `https://www.etsy.com/listing/${design.etsy!.listingId}`,
     state: 'active',
     imageUrl: null,
@@ -523,7 +523,7 @@ export const previewUnmatchedSales: Sale[] = [
 ];
 
 const reportRow = (design: Design, unitsSold: number) => {
-    const revenue = unitsSold * design.price;
+    const revenue = unitsSold * design.sellingPrice;
     const materialCost = unitsSold * design.totalMaterialCosts;
     const labourCost = unitsSold * 11;
     const profit = revenue - materialCost - labourCost;

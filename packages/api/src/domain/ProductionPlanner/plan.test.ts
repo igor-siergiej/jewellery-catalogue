@@ -57,7 +57,7 @@ const makeDesign = (overrides: Partial<Design> = {}): Design => ({
     imageIds: [],
     diagramImageIds: [],
     makingNotes: '',
-    price: 20,
+    sellingPrice: 20,
     totalMaterialCosts: 2,
     dateAdded: new Date(),
     totalQuantity: 0,
@@ -111,7 +111,7 @@ describe('summariseProducible', () => {
                     name: 'Opal',
                     totalQuantity: 0,
                     totalMaterialCosts: 1,
-                    price: 1,
+                    sellingPrice: 1,
                 },
                 {
                     id: 'v-jade',
@@ -119,7 +119,7 @@ describe('summariseProducible', () => {
                     name: 'Jade',
                     totalQuantity: 0,
                     totalMaterialCosts: 1,
-                    price: 1,
+                    sellingPrice: 1,
                 },
             ],
         });

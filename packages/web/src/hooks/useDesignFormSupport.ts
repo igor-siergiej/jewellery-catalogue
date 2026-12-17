@@ -23,9 +23,17 @@ export const useDesignFormSupport = (form: UseFormReturn<FormDesign>) => {
     const selectedMaterials = form.watch('materials');
     const currentTimeRequired = form.watch('timeRequired');
     const variationGroups = form.watch('variationGroups') ?? [];
+    const savedVariants = form.watch('variants') ?? [];
 
     const computeFormVariants = () =>
-        computeVariants(variationGroups, selectedMaterials, hourlyWage, profitMargin, currentTimeRequired);
+        computeVariants(
+            variationGroups,
+            selectedMaterials,
+            hourlyWage,
+            profitMargin,
+            currentTimeRequired,
+            savedVariants
+        );
 
     const reportSaveError = (logMessage: string, e: unknown) => {
         logger.error(logMessage, errorContext(e));

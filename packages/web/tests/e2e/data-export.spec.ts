@@ -38,7 +38,7 @@ test.describe.serial('Data export from Settings', () => {
 
     test('downloads a designs CSV with one row per design', async ({ authenticatedPage: page }) => {
         await seed();
-        await apiCreateDesign(TOKEN, { name: 'Export Hoops', price: 12.5, designType: 'EARRINGS' });
+        await apiCreateDesign(TOKEN, { name: 'Export Hoops', sellingPrice: 12.5, designType: 'EARRINGS' });
         await apiCreateDesign(MOCK_TOKEN_DATA_EXPORT_OTHER, { name: 'Someone Else Design' });
         await page.goto('/settings');
 
@@ -48,7 +48,7 @@ test.describe.serial('Data export from Settings', () => {
 
         expect(download.suggestedFilename()).toMatch(/^designs-\d{4}-\d{2}-\d{2}\.csv$/);
         const content = await readFile((await download.path()) as string, 'utf8');
-        expect(content).toContain('Design,Variant,Price,Material cost,Stock');
+        expect(content).toContain('Design,Variant,Selling price,Suggested price,Material cost,Stock');
         expect(content).toContain('Export Hoops,,12.5,');
         expect(content).not.toContain('Someone Else Design');
     });

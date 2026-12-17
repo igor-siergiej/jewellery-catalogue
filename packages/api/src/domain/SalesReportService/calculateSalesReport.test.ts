@@ -95,7 +95,9 @@ describe('calculateSalesReport', () => {
         const design = makeDesign({
             timeRequired: '00:00',
             totalMaterialCosts: 0,
-            variants: [{ id: 'gold', optionIds: [], name: 'Gold', totalQuantity: 0, totalMaterialCosts: 9, price: 40 }],
+            variants: [
+                { id: 'gold', optionIds: [], name: 'Gold', totalQuantity: 0, totalMaterialCosts: 9, sellingPrice: 40 },
+            ],
         });
 
         const report = calculateSalesReport({

@@ -8,7 +8,7 @@ const plainTextLength = (html: string | undefined): number => (html ?? '').repla
 export const designFields = (form: Partial<FormDesign>) => ({
     designName: form.name ?? '',
     designType: form.designType,
-    price: form.price,
+    price: form.sellingPrice,
     timeRequired: form.timeRequired,
     totalMaterialCosts: form.totalMaterialCosts,
     materialNames: namesOf(form.materials),

@@ -123,7 +123,8 @@ export async function apiCreateDesign(
         description?: string;
         materials?: object[];
         totalMaterialCosts?: number;
-        price?: number;
+        sellingPrice?: number;
+        suggestedPrice?: number;
         lowStockThreshold?: number;
         variationGroups?: object[];
         variants?: object[];
@@ -146,7 +147,7 @@ export async function apiCreateDesign(
             description: '',
             materials: [],
             totalMaterialCosts: 0,
-            price: 1.0,
+            sellingPrice: 1.0,
             // existingImageIds is parsed by the handler with JSON.parse(), so pass as a string
             existingImageIds: JSON.stringify(existingImageIds),
             existingDiagramImageIds: JSON.stringify(existingDiagramImageIds),

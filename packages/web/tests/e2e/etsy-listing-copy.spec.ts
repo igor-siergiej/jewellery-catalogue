@@ -38,7 +38,7 @@ async function mockEtsyReady(page: Page) {
 }
 
 async function openPushDialog(page: Page, name: string) {
-    const design = await apiCreateDesign(TOKEN, { name, price: 20, designType: 'EARRINGS' });
+    const design = await apiCreateDesign(TOKEN, { name, sellingPrice: 20, designType: 'EARRINGS' });
     await page.goto(`/designs/${design.id}`);
     await page.getByRole('button', { name: 'Send to Etsy' }).click();
 
