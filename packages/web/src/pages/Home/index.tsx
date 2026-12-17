@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 
 import { getDesignsQuery } from '@/api/endpoints/getDesigns';
 import { getMaterialsQuery } from '@/api/endpoints/getMaterials';
+import { EtsyReconnectPrompt } from '@/components/EtsyReconnectPrompt';
 import { MaterialsRunningLow } from '@/components/MaterialsRunningLow';
 import { MissingAlertsNotice } from '@/components/MissingAlertsNotice';
 import { SalesDashboard } from '@/components/SalesDashboard';
@@ -74,7 +75,7 @@ const Home = () => {
     const producible = useProducible();
     const { makeToOrder, isLoading: settingsLoading } = useUserSettings();
     const { connected: etsyConnected } = useEtsyConnection();
-    const { listings, isError: listingsError } = useEtsyListings(etsyConnected, LISTINGS_STALE_MS);
+    const { listings, isError: listingsError, reconnectRequired } = useEtsyListings(etsyConnected, LISTINGS_STALE_MS);
 
     const designsQuery = useQuery({
         ...getDesignsQuery(() => accessToken, login, logout),
@@ -88,10 +89,12 @@ const Home = () => {
 
     const designs = designsQuery.data;
     const materials = materialsQuery.data;
+
     const lowMaterialLines = useMemo(
         () => (makeToOrder && materials && designs ? buildLowMaterialLines(materials, designs) : []),
         [makeToOrder, materials, designs]
     );
+
     const rows = useMemo(() => (designs ? buildStockRows(designs, producible) : []), [designs, producible]);
     const overviewShown = useRef(false);
 
@@ -142,7 +145,7 @@ const Home = () => {
                 <MissingAlertsNotice makeToOrder count={getMaterialsWithoutAlert(materials).length} />
                 <MaterialsRunningLow lines={lowMaterialLines} />
 
-                {etsyConnected && <SalesDashboard />}
+                {etsyConnected && (reconnectRequired ? <EtsyReconnectPrompt /> : <SalesDashboard />)}
             </div>
         );
     }
@@ -173,12 +176,13 @@ const Home = () => {
                     <StockSidePanel
                         notOnEtsyCount={designs.filter(isNotOnEtsyYet).length}
                         unlinkedListingsCount={unlinkedListingsCount}
+                        reconnectRequired={reconnectRequired}
                         lowMaterials={materials && getLowStockMaterials(materials)}
                     />
                 </div>
             )}
 
-            {etsyConnected && <SalesDashboard />}
+            {etsyConnected && (reconnectRequired ? <EtsyReconnectPrompt /> : <SalesDashboard />)}
         </div>
     );
 };

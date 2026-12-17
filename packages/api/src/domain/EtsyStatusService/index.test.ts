@@ -9,7 +9,7 @@ import { EtsyStatusService } from './index';
 
 const mockDesignRepo = { getByIdAndUserId: mock(), getByUserId: mock(), update: mock() };
 const mockEtsyClient = { getListing: mock(), getShopListingsByState: mock() };
-const mockEtsyConnectionService = { getValidAccessToken: mock(), getShopId: mock() };
+const mockEtsyConnectionService = { getValidAccessToken: mock(), getShopId: mock(), withAccessToken: mock() };
 
 function makeDesign(overrides: Partial<Design> = {}): Design {
     return {
@@ -50,6 +50,7 @@ describe('EtsyStatusService', () => {
 
         mockEtsyConnectionService.getValidAccessToken.mockResolvedValue('at-token');
         mockEtsyConnectionService.getShopId.mockResolvedValue(47408839);
+        mockEtsyConnectionService.withAccessToken.mockImplementation((_userId, run) => run('at-token'));
     });
 
     describe('refreshStatus', () => {

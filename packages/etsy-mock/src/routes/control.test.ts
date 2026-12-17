@@ -73,6 +73,23 @@ describe('control API', () => {
         expect((await app.request('/v3/application/users/me', { headers })).status).toBe(401);
     });
 
+    it('expired tokens cannot be refreshed, so the user has to reconnect', async () => {
+        const { user } = connectedUser(store);
+        const token = [...store.tokens.values()].find((t) => t.userId === user.userId);
+        await control('POST', '/tokens/expire');
+
+        expect(store.refresh(token?.refreshToken as string)).toBeUndefined();
+    });
+
+    it('expires only the named user’s tokens when given a userId', async () => {
+        const first = connectedUser(store);
+        const second = connectedUser(store);
+        await control('POST', `/tokens/expire?userId=${first.user.userId}`);
+
+        expect((await app.request('/v3/application/users/me', { headers: first.headers })).status).toBe(401);
+        expect((await app.request('/v3/application/users/me', { headers: second.headers })).status).toBe(200);
+    });
+
     it('injects a fault a limited number of times', async () => {
         const { headers } = connectedUser(store);
         await control('POST', '/faults', { path: '/users/me', status: 503, times: 1 });

@@ -79,11 +79,14 @@ export class EtsyStatusService {
     // fallow-ignore-next-line unused-class-member
     async listShopListings(userId: string): Promise<EtsyListingWithLinkStatus[]> {
         const shopId = await this.etsyConnectionService.getShopId(userId);
-        const accessToken = await this.etsyConnectionService.getValidAccessToken(userId);
 
-        const [activeListings, soldOutListings, designs] = await Promise.all([
-            this.etsyClient.getShopListingsByState(accessToken, shopId, 'active'),
-            this.etsyClient.getShopListingsByState(accessToken, shopId, 'sold_out'),
+        const [[activeListings, soldOutListings], designs] = await Promise.all([
+            this.etsyConnectionService.withAccessToken(userId, (accessToken) =>
+                Promise.all([
+                    this.etsyClient.getShopListingsByState(accessToken, shopId, 'active'),
+                    this.etsyClient.getShopListingsByState(accessToken, shopId, 'sold_out'),
+                ])
+            ),
             this.designRepo.getByUserId(userId),
         ]);
 

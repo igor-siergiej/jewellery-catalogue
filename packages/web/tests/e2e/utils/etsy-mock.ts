@@ -6,7 +6,9 @@ async function control<T>(method: string, path: string, body?: unknown): Promise
         headers: { 'Content-Type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),
     });
+
     if (!res.ok) throw new Error(`Etsy mock ${method} ${path} failed: ${await res.text()}`);
+
     return res.json() as Promise<T>;
 }
 
@@ -15,7 +17,9 @@ export async function findMockShop(name: string): Promise<{ shopId: number; user
         'GET',
         `/shops?name=${encodeURIComponent(name)}`
     );
+
     if (shops.length !== 1) throw new Error(`Expected one mock shop named ${name}, found ${shops.length}`);
+
     return shops[0];
 }
 
@@ -29,8 +33,13 @@ type MockListingJson = {
 
 export async function mockShopListings(shopId: number): Promise<MockListingJson[]> {
     const state = await control<{ shops: Array<{ shopId: number; listings: MockListingJson[] }> }>('GET', '/state');
+
     return state.shops.find((s) => s.shopId === shopId)?.listings ?? [];
 }
 
 export const setMockListingState = (listingId: number, state: string) =>
     control('POST', `/listings/${listingId}/state`, { state });
+
+// One user's access and refresh tokens stop working, as when Etsy revokes the app: the app has to reconnect.
+// Scoped to a user because parallel specs share the mock.
+export const expireMockTokens = (userId: number) => control('POST', `/tokens/expire?userId=${userId}`);

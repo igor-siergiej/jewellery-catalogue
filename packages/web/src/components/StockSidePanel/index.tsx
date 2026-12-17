@@ -2,6 +2,7 @@ import type { Material } from '@jewellery-catalogue/types';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+import { EtsyReconnectPrompt } from '@/components/EtsyReconnectPrompt';
 import { ShoppingListTick } from '@/components/ShoppingListTick';
 import { LISTINGS_PAGE, SHOPPING_LIST_PAGE } from '@/constants/routes';
 import { useReportLowMaterials } from '@/hooks/useReportLowMaterials';
@@ -10,6 +11,7 @@ import { useShoppingList } from '@/utils/shoppingList';
 interface StockSidePanelProps {
     notOnEtsyCount: number;
     unlinkedListingsCount: number | null;
+    reconnectRequired: boolean;
     lowMaterials: Material[] | undefined;
 }
 
@@ -31,7 +33,12 @@ const Panel = ({ title, count, children }: { title: string; count?: number; chil
 
 const panelLink = 'inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline md:min-h-0';
 
-export const StockSidePanel = ({ notOnEtsyCount, unlinkedListingsCount, lowMaterials }: StockSidePanelProps) => {
+export const StockSidePanel = ({
+    notOnEtsyCount,
+    unlinkedListingsCount,
+    reconnectRequired,
+    lowMaterials,
+}: StockSidePanelProps) => {
     const shoppingList = useShoppingList();
     useReportLowMaterials(lowMaterials);
 
@@ -42,6 +49,11 @@ export const StockSidePanel = ({ notOnEtsyCount, unlinkedListingsCount, lowMater
                     Review
                 </Link>
             </Panel>
+            {reconnectRequired && (
+                <Panel title="Unlinked Etsy listings">
+                    <EtsyReconnectPrompt />
+                </Panel>
+            )}
             {unlinkedListingsCount !== null && (
                 <Panel title="Unlinked Etsy listings" count={unlinkedListingsCount}>
                     <Link to={LISTINGS_PAGE.route} className={panelLink}>

@@ -107,8 +107,15 @@ export const controlRoutes = (store: MockStore, publicUrl: string) => {
         return c.json(receiptJson(receipt));
     });
 
+    // `?userId=` limits it to one mock Etsy user, so parallel e2e specs sharing the mock don't lose their tokens.
     app.post('/tokens/expire', (c) => {
-        for (const t of store.tokens.values()) t.expiresAt = 0;
+        const userId = c.req.query('userId');
+
+        for (const t of store.tokens.values()) {
+            if (userId !== undefined && t.userId !== Number(userId)) continue;
+            t.expiresAt = 0;
+            t.refreshExpired = true;
+        }
 
         return c.json({ ok: true });
     });

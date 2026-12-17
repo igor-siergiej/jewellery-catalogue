@@ -77,6 +77,7 @@ export interface MockToken {
     userId: number;
     scopes: string[];
     expiresAt: number; // epoch seconds
+    refreshExpired?: boolean; // the refresh token no longer works, so the user has to reconnect
 }
 
 export interface PendingCode {
@@ -310,7 +311,7 @@ export class MockStore {
     refresh(refreshToken: string): MockToken | undefined {
         const existing = [...this.tokens.values()].find((t) => t.refreshToken === refreshToken);
 
-        if (!existing) return undefined;
+        if (!existing || existing.refreshExpired) return undefined;
         this.tokens.delete(existing.accessToken);
 
         return this.issueToken(existing.userId, existing.scopes);

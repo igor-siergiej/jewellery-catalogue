@@ -4,6 +4,18 @@ import type { MakeRequestProps } from '@jewellery-catalogue/types';
 import { getAuthConfig } from '../../utils/authConfig';
 import { logger } from '../../utils/logger';
 
+// Carries the status and the API's own message ({ error }) so callers can tell failures apart without parsing `message`.
+export class RequestError extends Error {
+    constructor(
+        message: string,
+        readonly status: number,
+        readonly detail?: string
+    ) {
+        super(message);
+        this.name = 'RequestError';
+    }
+}
+
 const makeRequest = async <T>({ pathname, method, operationString, headers, body, accessToken }: MakeRequestProps) => {
     const parsedBody = body instanceof FormData ? body : JSON.stringify(body);
 
@@ -32,7 +44,17 @@ const makeRequest = async <T>({ pathname, method, operationString, headers, body
                 status: response.status,
             });
         }
-        throw new Error(`Response was not ok ${response.status}: ${response.statusText}`);
+
+        const detail = await response
+            .json()
+            .then((body: { error?: unknown }) => (typeof body?.error === 'string' ? body.error : undefined))
+            .catch(() => undefined);
+
+        throw new RequestError(
+            `Response was not ok ${response.status}: ${response.statusText}`,
+            response.status,
+            detail
+        );
     }
 };
 
@@ -46,6 +68,7 @@ export const makeRequestWithAutoRefresh = async <T>(
 
     const getLatestToken = () => {
         const storedToken = getStorageItem(config.accessTokenKey!, config.storageType);
+
         return storedToken || getAccessToken();
     };
 
