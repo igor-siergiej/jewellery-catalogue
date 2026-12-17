@@ -7,7 +7,7 @@ import { decodeHtmlEntities, undoDoubleEscapedEntities } from '../../utils/html-
 const DECODE_ETSY_ENTITIES = 'decode-etsy-entities';
 
 // Text imported from Etsy before the client decoded it. Only designs tied to an Etsy listing can hold it.
-export const decodedDesignFields = (design: Design): Partial<Design> => {
+const decodedDesignFields = (design: Design): Partial<Design> => {
     const fields: Partial<Design> = {};
     const name = decodeHtmlEntities(design.name);
     const description = undoDoubleEscapedEntities(design.description);
@@ -28,7 +28,7 @@ export const decodedDesignFields = (design: Design): Partial<Design> => {
     return fields;
 };
 
-export const decodedSaleFields = (sale: Sale): Partial<Sale> => {
+const decodedSaleFields = (sale: Sale): Partial<Sale> => {
     const fields: Partial<Sale> = {};
     const title = decodeHtmlEntities(sale.title);
 
