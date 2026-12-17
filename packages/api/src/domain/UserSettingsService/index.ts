@@ -52,6 +52,7 @@ export class UserSettingsService {
     }
 
     // Only the suggested price is recomputed: a selling price is the seller's (or Etsy's) and is never written here.
+    // fallow-ignore-next-line unused-class-member
     async recalculatePricesForMaterial(
         materialId: string,
         userId: string
