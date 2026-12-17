@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vite-plus/test';
 
 import { priceDiffersFromSuggestion, sellingPriceDiffers } from './priceDrift';
 
-const design = (over: Partial<Design>) => ({ id: 'x', name: 'x', ...over }) as Design;
+const design = (over: Partial<Design>) => ({ id: 'x', name: 'x', timeRequired: '01:00', ...over }) as Design;
 
 const variant = (sellingPrice: number, suggestedPrice?: number): DesignVariant => ({
     id: 'v',
@@ -48,4 +48,16 @@ describe('priceDiffersFromSuggestion', () => {
             )
         ).toBe(false);
     });
+
+    it.each(['00:00', ''])(
+        'is false for a design with making time %p, even with a stale suggestion',
+        (timeRequired) => {
+            expect(priceDiffersFromSuggestion(design({ timeRequired, sellingPrice: 6, suggestedPrice: 19.55 }))).toBe(
+                false
+            );
+            expect(
+                priceDiffersFromSuggestion(design({ timeRequired, sellingPrice: 6, variants: [variant(8, 20)] }))
+            ).toBe(false);
+        }
+    );
 });

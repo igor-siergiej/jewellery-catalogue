@@ -2,7 +2,15 @@ export const SALES_REPORT = {
     hasAnySales: true,
     from: null,
     to: null,
-    totals: { unitsSold: 7, revenue: 182.5, materialCost: 31, labourCost: 52.5, profit: 99, marginPercent: 54.25 },
+    totals: {
+        unitsSold: 7,
+        revenue: 182.5,
+        materialCost: 31,
+        labourCost: 52.5,
+        profit: 99,
+        marginPercent: 54.25,
+        designsMissingTime: 0,
+    },
     unmatched: { unitsSold: 1, revenue: 15 },
     designs: [
         {

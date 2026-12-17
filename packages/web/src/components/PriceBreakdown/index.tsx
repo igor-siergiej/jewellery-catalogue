@@ -1,3 +1,4 @@
+import { isTimeRequiredMissing } from '@jewellery-catalogue/types';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import { Separator } from '@/components/ui/separator';
@@ -49,11 +50,13 @@ const PriceBreakdown: React.FC<PriceBreakdownProps> = ({
     const calculatedPrice = parseFloat((subtotal + profitAmount).toFixed(2));
 
     const timeDisplay = timeRequired ? formatTime(timeRequired) : '0 min';
+    // With no making time the labour is unknown, so there is nothing to calculate and no margin to report.
+    const timeMissing = isTimeRequiredMissing(timeRequired);
 
     const marginShown = useRef(false);
 
     useEffect(() => {
-        if (marginShown.current || price === undefined || (price === 0 && materialsCost === 0)) return;
+        if (marginShown.current || timeMissing || price === undefined || (price === 0 && materialsCost === 0)) return;
 
         const timer = setTimeout(() => {
             marginShown.current = true;
@@ -70,7 +73,7 @@ const PriceBreakdown: React.FC<PriceBreakdownProps> = ({
         }, SETTLE_MS);
 
         return () => clearTimeout(timer);
-    }, [designName, price, materialsCost, labourCost, profitMargin, hourlyWage, timeRequired]);
+    }, [designName, price, materialsCost, labourCost, profitMargin, hourlyWage, timeRequired, timeMissing]);
 
     return (
         <div className="space-y-4">
@@ -80,29 +83,41 @@ const PriceBreakdown: React.FC<PriceBreakdownProps> = ({
                     <span className="text-muted-foreground">Materials cost</span>
                     <span className="tabular-nums">£{materialsCost.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                        Labour cost{' '}
-                        <span className="text-xs">
-                            ({timeDisplay} × £{hourlyWage}/hr)
-                        </span>
-                    </span>
-                    <span className="tabular-nums">£{labourCost.toFixed(2)}</span>
-                </div>
-                <Separator />
-                <div className="flex justify-between">
-                    <span className="text-muted-foreground">Subtotal</span>
-                    <span className="tabular-nums">£{subtotal.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between">
-                    <span className="text-muted-foreground">Profit ({profitMargin}%)</span>
-                    <span className="tabular-nums">+£{profitAmount.toFixed(2)}</span>
-                </div>
-                <Separator />
-                <div className="flex justify-between font-medium">
-                    <span>Calculated price</span>
-                    <span className="tabular-nums">£{calculatedPrice.toFixed(2)}</span>
-                </div>
+                {timeMissing ? (
+                    <>
+                        <Separator />
+                        <div className="flex justify-between font-medium">
+                            <span>Calculated price</span>
+                            <span data-testid="needs-time">Needs time to make</span>
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">
+                                Labour cost{' '}
+                                <span className="text-xs">
+                                    ({timeDisplay} × £{hourlyWage}/hr)
+                                </span>
+                            </span>
+                            <span className="tabular-nums">£{labourCost.toFixed(2)}</span>
+                        </div>
+                        <Separator />
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Subtotal</span>
+                            <span className="tabular-nums">£{subtotal.toFixed(2)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                            <span className="text-muted-foreground">Profit ({profitMargin}%)</span>
+                            <span className="tabular-nums">+£{profitAmount.toFixed(2)}</span>
+                        </div>
+                        <Separator />
+                        <div className="flex justify-between font-medium">
+                            <span>Calculated price</span>
+                            <span className="tabular-nums">£{calculatedPrice.toFixed(2)}</span>
+                        </div>
+                    </>
+                )}
             </div>
 
             {/* Final price field (manually editable override) */}

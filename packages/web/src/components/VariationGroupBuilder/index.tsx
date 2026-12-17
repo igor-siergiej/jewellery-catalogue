@@ -1,9 +1,10 @@
-import type {
-    DesignVariant,
-    Material,
-    RequiredMaterial,
-    VariationGroup,
-    VariationOption,
+import {
+    type DesignVariant,
+    isTimeRequiredMissing,
+    type Material,
+    type RequiredMaterial,
+    type VariationGroup,
+    type VariationOption,
 } from '@jewellery-catalogue/types';
 import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -52,6 +53,8 @@ export function computeVariants(
 ): DesignVariant[] {
     if (groups.length === 0 || groups.some((g) => g.options.length === 0)) return [];
 
+    // With no making time the labour is unknown, so a variant has no suggested price.
+    const timeMissing = isTimeRequiredMissing(timeRequired);
     const rawWage = getWageCosts(timeRequired) * hourlyWage;
     const wageCost = Number.isFinite(rawWage) ? rawWage : 0;
     const sharedCost = getTotalMaterialCosts(sharedMaterials, []);
@@ -61,7 +64,11 @@ export function computeVariants(
         const variantMaterials = options.map((o) => o.material);
         const variantCost = getTotalMaterialCosts(variantMaterials, []);
         const totalMaterialCosts = parseFloat((sharedCost + variantCost).toFixed(2));
-        const suggestedPrice = parseFloat(((totalMaterialCosts + wageCost) * (1 + profitMargin / 100)).toFixed(2));
+
+        const suggestedPrice = timeMissing
+            ? undefined
+            : parseFloat(((totalMaterialCosts + wageCost) * (1 + profitMargin / 100)).toFixed(2));
+
         const optionIds = options.map((o) => o.id);
         const saved = existing.find((v) => sameOptions(v.optionIds, optionIds));
 
@@ -72,8 +79,8 @@ export function computeVariants(
             totalQuantity: 0,
             totalMaterialCosts,
             // A variant already on the design keeps the price it sells at; a new one starts at the suggestion.
-            sellingPrice: saved?.sellingPrice ?? suggestedPrice,
-            suggestedPrice,
+            sellingPrice: saved?.sellingPrice ?? suggestedPrice ?? 0,
+            ...(suggestedPrice === undefined ? {} : { suggestedPrice }),
         };
     });
 }
@@ -437,7 +444,11 @@ const VariantPreview: React.FC<{
                                     />
                                 )}
                             </TableCell>
-                            <TableCell>£{v.suggestedPrice.toFixed(2)}</TableCell>
+                            <TableCell>
+                                {v.suggestedPrice === undefined
+                                    ? 'Needs time to make'
+                                    : `£${v.suggestedPrice.toFixed(2)}`}
+                            </TableCell>
                         </TableRow>
                     ))}
                 </TableBody>

@@ -29,7 +29,7 @@ export function PriceSection({
     const hasVariationGroups = variationGroups.length > 0;
     const designName = form.watch('name') ?? '';
     const sellingPrice = form.watch('sellingPrice');
-    const suggestedPrice = form.watch('suggestedPrice') ?? 0;
+    const suggestedPrice = form.watch('suggestedPrice');
     const priceAtFocus = useRef<number | undefined>(undefined);
 
     const materialsCost = (() => {
@@ -123,17 +123,23 @@ export function PriceSection({
                                         </FormDescription>
                                     ) : (
                                         <>
-                                            <SuggestedPrice
-                                                suggested={suggestedPrice}
-                                                onUse={(suggested) => {
-                                                    track(EVENTS.suggestedPriceUsed, {
-                                                        designName,
-                                                        suggested,
-                                                        from: field.value,
-                                                    });
-                                                    field.onChange(suggested);
-                                                }}
-                                            />
+                                            {suggestedPrice === undefined ? (
+                                                <p className="text-sm text-muted-foreground">
+                                                    No suggestion yet: it needs the time to make.
+                                                </p>
+                                            ) : (
+                                                <SuggestedPrice
+                                                    suggested={suggestedPrice}
+                                                    onUse={(suggested) => {
+                                                        track(EVENTS.suggestedPriceUsed, {
+                                                            designName,
+                                                            suggested,
+                                                            from: field.value,
+                                                        });
+                                                        field.onChange(suggested);
+                                                    }}
+                                                />
+                                            )}
                                             <FormDescription>
                                                 What you charge. The calculated price above is only a suggestion.
                                             </FormDescription>

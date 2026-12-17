@@ -14,13 +14,17 @@ type StoredDesign = Omit<Design, 'sellingPrice' | 'variants'> & {
     variants?: StoredVariant[];
 };
 
+const suggestionField = (suggestedPrice: number | undefined) =>
+    suggestedPrice === undefined ? {} : { suggestedPrice };
+
 export interface SellingPriceChange {
     id: string;
     name: string;
     userId: string;
     price: number | undefined;
     sellingPrice: number;
-    suggestedPrice: number;
+    // Left out for a design with no making time.
+    suggestedPrice: number | undefined;
 }
 
 /**
@@ -61,7 +65,7 @@ export const migrateSellingPrices = async (
         const variants = design.variants?.map(({ price, ...variant }) => ({
             ...variant,
             sellingPrice: price ?? 0,
-            suggestedPrice: suggest(variant.totalMaterialCosts),
+            ...suggestionField(suggest(variant.totalMaterialCosts)),
         }));
 
         changes.push({
@@ -78,7 +82,7 @@ export const migrateSellingPrices = async (
         await designs.updateOne(
             { _id: design._id } as never,
             {
-                $set: { sellingPrice, suggestedPrice, ...(variants ? { variants } : {}) },
+                $set: { sellingPrice, ...suggestionField(suggestedPrice), ...(variants ? { variants } : {}) },
                 $unset: { price: '' },
             } as never
         );

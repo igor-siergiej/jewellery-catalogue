@@ -1,4 +1,4 @@
-import type { DesignVariant, Material } from '@jewellery-catalogue/types';
+import { type DesignVariant, isTimeRequiredMissing, type Material } from '@jewellery-catalogue/types';
 import { useEffect } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
@@ -39,6 +39,8 @@ export function useDesignPricing(
         const rawWage = getWageCosts(currentTimeRequired) * hourlyWage;
         const timeSpentCost = Number.isFinite(rawWage) ? parseFloat(rawWage.toFixed(2)) : 0;
         const subtotal = materialsCost + timeSpentCost;
+        // With no making time the labour is unknown, so there is no suggestion to compute.
+        const timeMissing = isTimeRequiredMissing(currentTimeRequired);
         const formulaPrice = parseFloat((subtotal * (1 + profitMargin / 100)).toFixed(2));
 
         form.setValue('totalMaterialCosts', materialsCost);
@@ -55,7 +57,11 @@ export function useDesignPricing(
 
             form.setValue(
                 'suggestedPrice',
-                variants.length > 0 ? Math.min(...variants.map((v) => v.suggestedPrice)) : 0
+                timeMissing
+                    ? undefined
+                    : variants.length > 0
+                      ? Math.min(...variants.map((v) => v.suggestedPrice ?? 0))
+                      : 0
             );
 
             if (!sellingPriceFromEtsy) {
@@ -70,11 +76,11 @@ export function useDesignPricing(
 
         const previousSuggestion = form.getValues('suggestedPrice');
         const selling = form.getValues('sellingPrice');
-        const suggested = formulaPrice >= 0 ? formulaPrice : 0;
+        const suggested = timeMissing ? undefined : formulaPrice >= 0 ? formulaPrice : 0;
 
         form.setValue('suggestedPrice', suggested);
 
-        if (mode === 'create' && (selling === undefined || selling === previousSuggestion)) {
+        if (mode === 'create' && suggested !== undefined && (selling === undefined || selling === previousSuggestion)) {
             form.setValue('sellingPrice', suggested);
         }
     }, [

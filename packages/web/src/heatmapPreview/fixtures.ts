@@ -561,6 +561,7 @@ export const previewSalesReport: SalesReport = {
         labourCost: sum('labourCost'),
         profit: sum('profit'),
         marginPercent: Math.round((sum('profit') / sum('revenue')) * 1000) / 10,
+        designsMissingTime: 0,
     },
     unmatched: { unitsSold: 1, revenue: 21 },
     designs: reportRows,

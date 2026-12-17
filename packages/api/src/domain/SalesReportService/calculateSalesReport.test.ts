@@ -49,6 +49,7 @@ describe('calculateSalesReport', () => {
             labourCost: 0,
             profit: 0,
             marginPercent: null,
+            designsMissingTime: 0,
         });
         expect(report.designs).toEqual([]);
     });
@@ -78,8 +79,9 @@ describe('calculateSalesReport', () => {
 
     it.each([
         ['00:15', 2.5],
-        ['', 0],
-        ['abc', 0],
+        ['00:00', null],
+        ['', null],
+        ['abc', null],
         ['2', 20],
     ])('charges making time %p at the hourly rate (labour %p)', (timeRequired, labourCost) => {
         const report = calculateSalesReport({
@@ -91,9 +93,34 @@ describe('calculateSalesReport', () => {
         expect(report.designs[0]?.labourCost).toBe(labourCost);
     });
 
+    it('shows no profit for a design with no making time and leaves it out of the labour and profit totals', () => {
+        const report = calculateSalesReport({
+            sales: [makeSale(), makeSale({ designId: 'charm', price: 10 })],
+            designs: [makeDesign(), makeDesign({ id: 'charm', name: 'Charm', timeRequired: '00:00' })],
+            hourlyRate: 10,
+        });
+
+        // ring: £30 - £4 materials - 1.5h × £10 = £11; charm: £10 revenue, £4 materials, labour unknown
+        expect(report.designs.find((d) => d.designId === 'charm')).toMatchObject({
+            labourCost: null,
+            profit: null,
+            marginPercent: null,
+            materialCost: 4,
+        });
+        expect(report.totals).toEqual({
+            unitsSold: 2,
+            revenue: 40,
+            materialCost: 8,
+            labourCost: 15,
+            profit: 11,
+            marginPercent: 36.67,
+            designsMissingTime: 1,
+        });
+    });
+
     it("uses the sold variant's material cost when the sale has one", () => {
         const design = makeDesign({
-            timeRequired: '00:00',
+            timeRequired: '00:30',
             totalMaterialCosts: 0,
             variants: [
                 { id: 'gold', optionIds: [], name: 'Gold', totalQuantity: 0, totalMaterialCosts: 9, sellingPrice: 40 },
@@ -106,7 +133,7 @@ describe('calculateSalesReport', () => {
             hourlyRate: 10,
         });
 
-        expect(report.designs[0]).toMatchObject({ materialCost: 9, labourCost: 0, profit: 31 });
+        expect(report.designs[0]).toMatchObject({ materialCost: 9, labourCost: 5, profit: 26 });
     });
 
     it('keeps sales without a known design out of totals and reports them separately', () => {

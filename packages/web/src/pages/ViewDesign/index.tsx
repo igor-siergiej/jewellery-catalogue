@@ -1,4 +1,5 @@
 import { useAuth, useUser } from '@imapps/web-utils';
+import { isTimeRequiredMissing } from '@jewellery-catalogue/types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronLeft, Edit, ExternalLink, PackageOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -45,7 +46,7 @@ const ViewDesign = () => {
     const { accessToken, login, logout } = useAuth();
     const { user } = useUser();
     const [inventoryDialogOpen, setInventoryDialogOpen] = useState(false);
-    const [editDialogOpen, setEditDialogOpen] = useState(false);
+    const [editDialogOpen, setEditDialogOpen] = useState((location.state as { edit?: boolean } | null)?.edit === true);
     const [imageIndex, setImageIndex] = useState(0);
     const [diagramIndex, setDiagramIndex] = useState<number | null>(null);
     const { connected: etsyConnected } = useEtsyConnection();
@@ -159,7 +160,10 @@ const ViewDesign = () => {
     const etsyStatus = getEtsyStatus(design);
     const etsyActions = getEtsyAction(design, etsyConnected);
 
-    const priceDiffers = sellingPriceDiffers(sellingPrice, suggestedPrice);
+    // With no making time there is no suggestion, whatever an older save left on the design.
+    const timeMissing = isTimeRequiredMissing(timeRequired);
+    const shownSuggestedPrice = timeMissing ? undefined : suggestedPrice;
+    const priceDiffers = sellingPriceDiffers(sellingPrice, shownSuggestedPrice);
 
     const showEtsyBlock = etsyActions.length > 0 || etsyStatus !== 'none';
     const canSendToEtsy = etsyActions.includes('send');
@@ -204,16 +208,21 @@ const ViewDesign = () => {
                                         <p className="text-3xl font-semibold" data-testid="selling-price">
                                             £{sellingPrice.toFixed(2)}
                                         </p>
-                                        {suggestedPrice !== undefined && (
+                                        {shownSuggestedPrice !== undefined && (
                                             <p className="text-sm text-muted-foreground" data-testid="suggested-price">
-                                                Suggested £{suggestedPrice.toFixed(2)}
+                                                Suggested £{shownSuggestedPrice.toFixed(2)}
+                                            </p>
+                                        )}
+                                        {timeMissing && (
+                                            <p className="text-sm text-muted-foreground" data-testid="suggested-price">
+                                                Needs time to make
                                             </p>
                                         )}
                                     </div>
-                                    {priceDiffers && suggestedPrice !== undefined && (
+                                    {priceDiffers && shownSuggestedPrice !== undefined && (
                                         <p className="text-sm text-warning" role="status" data-testid="price-drift">
-                                            Selling price is £{Math.abs(suggestedPrice - sellingPrice).toFixed(2)}{' '}
-                                            {suggestedPrice > sellingPrice ? 'below' : 'above'} the suggestion
+                                            Selling price is £{Math.abs(shownSuggestedPrice - sellingPrice).toFixed(2)}{' '}
+                                            {shownSuggestedPrice > sellingPrice ? 'below' : 'above'} the suggestion
                                         </p>
                                     )}
                                 </>
@@ -265,7 +274,7 @@ const ViewDesign = () => {
 
                         <dl className="max-w-md text-sm">
                             {[
-                                ['Time to make', describeDuration(timeRequired)],
+                                ['Time to make', timeMissing ? 'missing' : describeDuration(timeRequired)],
                                 ['Material cost', `£${totalMaterialCosts.toFixed(2)}`],
                                 ['Added', formatMonthYear(dateAdded)],
                                 ['Low-stock alert', lowStockThreshold ?? 'Not set'],
@@ -275,7 +284,21 @@ const ViewDesign = () => {
                                     className="flex justify-between gap-4 border-b border-border py-2 first:pt-0"
                                 >
                                     <dt className="text-muted-foreground">{term}</dt>
-                                    <dd className="font-medium">{value}</dd>
+                                    <dd className="font-medium">
+                                        {value}
+                                        {term === 'Time to make' && timeMissing && (
+                                            <>
+                                                {' '}
+                                                <button
+                                                    type="button"
+                                                    className="cursor-pointer font-normal text-primary underline underline-offset-2"
+                                                    onClick={() => setEditDialogOpen(true)}
+                                                >
+                                                    Add time
+                                                </button>
+                                            </>
+                                        )}
+                                    </dd>
                                 </div>
                             ))}
                         </dl>
@@ -353,15 +376,17 @@ const ViewDesign = () => {
                                                     className={
                                                         sellingPriceDiffers(
                                                             variant.sellingPrice,
-                                                            variant.suggestedPrice
+                                                            timeMissing ? undefined : variant.suggestedPrice
                                                         )
                                                             ? 'text-warning'
                                                             : undefined
                                                     }
                                                 >
-                                                    {variant.suggestedPrice === undefined
-                                                        ? '–'
-                                                        : `£${variant.suggestedPrice.toFixed(2)}`}
+                                                    {timeMissing
+                                                        ? 'Needs time to make'
+                                                        : variant.suggestedPrice === undefined
+                                                          ? '–'
+                                                          : `£${variant.suggestedPrice.toFixed(2)}`}
                                                 </TableCell>
                                                 <TableCell data-numeric>{variant.totalQuantity}</TableCell>
                                                 <TableCell data-numeric>

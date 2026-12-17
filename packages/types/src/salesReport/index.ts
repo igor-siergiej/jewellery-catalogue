@@ -4,10 +4,11 @@ export interface SalesReportDesignRow {
     unitsSold: number;
     revenue: number;
     materialCost: number;
-    labourCost: number;
-    // revenue minus material and labour cost
-    profit: number;
-    // profit as a percentage of revenue; null when revenue is 0
+    // null when the design has no making time: its labour is unknown, not free
+    labourCost: number | null;
+    // revenue minus material and labour cost; null when the labour cost is unknown
+    profit: number | null;
+    // profit as a percentage of revenue; null when revenue is 0 or the profit is unknown
     marginPercent: number | null;
 }
 
@@ -15,9 +16,12 @@ export interface SalesReportTotals {
     unitsSold: number;
     revenue: number;
     materialCost: number;
+    // labour and profit add up the designs whose time is known; the margin is over their revenue only
     labourCost: number;
     profit: number;
     marginPercent: number | null;
+    // designs with sales but no making time, left out of labour and profit
+    designsMissingTime: number;
 }
 
 export interface SalesReport {
